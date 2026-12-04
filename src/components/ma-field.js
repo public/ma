@@ -1,0 +1,86 @@
+import { LitElement, html, css } from 'lit';
+import { live } from 'lit/directives/live.js';
+import { base } from '../core/shared.js';
+
+/**
+ * <ma-field> — a labelled text input that takes part in its form. Exactly seven half-baselines:
+ * the label line, the control (three), and a message line that is always there, so a message
+ * appearing never moves anything below it. A refusal jolts the control and says why.
+ * @attr label @attr name @attr value @attr placeholder @attr type
+ * @attr required @attr pattern - native validation
+ * @attr message-missing @attr message-mismatch - what to say for each refusal
+ * @fires ma-refused - { detail: { message } }
+ * @csspart label @csspart input @csspart message
+ */
+export class MaField extends LitElement {
+  static formAssociated = true;
+  static shadowRootOptions = { ...LitElement.shadowRootOptions, delegatesFocus: true };
+  static properties = {
+    label: {}, name: { reflect: true }, value: {}, placeholder: {}, type: {},
+    required: { type: Boolean, reflect: true }, pattern: {},
+    messageMissing: { attribute: 'message-missing' }, messageMismatch: { attribute: 'message-mismatch' },
+    message: { state: true }, refused: { type: Boolean, reflect: true },
+  };
+  static styles = [base, css`
+    :host { display: block; }
+    label { display: grid; font: 500 .764rem / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); letter-spacing: .02em; }
+    input {
+      height: calc(var(--ma-h) * 3); margin: 0; padding: 0 var(--ma-r3); border: 0; outline: 0;
+      background: var(--ma-raised); color: var(--ma-fg); box-shadow: inset 0 0 0 1px var(--ma-rule);
+      font: 400 .9375rem / 1 var(--ma-mono); letter-spacing: 0;
+      transition: box-shadow var(--ma-t2) var(--ma-glide);
+    }
+    input:focus { box-shadow: inset 0 0 0 1.5px var(--ma-fg-2); }
+    :host([refused]) input { box-shadow: inset 0 0 0 1.5px var(--ma-a-text); }
+    :host([data-jolt]) input { animation: jolt var(--ma-t4) var(--ma-settle); }
+    @keyframes jolt { 18% { translate: -4px 0; } 36% { translate: 3px 0; } 54% { translate: -2px 0; } 72% { translate: 1px 0; } }
+    .msg { margin: 0; min-height: var(--ma-lh); font: 400 .8125rem / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); }
+    :host([refused]) .msg { color: var(--ma-a-text); }
+  `];
+
+  #internals = this.attachInternals();
+  constructor() {
+    super();
+    Object.assign(this, { label: '', value: '', placeholder: '', type: 'text', required: false, message: '', refused: false });
+    this.addEventListener('invalid', () => this.refuse(this.#reason()));
+  }
+  get form() { return this.#internals.form; }
+  get validity() { return this.#internals.validity; }
+  checkValidity() { return this.#internals.checkValidity(); }
+  #input() { return this.renderRoot?.querySelector('input'); }
+
+  #reason() {
+    const v = this.#input()?.validity;
+    if (v?.valueMissing) return this.messageMissing || `${this.label || 'This'} is needed`;
+    if (v?.patternMismatch || v?.typeMismatch) return this.messageMismatch || `“${this.value}” is not valid here`;
+    return this.#input()?.validationMessage || 'Not accepted';
+  }
+  #sync() {
+    const input = this.#input();
+    if (!input) return;
+    this.#internals.setFormValue(this.value);
+    if (input.validity.valid) this.#internals.setValidity({});
+    else this.#internals.setValidity(input.validity, this.#reason(), input);
+  }
+  updated() { this.#sync(); }
+  formResetCallback() { this.value = ''; this.#clear(); }
+
+  /** refuse the current value (also for server-side refusals) */
+  refuse(message) {
+    this.message = message; this.refused = true;
+    this.removeAttribute('data-jolt'); void this.offsetWidth; this.setAttribute('data-jolt', '');
+    this.dispatchEvent(new CustomEvent('ma-refused', { detail: { message }, bubbles: true, composed: true }));
+  }
+  #clear() { this.message = ''; this.refused = false; }
+  #onInput(e) { this.value = e.target.value; if (this.refused) this.#clear(); this.dispatchEvent(new Event('input', { bubbles: true, composed: true })); }
+
+  render() {
+    return html`<label part="label">${this.label}<input part="input" class="sq"
+        .type=${this.type} .value=${live(this.value)} placeholder=${this.placeholder}
+        ?required=${this.required} pattern=${this.pattern ?? ''} name=${this.name ?? ''}
+        aria-invalid=${this.refused ? 'true' : 'false'} aria-describedby="msg"
+        @input=${this.#onInput} @animationend=${() => this.removeAttribute('data-jolt')}></label>
+      <p class="msg" id="msg" part="message" role="status" aria-live="polite">${this.message}</p>`;
+  }
+}
+customElements.define('ma-field', MaField);
