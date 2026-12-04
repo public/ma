@@ -32,3 +32,16 @@ describe('foundation', () => {
     expect(dark).to.not.equal(light);
   });
 });
+
+describe('fonts', () => {
+  it('are self-hosted and load: Fraunces (roman and italic) and Instrument Sans', async () => {
+    await Promise.all([
+      document.fonts.load('400 20px Fraunces'), document.fonts.load('italic 400 20px Fraunces'), document.fonts.load('500 20px "Instrument Sans"'),
+    ]);
+    expect(document.fonts.check('400 20px Fraunces')).to.be.true;
+    expect(document.fonts.check('italic 400 20px Fraunces')).to.be.true;
+    expect(document.fonts.check('500 20px "Instrument Sans"')).to.be.true;
+    const loaded = [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/"/g, ''));
+    expect(loaded).to.include.members(['Fraunces', 'Instrument Sans']);
+  });
+});

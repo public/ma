@@ -6,7 +6,8 @@ limit on how many, and every one is tested against it.
 
 ## What is here
 
-- `src/ma.css` — everything global, as cascade layers: tokens, base, layout. Import it once per page.
+- `src/ma.css` — everything global, as cascade layers: fonts, tokens, base, layout. Import it once per page.
+- `src/fonts/` — Fraunces and Instrument Sans, self-hosted Latin subsets (~160 KB, SIL OFL); `scripts/fonts.sh` rebuilds them.
 - `src/styles/tokens.css` — the scale (phi steps), the baseline and its half (`--ma-h`), the
   three voices (serif, sans, system mono), colour roles, surfaces and motion. Reduced motion is
   handled here and nowhere else.
