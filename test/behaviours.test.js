@@ -49,14 +49,17 @@ describe('ma-mark', () => {
 });
 
 describe('ma-moire', () => {
-  it('rows in one list share one plane, so the pattern is continuous across them', async () => {
+  it('rows in one list draw one field: the same geometry in the list\'s coordinates', async () => {
     await import('../src/elements/ma-row.js');
     const list = await fixture(html`<div class="ma-sub" style="display:grid;grid-template-columns:repeat(12,1fr);width:1200px">
       <ma-row state="running" conflict="b">a</ma-row><ma-row state="running" conflict="a">b</ma-row></div>`);
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const planes = [...list.querySelectorAll('ma-row')].map(r => r.shadowRoot.querySelector('ma-moire').shadowRoot.querySelector('.plane').getBoundingClientRect());
-    expect(planes[0].top).to.be.closeTo(planes[1].top, 0.5);
-    expect(planes[0].height).to.be.closeTo(list.getBoundingClientRect().height, 0.5);
+    const [m1, m2] = [...list.querySelectorAll('ma-row')].map(r => r.shadowRoot.querySelector('ma-moire'));
+    await m1.updateComplete; await m2.updateComplete;
+    expect(m1._g.cut).to.equal(m2._g.cut);
+    expect([m1._g.cx, m1._g.cy]).to.deep.equal([m2._g.cx, m2._g.cy]);
+    expect(m2._g.oy - m1._g.oy).to.be.closeTo(m1.getBoundingClientRect().height, 0.5);
+    expect(m1._g.cx).to.be.below(0); /* the centre is outside the frame */
   });
   it('fills its parent and is hidden from assistive tech', async () => {
     const p = await fixture(html`<div style="position:relative;width:200px;height:60px"><ma-moire></ma-moire></div>`);
