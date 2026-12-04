@@ -1,8 +1,9 @@
 /* Rooms: moving between pages the way you move between rooms. Pair with styles/rooms.css.
    - Each page says how deep it is: <html data-ma-depth="1">. Deeper rises, back settles.
    - [data-ma-title] is the thing that carries between rooms; [data-ma-corridor] never moves.
-   - Doors: <a data-ma-door href="…">. Walking through one, its [data-ma-door-label] (or the link
-     itself) becomes the next room's title; coming back, the title returns to it.
+   - Doors: any element with data-ma-door and an href (<a data-ma-door href>, <ma-row data-ma-door href>).
+     Walking through one, its [data-ma-door-label] (or the element itself) becomes the next room's
+     title; coming back, the title returns to it.
    Works across documents (cross-document view transitions) and inside a single-page app
    (transition()). Browsers without view transitions just navigate. */
 
@@ -11,7 +12,7 @@ const depth = (doc = document) => Number(doc.documentElement.dataset.maDepth || 
 const same = (a, b) => { try { const x = new URL(a, location.href), y = new URL(b, location.href); return x.pathname === y.pathname && x.search === y.search; } catch { return false; } };
 
 export function doorFor(url, root = document) {
-  const link = [...root.querySelectorAll('a[data-ma-door]')].find(a => same(a.href, url));
+  const link = [...root.querySelectorAll('[data-ma-door][href]')].find(a => same(a.getAttribute('href'), url));
   return link ? link.querySelector('[data-ma-door-label]') ?? link : null;
 }
 
