@@ -31,6 +31,8 @@
     /* the sheet: a bottom sheet on phones, a full-height panel at the right on wide screens */
     --ma-sheet-inset: auto 0 0 0; --ma-sheet-width: 100%; --ma-sheet-height: auto; --ma-sheet-max-height: 85dvh;
     --ma-sheet-radius: var(--ma-r4) var(--ma-r4) 0 0; --ma-sheet-from: 0 100%; --ma-sheet-handle: block;
+    /* the place nav: a bar at the bottom, in reach of the thumb, on phones; in the top bar on wide screens */
+    --ma-nav-position: fixed; --ma-nav-inset: auto 0 0 0; --ma-nav-justify: space-around;
 
     /* three voices: a person wrote this / you operate this / the machine reports this */
     --ma-serif: Fraunces, Georgia, serif;
@@ -85,6 +87,7 @@
       --ma-row-id: 2 / 3; --ma-row-main: 3 / 10; --ma-row-wide: 3 / -1;
       --ma-sheet-inset: 0 0 0 auto; --ma-sheet-width: 480px; --ma-sheet-height: 100dvh; --ma-sheet-max-height: 100dvh;
       --ma-sheet-radius: 0; --ma-sheet-from: 100% 0; --ma-sheet-handle: none;
+      --ma-nav-position: static; --ma-nav-inset: auto; --ma-nav-justify: flex-start;
     }
   }
 

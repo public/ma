@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-ma-depth="1">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parts · ma</title>
+<link rel="stylesheet" href="../src/ma.css">
+<link rel="stylesheet" href="../src/styles/rooms.css">
+<link rel="stylesheet" href="docs.css">
+<script type="importmap">{"imports":{"lit":"../node_modules/lit/index.js","lit/":"../node_modules/lit/","lit-html":"../node_modules/lit-html/lit-html.js","lit-html/":"../node_modules/lit-html/","lit-element/":"../node_modules/lit-element/","@lit/reactive-element":"../node_modules/@lit/reactive-element/reactive-element.js","@lit/reactive-element/":"../node_modules/@lit/reactive-element/"}}</script>
+<script type="module" src="docs.js"></script>
+</head>
+<body class="ma-light">
+<header class="corridor" data-ma-corridor><b>ma</b><nav><a href="index.html">home</a><a href="reading.html">reading</a><a href="runs.html">runs</a><a href="configure.html">configure</a><a href="parts.html">parts</a><a href="marks.html" >marks</a></nav><span><button id="pair">colour pair</button> <button id="structure">structure</button></span></header>
+<main class="ma-grid">
+  <p class="eyebrow">room · light · native controls and parts, as the console will use them</p>
+  <ma-headline size="2" data-ma-title>Parts</ma-headline>
+  <div class="body ma-sub">
+    <p class="ma-callout" data-tone="problem">Rented server ci-runner-02 is still billing after its rental ended · <a href="#">Release it ›</a></p>
+    <article class="ma-card">
+      <div class="ma-meta-line"><span class="ma-chip" data-shape="circle">Only reads</span><span class="ma-chip" data-tone="info" data-shape="check">triage · zone triage</span><span>4 min ago</span></div>
+      <h3>Read registry.npmjs.org</h3>
+      <p class="ma-reason">Read package metadata for the dependency audit</p>
+      <dl class="ma-effect">
+        <dt>Exactly</dt><dd>GET registry.npmjs.org/@acme-internal/…</dd>
+        <div class="ma-wide"><dt>Also allows</dt><dd>This path and every path under it: anything under /@acme-internal/</dd></div>
+        <dt>Allows</dt><dd>One use, within 10 min, for this agent run only</dd>
+        <dt>Asked by</dt><dd>triage · Bash · npm view @acme-internal/ui-kit</dd>
+      </dl>
+      <div class="actions"><button id="open">Allow once</button><button class="ma-quiet">Allow for 1 hour</button><button class="ma-danger">Don't allow</button></div>
+      <details class="ma-details"><summary>Details</summary><p class="ma-meta-line">r-7f3a · run_01JD…</p></details>
+    </article>
+    <article class="ma-card" data-tone="problem">
+      <div class="ma-meta-line"><span class="ma-chip" data-tone="problem" data-shape="triangle">Pushes code, deploys, or gains privileges</span><span>release-bot · zone release</span></div>
+      <h3>Push code to github.com acme/storefront</h3>
+      <p class="ma-reason">Push the release branch release/2026.11 with the changelog and version bump</p>
+      <div class="actions"><button id="open2">Review and allow…</button><button class="ma-danger">Don't allow</button></div>
+    </article>
+    <label class="ma-label">Search activity<input type="search" placeholder="host, agent, request"></label>
+    <label><input type="checkbox"> Select</label>
+  </div>
+  <dialog class="ma-sheet" id="sheet">
+    <header><p class="eyebrow">Your passkey will sign exactly this:</p><h3 style="font:600 1.0625rem/var(--ma-lh) var(--ma-sans)">Read registry.npmjs.org</h3></header>
+    <div class="ma-sheet-body">
+      <label class="ma-choice"><input type="radio" name="step" checked><span>Allow once</span><small>One use, within 10 min · narrowest</small></label>
+      <label class="ma-choice" style="margin-top:var(--ma-h)"><input type="radio" name="step"><span>Allow for 1 hour</span><small>Any number of uses for 1 hour</small></label>
+      <dl class="ma-effect" style="margin-top:var(--ma-lh)"><dt>Exactly</dt><dd>GET registry.npmjs.org/@acme-internal/…</dd><dt>Allows</dt><dd>One use, within 10 min, until 14:37</dd></dl>
+    </div>
+    <footer><span class="ma-meta-line">Signing window 1:52 · sha256 9f2c…41ab</span><span class="actions"><button class="ma-quiet" id="cancel">Cancel</button><button>Allow with passkey</button></span></footer>
+  </dialog>
+  <nav class="ma-nav" style="margin-top:calc(var(--ma-lh)*3)"><a href="#" aria-current="page">Inbox <span class="ma-count">3</span></a><a href="#">Agents</a><a href="#">Activity</a><a href="#">Nodes <span class="ma-count" data-tone="problem">1</span></a><a href="#">Settings</a></nav>
+</main>
+<script type="module">
+  const s = document.getElementById('sheet');
+  for (const id of ['open', 'open2']) document.getElementById(id).onclick = () => s.showModal();
+  document.getElementById('cancel').onclick = () => s.close();
+  if (location.hash === '#sheet') s.showModal();
+</script>
+</body>
+</html>

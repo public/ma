@@ -26,4 +26,81 @@
     padding: var(--ma-h) var(--ma-r4) max(var(--ma-h), env(safe-area-inset-bottom)); box-shadow: inset 0 1px var(--ma-rule);
   }
   :root:has(dialog.ma-sheet[open]) { overflow: hidden; }
+
+  /* Cards: a ruled section of the page, not a floating box. Problems are tinted; routine is not.
+       <article class="ma-card"> … </article>   <article class="ma-card" data-tone="problem"> */
+  :where(.ma-card) { display: grid; row-gap: var(--ma-h); padding: var(--ma-lh) 0; box-shadow: inset 0 1px var(--ma-rule); }
+  :where(.ma-card[data-tone]) { padding-inline: var(--ma-r3); border-radius: var(--ma-r2); corner-shape: squircle; box-shadow: none; }
+  :where(.ma-card[data-tone="problem"]) { background: color-mix(in srgb, var(--ma-a) 9%, transparent); }
+  :where(.ma-card[data-tone="live"]) { background: color-mix(in srgb, var(--ma-live) 14%, transparent); }
+  :where(.ma-card[data-tone="info"]) { background: color-mix(in srgb, var(--ma-b) 9%, transparent); }
+  :where(.ma-card) > :where(h3, .ma-headline) { margin: 0; font: 600 1.0625rem / var(--ma-lh) var(--ma-sans); }
+  :where(.ma-reason) { margin: 0; font: italic 400 1rem / var(--ma-lh) var(--ma-serif); color: var(--ma-fg-2); }
+  :where(.ma-reason)::before { content: "“"; } :where(.ma-reason)::after { content: "”"; }
+  :where(.ma-meta-line) { display: flex; flex-wrap: wrap; gap: 0 var(--ma-r3); align-items: center; font: 400 .764rem / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); }
+
+  /* The effect box: what allowing does, as label/value lines; values in the machine's voice.
+       <dl class="ma-effect"><dt>Exactly</dt><dd>GET registry.npmjs.org/…</dd> … </dl>
+     A line wider than the request itself: <div class="ma-wide"><dt>…</dt><dd>…</dd></div> */
+  :where(dl.ma-effect) { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 var(--ma-r3); margin: 0; }
+  :where(dl.ma-effect) > :where(div) { display: contents; }
+  :where(dl.ma-effect) :where(dt) { font: 500 .764rem / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); }
+  :where(dl.ma-effect) :where(dd) { margin: 0; font: 400 .8125rem / var(--ma-lh) var(--ma-mono); overflow-wrap: anywhere; }
+  :where(dl.ma-effect) :where(.ma-wide) > * { background: color-mix(in srgb, var(--ma-live) 18%, transparent); }
+
+  /* Chips: a state or a risk, always as a word and a shape, never colour alone.
+       <span class="ma-chip" data-tone="problem" data-shape="triangle">Pushes code</span> */
+  :where(.ma-chip) {
+    display: inline-flex; align-items: center; gap: var(--ma-r1); height: var(--ma-lh); padding: 0 var(--ma-r2);
+    font: 600 .764rem / 1 var(--ma-sans); white-space: nowrap; color: var(--ma-fg);
+    background: color-mix(in srgb, var(--ma-fg) 7%, transparent); border-radius: var(--ma-r1); corner-shape: squircle;
+  }
+  :where(.ma-chip[data-tone="problem"]) { background: color-mix(in srgb, var(--ma-a) 14%, transparent); color: var(--ma-a-text); }
+  :where(.ma-chip[data-tone="info"]) { background: color-mix(in srgb, var(--ma-b) 12%, transparent); color: var(--ma-b-text); }
+  :where(.ma-chip[data-tone="live"]) { background: color-mix(in srgb, var(--ma-live) 22%, transparent); }
+  :where(.ma-chip[data-shape])::before { content: ""; width: .6rem; height: .6rem; flex: none; background: currentColor; }
+  :where(.ma-chip[data-shape="circle"])::before { border-radius: 50%; }
+  :where(.ma-chip[data-shape="ring"])::before { border-radius: 50%; background: none; box-shadow: inset 0 0 0 1.5px currentColor; }
+  :where(.ma-chip[data-shape="triangle"])::before { width: .68rem; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  :where(.ma-chip[data-shape="check"])::before { width: .32rem; height: .58rem; margin: 0 .14rem .1rem; background: none; rotate: 45deg; box-shadow: inset -2px -2px 0 currentColor; }
+
+  /* Callouts: a tinted panel that says what happened and what to do. Banners: the same, across the
+     page, for the state of the whole page (stale, offline). */
+  :where(.ma-callout, .ma-banner) {
+    padding: var(--ma-h) var(--ma-r3); font: 400 .875rem / var(--ma-lh) var(--ma-sans);
+    background: color-mix(in srgb, var(--ma-fg) 6%, transparent); box-shadow: inset 3px 0 var(--ma-fg-2);
+  }
+  :where(.ma-callout[data-tone="problem"], .ma-banner[data-tone="problem"]) { background: color-mix(in srgb, var(--ma-a) 10%, transparent); box-shadow: inset 3px 0 var(--ma-a-text); }
+  :where(.ma-callout[data-tone="live"], .ma-banner[data-tone="live"]) { background: color-mix(in srgb, var(--ma-live) 18%, transparent); box-shadow: inset 3px 0 var(--ma-live); }
+  :where(.ma-callout[data-tone="info"], .ma-banner[data-tone="info"]) { background: color-mix(in srgb, var(--ma-b) 9%, transparent); box-shadow: inset 3px 0 var(--ma-b-text); }
+  :where(.ma-banner) { position: sticky; top: 0; z-index: 20; box-shadow: inset 0 -1px var(--ma-rule); }
+
+  /* The place nav: places with counts. A bar at the bottom of a phone, within reach of the thumb;
+     in the top bar on wide screens (placed by --ma-nav-* tokens).
+       <nav class="ma-nav"><a href="#inbox" aria-current="page">Inbox <span class="ma-count">3</span></a> … */
+  :where(nav.ma-nav) {
+    position: var(--ma-nav-position); inset: var(--ma-nav-inset); z-index: 25; display: flex; justify-content: var(--ma-nav-justify);
+    gap: 0 var(--ma-r4); padding: 0 var(--ma-r3) env(safe-area-inset-bottom); background: var(--ma-bg); box-shadow: inset 0 1px var(--ma-rule);
+    font: 500 .875rem / 1 var(--ma-sans);
+  }
+  :where(nav.ma-nav) :where(a) {
+    display: inline-flex; align-items: center; gap: var(--ma-r1); height: calc(var(--ma-h) * var(--ma-control)); padding: 0 var(--ma-r1);
+    color: var(--ma-fg-2); text-decoration: none; box-shadow: inset 0 0 0 transparent; transition: color var(--ma-t2), box-shadow var(--ma-t2) var(--ma-glide);
+  }
+  :where(nav.ma-nav) :where(a:hover, a[aria-current]) { color: var(--ma-fg); }
+  :where(nav.ma-nav) :where(a[aria-current]) { box-shadow: inset 0 -2px var(--ma-fg); }
+  :where(.ma-count) {
+    display: inline-grid; place-items: center; min-width: var(--ma-lh); height: var(--ma-h); padding: 0 .3em;
+    font: 600 .7rem / 1 var(--ma-mono); color: var(--ma-bg); background: var(--ma-fg); border-radius: var(--ma-h);
+  }
+  :where(.ma-count[data-tone="problem"]) { background: var(--ma-a-text); }
+
+  /* Details: a disclosure on the baseline. */
+  :where(details.ma-details) > :where(summary) {
+    display: flex; align-items: center; gap: var(--ma-r1); min-height: var(--ma-lh); cursor: pointer; list-style: none;
+    font: 500 .875rem / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2);
+  }
+  :where(details.ma-details) > :where(summary)::-webkit-details-marker { display: none; }
+  :where(details.ma-details) > :where(summary)::before { content: ""; width: 0; height: 0; border-left: .32rem solid currentColor; border-block: .25rem solid transparent; transition: rotate var(--ma-t2) var(--ma-glide); }
+  :where(details.ma-details[open]) > :where(summary)::before { rotate: 90deg; }
 }
