@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" data-ma-depth="2">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run · ma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..800&family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
+<link rel="stylesheet" href="../src/ma.css">
+<link rel="stylesheet" href="../src/styles/rooms.css">
+<link rel="stylesheet" href="docs.css">
+<script type="importmap">{"imports":{"lit":"../node_modules/lit/index.js","lit/":"../node_modules/lit/","lit-html":"../node_modules/lit-html/lit-html.js","lit-html/":"../node_modules/lit-html/","lit-element/":"../node_modules/lit-element/","@lit/reactive-element":"../node_modules/@lit/reactive-element/reactive-element.js","@lit/reactive-element/":"../node_modules/@lit/reactive-element/"}}</script>
+<script type="module" src="docs.js"></script>
+</head>
+<body class="ma-dark">
+<header class="corridor" data-ma-corridor><b>ma</b><nav><a href="index.html">home</a><a href="reading.html">reading</a><a href="runs.html" aria-current=page>runs</a><a href="configure.html">configure</a><a href="marks.html">marks</a></nav><span><button id="pair">colour pair</button> <button id="structure">structure</button></span></header>
+<main class="ma-grid run-page">
+  <p class="eyebrow" id="meta">run</p>
+  <ma-headline size="2" data-ma-title id="t">#</ma-headline>
+  <span class="bar" id="bar"><i></i></span>
+  <div class="log" id="log"></div>
+  <div class="actions" style="margin-top:calc(var(--ma-lh)*2)"><ma-button id="rerun">Re-run</ma-button><ma-button variant="quiet" id="back">Back to runs</ma-button></div>
+</main>
+<script type="module">
+  import { Runs, fmt } from './docs.js';
+  const id = Number(new URLSearchParams(location.search).get('id')) || 4812;
+  const find = () => Runs.settle().find(r => r.id === id);
+  function show() {
+    const r = find(); if (!r) { document.getElementById('meta').textContent = 'no such run'; return; }
+    const st = Runs.state(r);
+    document.getElementById('t').textContent = '#' + r.id;
+    document.getElementById('meta').textContent = `${r.branch} → ${r.target} · ${st} · ${fmt(Runs.ms(r))}`;
+    const bar = document.getElementById('bar'); bar.hidden = st !== 'running'; bar.style.setProperty('--p', Runs.ms(r) / r.total);
+    document.getElementById('log').innerHTML = r.log.map(([c, t]) => `<span class="${c}">${t}</span>`).join('\n');
+  }
+  show(); setInterval(show, 250);
+  document.getElementById('rerun').onclick = () => { const r = find(); if (r) Runs.start(r.branch, r.target); location.href = 'runs.html'; };
+  document.getElementById('back').onclick = () => { location.href = 'runs.html'; };
+</script>
+</body>
+</html>

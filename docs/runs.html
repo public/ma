@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" data-ma-depth="1">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runs · ma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..800&family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
+<link rel="stylesheet" href="../src/ma.css">
+<link rel="stylesheet" href="../src/styles/rooms.css">
+<link rel="stylesheet" href="docs.css">
+<script type="importmap">{"imports":{"lit":"../node_modules/lit/index.js","lit/":"../node_modules/lit/","lit-html":"../node_modules/lit-html/lit-html.js","lit-html/":"../node_modules/lit-html/","lit-element/":"../node_modules/lit-element/","@lit/reactive-element":"../node_modules/@lit/reactive-element/reactive-element.js","@lit/reactive-element/":"../node_modules/@lit/reactive-element/"}}</script>
+<script type="module" src="docs.js"></script>
+</head>
+<body class="ma-dark">
+<header class="corridor" data-ma-corridor><b>ma</b><nav><a href="index.html">home</a><a href="reading.html">reading</a><a href="runs.html" aria-current=page>runs</a><a href="configure.html">configure</a><a href="marks.html">marks</a></nav><span><button id="pair">colour pair</button> <button id="structure">structure</button></span></header>
+<main class="ma-grid">
+  <p class="eyebrow">room · dark</p>
+  <ma-headline size="2" data-ma-title>Runs</ma-headline>
+  <form class="form ma-sub" id="deploy">
+    <ma-field label="Branch" name="branch" required pattern="[\w.\-]+(/[\w.\-]+)*" message-missing="Name a branch to run, e.g. feat/tokens" message-mismatch="Letters, digits, . - _ and / only" placeholder="feat/tokens"></ma-field>
+    <ma-button type="submit">Start run</ma-button>
+    <ma-button variant="quiet" id="clash">Deploy main to eu-west</ma-button>
+  </form>
+  <div class="list ma-sub" id="runs"></div>
+</main>
+<script type="module">
+  import { Runs, fmt } from './docs.js';
+  const list = document.getElementById('runs'), els = new Map();
+  function render() {
+    const all = Runs.settle(), live = all.filter(r => Runs.state(r) === 'running');
+    all.forEach((r, i) => {
+      let e = els.get(r.id);
+      if (!e) {
+        e = document.createElement('ma-row'); e.href = 'run.html?id=' + r.id; e.dataset.maDoor = '';
+        e.innerHTML = `<span slot="id" data-ma-door-label>#${r.id}</span><span class="n"></span><span slot="sub"></span><span slot="end"></span>`;
+        els.set(r.id, e);
+      }
+      e.state = Runs.state(r); e.progress = Runs.ms(r) / r.total * 100;
+      const other = live.find(o => o !== r && o.target === r.target);
+      e.conflict = e.state === 'running' && other ? `#${other.id} is also deploying to ${r.target}` : null;
+      e.querySelector('.n').textContent = r.branch;
+      e.querySelector('[slot=sub]').textContent = '→ ' + r.target;
+      e.querySelector('[slot=end]').textContent = fmt(Runs.ms(r));
+      if (list.children[i] !== e) list.insertBefore(e, list.children[i] || null);
+    });
+  }
+  render(); setInterval(render, 250);
+  const form = document.getElementById('deploy');
+  form.addEventListener('submit', e => { e.preventDefault(); const f = form.querySelector('ma-field'); Runs.start(f.value, 'staging'); f.value = ''; render(); });
+  document.getElementById('clash').onclick = () => { Runs.start('main', 'eu-west', 30000); render(); };
+</script>
+</body>
+</html>

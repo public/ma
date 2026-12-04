@@ -18,6 +18,7 @@ main { padding: calc(var(--ma-lh) * 3) 0 calc(var(--ma-lh) * 4); }
 .dek { margin-top: var(--ma-lh); font: 400 1.236rem / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); }
 ma-headline { margin-top: var(--ma-lh); }
 .body { margin-top: calc(var(--ma-lh) * 2); row-gap: var(--ma-lh); }
+.body > * { grid-column: 1 / -1; }
 .body p { font-size: 1.0625rem; hyphens: auto; text-wrap: pretty; }
 .actions { display: flex; gap: var(--ma-h) var(--ma-r2); flex-wrap: wrap; }
 
@@ -48,7 +49,7 @@ ma-headline { margin-top: var(--ma-lh); }
   .eyebrow, .lede, .dek, ma-meta { grid-column: 5 / 12; }
   ma-headline:not([break]) { grid-column: 2 / 12; }
   .body { grid-column: 5 / -2; }
-  .body > p, .body > .actions { grid-column: 1 / 7; }
+  .body > p, .body > .actions, .body > ma-field { grid-column: 1 / 7; }
   .body > ma-note { grid-column: 8 / 10; }
   .doors { grid-column: 5 / -2; }
   .door .k { grid-column: 1 / 3; } .door .n { grid-column: 3 / -1; }

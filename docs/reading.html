@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-ma-depth="1">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading · ma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..800&family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
+<link rel="stylesheet" href="../src/ma.css">
+<link rel="stylesheet" href="../src/styles/rooms.css">
+<link rel="stylesheet" href="docs.css">
+<script type="importmap">{"imports":{"lit":"../node_modules/lit/index.js","lit/":"../node_modules/lit/","lit-html":"../node_modules/lit-html/lit-html.js","lit-html/":"../node_modules/lit-html/","lit-element/":"../node_modules/lit-element/","@lit/reactive-element":"../node_modules/@lit/reactive-element/reactive-element.js","@lit/reactive-element/":"../node_modules/@lit/reactive-element/"}}</script>
+<script type="module" src="docs.js"></script>
+</head>
+<body class="">
+<header class="corridor" data-ma-corridor><b>ma</b><nav><a href="index.html">home</a><a href="reading.html" aria-current=page>reading</a><a href="runs.html">runs</a><a href="configure.html">configure</a><a href="marks.html">marks</a></nav><span><button id="pair">colour pair</button> <button id="structure">structure</button></span></header>
+<main class="ma-grid">
+  <ma-meta><span>notes/014</span><span>2026-12-04</span><span>1,284 words</span><span>6 min</span><span id="state">settled</span></ma-meta>
+  <ma-headline break organic data-ma-title><ma-mix organic id="hed">Build less. Ship <em><ma-mark>the part that matters.</ma-mark></em></ma-mix></ma-headline>
+  <p class="dek">A working notebook on interfaces that load in an instant and still feel alive.</p>
+  <div class="body ma-sub">
+    <p>Most interfaces are put together from the same rounded boxes. This one starts from the text: a measure you can read, a rhythm the eye can count<ma-ref for="n1">1</ma-ref>, and motion that shows what changed instead of decorating it.</p>
+    <ma-note id="n1" n="1">Every size is a step of one series, made from two tokens: --ma-unit and --ma-ratio.</ma-note>
+    <p>When something is unfinished it looks unfinished: its colours sit slightly apart. When it settles they close up<ma-ref for="n2">2</ma-ref>. Try it: edit the headline below, then save.</p>
+    <ma-note id="n2" n="2">Colour is never the only signal. Shape carries the same meaning.</ma-note>
+    <ma-field label="Headline" id="edit" value="Build less."></ma-field>
+    <div class="actions"><ma-button id="save">Save</ma-button><ma-button variant="quiet" id="undo">Undo</ma-button></div>
+  </div>
+</main>
+<script type="module">
+  const hed = document.getElementById('hed'), edit = document.getElementById('edit'), state = document.getElementById('state');
+  let saved = edit.value;
+  edit.addEventListener('input', () => { hed.firstChild.textContent = edit.value + ' Ship '; hed.unsettled = edit.value !== saved; state.textContent = hed.unsettled ? 'unsaved' : 'settled'; });
+  document.getElementById('save').onclick = () => { saved = edit.value; hed.unsettled = false; state.textContent = 'saved ' + new Date().toISOString().slice(11, 19) + 'Z'; };
+  document.getElementById('undo').onclick = () => { edit.value = saved; edit.dispatchEvent(new Event('input')); };
+</script>
+</body>
+</html>

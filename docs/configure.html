@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-ma-depth="1">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configure · ma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..800&family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
+<link rel="stylesheet" href="../src/ma.css">
+<link rel="stylesheet" href="../src/styles/rooms.css">
+<link rel="stylesheet" href="docs.css">
+<script type="importmap">{"imports":{"lit":"../node_modules/lit/index.js","lit/":"../node_modules/lit/","lit-html":"../node_modules/lit-html/lit-html.js","lit-html/":"../node_modules/lit-html/","lit-element/":"../node_modules/lit-element/","@lit/reactive-element":"../node_modules/@lit/reactive-element/reactive-element.js","@lit/reactive-element/":"../node_modules/@lit/reactive-element/"}}</script>
+<script type="module" src="docs.js"></script>
+</head>
+<body class="">
+<header class="corridor" data-ma-corridor><b>ma</b><nav><a href="index.html">home</a><a href="reading.html">reading</a><a href="runs.html">runs</a><a href="configure.html" aria-current=page>configure</a><a href="marks.html">marks</a></nav><span><button id="pair">colour pair</button> <button id="structure">structure</button></span></header>
+<main class="ma-grid">
+  <p class="eyebrow">room · light · changes here apply to every room until you reset</p>
+  <ma-headline size="2" data-ma-title>Configure</ma-headline>
+  <p class="lede">Everything is a token. Two knobs make the whole scale and the rhythm; the grid and colours are tokens too. Turn on the structure overlay in the corridor to watch the baselines and columns follow.</p>
+  <div class="body ma-sub" id="knobs">
+    <ma-field label="--ma-ratio (1.2 to 1.8)" data-token="--ma-ratio" value="1.618"></ma-field>
+    <ma-field label="--ma-unit (e.g. 1rem, 15px)" data-token="--ma-unit" value="1rem"></ma-field>
+    <ma-field label="--ma-columns" data-token="--ma-columns" value="12"></ma-field>
+    <ma-field label="--ma-a (colour A)" data-token="--ma-a" value=""></ma-field>
+    <div class="actions"><ma-button id="reset" variant="quiet">Reset</ma-button></div>
+  </div>
+  <ma-headline size="2" style="margin-top:calc(var(--ma-lh)*3)">Sample, <em><ma-mark>live</ma-mark></em></ma-headline>
+  <div class="list ma-sub">
+    <ma-row state="running" progress="40"><span slot="id">#1</span>feat/tokens<span slot="sub">→ staging</span><span slot="end">0m 12s</span></ma-row>
+    <ma-row state="failed"><span slot="id">#2</span>fix/rhythm<span slot="sub">→ staging</span><span slot="end">0m 41s</span></ma-row>
+  </div>
+</main>
+<script type="module">
+  import { applyTokens, saveToken } from './docs.js';
+  document.querySelectorAll('[data-token]').forEach(f => {
+    const v = localStorage.getItem('ma-docs-token' + f.dataset.token); if (v) f.value = v;
+    f.addEventListener('input', () => { saveToken(f.dataset.token, f.value.trim()); applyTokens(); document.querySelectorAll('ma-mark').forEach(m => m.paint()); });
+  });
+  document.getElementById('reset').onclick = () => { Object.keys(localStorage).filter(k => k.startsWith('ma-docs-token')).forEach(k => localStorage.removeItem(k)); location.reload(); };
+</script>
+</body>
+</html>

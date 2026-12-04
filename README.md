@@ -27,7 +27,9 @@ limit on how many, and every one is tested against it.
   - `<ma-mix>` (display type as two colour layers), `<ma-mark>` (hand-drawn highlighter).
   - `<ma-ref>` + `<ma-note>` — a reference and its side note, lit together.
   - `<ma-moire>` — conflict, as two drifting dot screens.
-- `docs/index.html` — every component composed on one page (`npm run serve`).
+- `docs/` — the docs site, built as rooms from ma itself: home, reading, runs (and a run), configure
+  (change the scale, grid and colour live), marks. It runs from any static server: an import map
+  points at `node_modules`, so no build step.
 
 ## Configure, compose, extend
 

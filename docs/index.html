@@ -1,56 +1,28 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-ma-depth="0">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ma</title>
+<title>Home · ma</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..800&family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
 <link rel="stylesheet" href="../src/ma.css">
-<script type="module">
-  import '../src/elements/ma-button.js'; import '../src/elements/ma-field.js'; import '../src/elements/ma-row.js';
-  import '../src/elements/ma-meta.js'; import '../src/elements/ma-ref.js'; import '../src/elements/ma-headline.js';
-  import '../src/elements/ma-mix.js'; import '../src/elements/ma-mark.js';
-</script>
-<style>
-  section { padding: calc(var(--ma-lh) * 3) 0 calc(var(--ma-lh) * 4); }
-  .dek { margin-top: var(--ma-lh); font: 400 1.236rem / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); }
-  .body { margin-top: calc(var(--ma-lh) * 2); row-gap: var(--ma-lh); }
-  .body p { font-size: 1.0625rem; hyphens: auto; text-wrap: pretty; }
-  ma-headline { margin-top: calc(var(--ma-lh) * 3); }
-  .form { margin-top: calc(var(--ma-lh) * 2); align-items: end; row-gap: var(--ma-h); }
-  .list { margin-top: var(--ma-lh); box-shadow: inset 0 1px var(--ma-rule); }
-  .form ma-field, .form ma-button { grid-column: 1 / -1; }
-  @media (min-width: 56rem) {
-    ma-meta, .dek { grid-column: 5 / 12; }
-    .body { grid-column: 5 / -2; }
-    .body > p { grid-column: 1 / 7; }
-    .body > ma-note { grid-column: 8 / 10; }
-    .form ma-field { grid-column: 1 / 8; } .form ma-button { grid-column: auto / span 2; align-self: start; margin-top: var(--ma-lh); }
-  }
-</style>
+<link rel="stylesheet" href="../src/styles/rooms.css">
+<link rel="stylesheet" href="docs.css">
+<script type="importmap">{"imports":{"lit":"../node_modules/lit/index.js","lit/":"../node_modules/lit/","lit-html":"../node_modules/lit-html/lit-html.js","lit-html/":"../node_modules/lit-html/","lit-element/":"../node_modules/lit-element/","@lit/reactive-element":"../node_modules/@lit/reactive-element/reactive-element.js","@lit/reactive-element/":"../node_modules/@lit/reactive-element/"}}</script>
+<script type="module" src="docs.js"></script>
 </head>
-<body>
-<section class="ma-grid">
-  <ma-meta><span>notes/014</span><span>2026-12-04</span><span>1,284 words</span><span>6 min</span></ma-meta>
-  <ma-headline break organic><ma-mix organic>Build less. Ship <em><ma-mark>the part that matters.</ma-mark></em></ma-mix></ma-headline>
-  <p class="dek">A working notebook on interfaces that load in an instant and still feel alive.</p>
-  <div class="body ma-sub">
-    <p>Most interfaces are put together from the same rounded boxes. This one starts from the text: a measure you can read, a rhythm the eye can count<ma-ref for="n1">1</ma-ref>, and motion that shows what changed.</p>
-    <ma-note id="n1" n="1">Every size is a step of one series: 0.382, 0.618, 1, 1.618, 2.618, 4.236, 6.854 rem.</ma-note>
+<body class="">
+<header class="corridor" data-ma-corridor><b>ma</b><nav><a href="index.html" aria-current=page>home</a><a href="reading.html">reading</a><a href="runs.html">runs</a><a href="configure.html">configure</a><a href="marks.html">marks</a></nav><span><button id="pair">colour pair</button> <button id="structure">structure</button></span></header>
+<main class="ma-grid">
+  <p class="eyebrow">ma · a design system for Lit</p>
+  <ma-headline data-ma-title>Things separate while unresolved, and converge when they settle.</ma-headline>
+  <p class="lede">One proportional scale, one baseline, one grid, and motion that means something. Every component stands on that foundation; these pages are built from it. Walk between them: the corridor stays put, the room you leave dims, the next comes up out of the dim.</p>
+  <div class="doors ma-sub">
+    <a class="door" href="reading.html"><span class="k">room · light</span><span class="n">Reading: headline, colour layers, the stroke, side notes</span></a>
+    <a class="door" href="runs.html"><span class="k">room · dark</span><span class="n">Runs: field, rows, status, conflict</span></a>
+    <a class="door" href="configure.html"><span class="k">room · light</span><span class="n">Configure: the scale, the grid and the colours, live</span></a>
+    <a class="door" href="marks.html"><span class="k">room · light</span><span class="n">Every mark has a job</span></a>
   </div>
-</section>
-<section class="ma-grid ma-dark">
-  <ma-headline size="2" level="2">Runs</ma-headline>
-  <form class="form ma-sub" onsubmit="event.preventDefault()">
-    <ma-field label="Branch" name="branch" required pattern="[\w.\-]+(/[\w.\-]+)*" message-missing="Name a branch to run, e.g. feat/tokens"></ma-field>
-    <ma-button type="submit">Start run</ma-button>
-  </form>
-  <div class="list ma-sub">
-    <ma-row state="running" progress="38" conflict="#4814 is also deploying to eu-west"><span slot="id">#4813</span>feat/lit-tokens<span slot="sub">→ eu-west</span><span slot="end">0m 17s</span></ma-row>
-    <ma-row state="running" progress="12" conflict="#4813 is also deploying to eu-west"><span slot="id">#4814</span>main<span slot="sub">→ eu-west</span><span slot="end">0m 05s</span></ma-row>
-    <ma-row state="passed" href="#"><span slot="id">#4812</span>main<span slot="sub">→ eu-west</span><span slot="end">3m 12s</span></ma-row>
-    <ma-row state="failed" href="#"><span slot="id">#4811</span>fix/rhythm<span slot="sub">→ staging</span><span slot="end">0m 41s</span></ma-row>
-  </div>
-</section>
+</main>
 </body>
 </html>

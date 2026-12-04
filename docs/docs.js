@@ -59,3 +59,11 @@ export const Runs = {
   },
 };
 export const fmt = ms => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`; };
+
+/* configure: token overrides chosen in the configure room apply in every room */
+export function saveToken(name, value) { const k = 'ma-docs-token' + name; value ? localStorage.setItem(k, value) : localStorage.removeItem(k); }
+export function applyTokens() {
+  for (const k of Object.keys(localStorage).filter(k => k.startsWith('ma-docs-token'))) html.style.setProperty(k.slice('ma-docs-token'.length), localStorage.getItem(k));
+  for (const n of ['--ma-ratio', '--ma-unit', '--ma-columns', '--ma-a']) if (!localStorage.getItem('ma-docs-token' + n)) html.style.removeProperty(n);
+}
+applyTokens();

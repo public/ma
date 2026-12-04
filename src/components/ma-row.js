@@ -35,7 +35,7 @@ export class MaRow extends LitElement {
     .name { grid-column: var(--ma-row-main); grid-row: 2; min-width: 0; font: 500 .9375rem / var(--ma-lh) var(--ma-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 1; }
     .sub { grid-column: var(--ma-row-main); grid-row: 3; font: 400 .764rem / var(--ma-h) var(--ma-mono); color: var(--ma-fg-2); z-index: 1; }
     .end { grid-column: var(--ma-row-end); grid-row: 2; justify-self: end; font: 400 .8125rem / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); z-index: 1; }
-    .bar { grid-column: var(--ma-row-wide); grid-row: 4; align-self: center; height: 3px; background: var(--ma-rule); position: relative; overflow: hidden; }
+    .bar { grid-column: var(--ma-row-wide); grid-row: 4; align-self: end; margin-bottom: 1px; height: 3px; background: var(--ma-rule); position: relative; overflow: hidden; }
     .bar i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--p, 0)); background: var(--ma-live); transition: transform var(--ma-t2) linear; }
     .why { grid-column: var(--ma-row-wide); grid-row: 5; font: 400 .764rem / var(--ma-lh) var(--ma-mono); color: var(--ma-a-text); z-index: 1; }
     :host([state="failed"])::before {
