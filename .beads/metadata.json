@@ -1,11 +1,11 @@
 {
   "database": "dolt",
-  "backend": "dolt",
+  "backend": "http",
   "dolt_mode": "server",
   "dolt_server_host": "home1.local",
   "dolt_server_port": 20001,
   "dolt_server_user": "beads",
   "dolt_database": "ma",
-  "project_id": "2884376e-9809-4c1c-bbab-fe21590237d0",
-  "dolt_server_tls": true
+  "dolt_server_tls": true,
+  "project_id": "2884376e-9809-4c1c-bbab-fe21590237d0"
 }
