@@ -46,7 +46,7 @@
     --ma-through: .7s;                         /* moving between rooms */
     --ma-dim: brightness(.72) saturate(.85);   /* what is not where to look */
     --ma-spin: 1.2s;                           /* one turn of a running indicator */
-    --ma-drift: 64s;                           /* slow movement that lasts as long as a state does (moiré) */
+    --ma-drift: 24s;                           /* slow movement that lasts as long as a state does (moiré) */
     --ma-dwell: .5s; --ma-leave: .3s;          /* settle before going inside; grace before leaving */
 
     /* colour layers on display type: shown on light surfaces, plain on dark */

@@ -63,13 +63,13 @@ export class MaMoire extends LitElement {
     this.turn(performance.now());
   }
 
-  /* the sweep: 15° to 30° and back over --ma-drift, from one shared clock */
+  /* the sweep: 15° to 35° and back over --ma-drift, from one shared clock */
   turn(now) {
     const p = this.renderRoot?.querySelector?.(`#${this.#id}-a`);
     if (!p || !this._g) return;
     const drift = seconds(getComputedStyle(this).getPropertyValue('--ma-drift'));
     const t = drift ? (now / 1000 % drift) / drift : 0;
-    const deg = 22.5 - 7.5 * Math.cos(t * 2 * Math.PI);
+    const deg = 25 - 10 * Math.cos(t * 2 * Math.PI);
     p.setAttribute('patternTransform', `rotate(${deg.toFixed(3)} ${this._g.cx} ${this._g.cy})`);
   }
 
