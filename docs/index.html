@@ -6,18 +6,51 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..800&family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
 <link rel="stylesheet" href="../src/ma.css">
-<script type="module" src="../src/components/ma-button.js"></script>
+<script type="module">
+  import '../src/components/ma-button.js'; import '../src/components/ma-field.js'; import '../src/components/ma-row.js';
+  import '../src/components/ma-meta.js'; import '../src/components/ma-ref.js'; import '../src/components/ma-headline.js';
+  import '../src/components/ma-mix.js'; import '../src/components/ma-mark.js';
+</script>
 <style>
-  main { padding: calc(var(--ma-lh) * 4) 0; }
-  h1 { font: 340 4.236rem / calc(var(--ma-lh) * 3) var(--ma-serif); letter-spacing: -.03em; }
-  .row { margin-top: calc(var(--ma-lh) * 2); display: flex; gap: var(--ma-r2); flex-wrap: wrap; }
-  @media (min-width: 56rem) { h1 { grid-column: 2 / 12; } }
+  section { padding: calc(var(--ma-lh) * 3) 0 calc(var(--ma-lh) * 4); }
+  .dek { margin-top: var(--ma-lh); font: 400 1.236rem / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); }
+  .body { margin-top: calc(var(--ma-lh) * 2); row-gap: var(--ma-lh); }
+  .body p { font-size: 1.0625rem; hyphens: auto; text-wrap: pretty; }
+  ma-headline { margin-top: calc(var(--ma-lh) * 3); }
+  .form { margin-top: calc(var(--ma-lh) * 2); align-items: end; row-gap: var(--ma-h); }
+  .list { margin-top: var(--ma-lh); box-shadow: inset 0 1px var(--ma-rule); }
+  .form ma-field, .form ma-button { grid-column: 1 / -1; }
+  @media (min-width: 56rem) {
+    ma-meta, .dek { grid-column: 5 / 12; }
+    .body { grid-column: 5 / -2; }
+    .body > p { grid-column: 1 / 7; }
+    .body > ma-note { grid-column: 8 / 10; }
+    .form ma-field { grid-column: 1 / 8; } .form ma-button { grid-column: auto / span 2; align-self: start; margin-top: var(--ma-lh); }
+  }
 </style>
 </head>
 <body>
-<main class="ma-grid">
-  <h1>ma</h1>
-  <div class="row"><ma-button>Run</ma-button><ma-button variant="quiet">Cancel</ma-button></div>
-</main>
+<section class="ma-grid">
+  <ma-meta><span>notes/014</span><span>2026-12-04</span><span>1,284 words</span><span>6 min</span></ma-meta>
+  <ma-headline break organic><ma-mix organic>Build less. Ship <em><ma-mark>the part that matters.</ma-mark></em></ma-mix></ma-headline>
+  <p class="dek">A working notebook on interfaces that load in an instant and still feel alive.</p>
+  <div class="body ma-sub">
+    <p>Most interfaces are put together from the same rounded boxes. This one starts from the text: a measure you can read, a rhythm the eye can count<ma-ref for="n1">1</ma-ref>, and motion that shows what changed.</p>
+    <ma-note id="n1" n="1">Every size is a step of one series: 0.382, 0.618, 1, 1.618, 2.618, 4.236, 6.854 rem.</ma-note>
+  </div>
+</section>
+<section class="ma-grid ma-dark">
+  <ma-headline size="2" level="2">Runs</ma-headline>
+  <form class="form ma-sub" onsubmit="event.preventDefault()">
+    <ma-field label="Branch" name="branch" required pattern="[\w.\-]+(/[\w.\-]+)*" message-missing="Name a branch to run, e.g. feat/tokens"></ma-field>
+    <ma-button type="submit">Start run</ma-button>
+  </form>
+  <div class="list ma-sub">
+    <ma-row state="running" progress="38" conflict="#4814 is also deploying to eu-west"><span slot="id">#4813</span>feat/lit-tokens<span slot="sub">→ eu-west</span><span slot="end">0m 17s</span></ma-row>
+    <ma-row state="running" progress="12" conflict="#4813 is also deploying to eu-west"><span slot="id">#4814</span>main<span slot="sub">→ eu-west</span><span slot="end">0m 05s</span></ma-row>
+    <ma-row state="passed" href="#"><span slot="id">#4812</span>main<span slot="sub">→ eu-west</span><span slot="end">3m 12s</span></ma-row>
+    <ma-row state="failed" href="#"><span slot="id">#4811</span>fix/rhythm<span slot="sub">→ staging</span><span slot="end">0m 41s</span></ma-row>
+  </div>
+</section>
 </body>
 </html>

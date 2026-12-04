@@ -12,7 +12,7 @@ export class MaMix extends LitElement {
   static properties = {
     unsettled: { type: Boolean, reflect: true },
     organic: { type: Boolean, reflect: true },
-    _text: { state: true },
+    _nodes: { state: true },
   };
   static styles = css`
     :host { display: inline-block; position: relative; --ma-off: 0px; }
@@ -30,17 +30,26 @@ export class MaMix extends LitElement {
   `;
 
   #observer = new MutationObserver(() => this.#read());
-  constructor() { super(); this.unsettled = false; this.organic = false; this._text = ''; }
+  constructor() { super(); this.unsettled = false; this.organic = false; this._nodes = [[], []]; }
   connectedCallback() {
     super.connectedCallback();
     this.#read();
     this.#observer.observe(this, { childList: true, characterData: true, subtree: true });
   }
   disconnectedCallback() { super.disconnectedCallback(); this.#observer.disconnect(); }
-  #read() { this._text = this.textContent; }
+  /* each layer gets its own copy of the content (italics and all); a highlighter in a copy is bare,
+     so the stroke is drawn once, behind the source */
+  #copy() {
+    return [...this.childNodes].map(n => {
+      const c = n.cloneNode(true);
+      if (c.nodeType === 1) [c, ...c.querySelectorAll('*')].forEach(e => { if (e.localName === 'ma-mark') e.setAttribute('bare', ''); e.removeAttribute?.('id'); });
+      return c;
+    });
+  }
+  #read() { this._nodes = [this.#copy(), this.#copy()]; }
 
   render() {
-    return html`<span class="src"><slot></slot></span><span class="layer a" aria-hidden="true">${this._text}</span><span class="layer b" aria-hidden="true">${this._text}</span>`;
+    return html`<span class="src"><slot></slot></span><span class="layer a" aria-hidden="true">${this._nodes[0]}</span><span class="layer b" aria-hidden="true">${this._nodes[1]}</span>`;
   }
 }
 customElements.define('ma-mix', MaMix);

@@ -4,6 +4,7 @@ import { LitElement, html, css } from 'lit';
  * <ma-mark> — a hand-drawn highlighter stroke behind text: wandering edges, faint streaks, rounded
  * ends that slant with italic text. An organic moment: once per page, at the claim that matters.
  * The stroke is drawn in colour A, lightened and opaque, so overlapping pieces never darken.
+ * @attr bare - same box, no stroke (ma-mix uses it in its colour layers)
  */
 const cache = new Map();
 function strokes(hex, italic) {
@@ -34,6 +35,7 @@ export class MaMark extends LitElement {
       background-size: .15em 38%, .15em 38%, calc(100% - .24em) 38%;
       background-position: 0 81%, 100% 81%, 50% 81%;
     }
+    :host([bare]) span { background: none; mix-blend-mode: normal; }
   `;
   connectedCallback() { super.connectedCallback(); requestAnimationFrame(() => this.paint()); }
   /* call again if colour A changes (e.g. a different colour pair) */

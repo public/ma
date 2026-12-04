@@ -1,0 +1,45 @@
+import { LitElement, html, css } from 'lit';
+
+/**
+ * <ma-headline> — a display heading on whole baselines.
+ *   size 1 (default): 2.618rem on two baselines; 6.854rem on four on wide screens.
+ *   size 2: 2.618rem on two; 4.236rem on three on wide screens.
+ * break: on wide screens it starts at column 1 while text starts at column 4 — the page's one
+ * deliberate break, because this is the point. organic: a band of grain behind it, fading out
+ * above and below — the page's one organic moment. Use each once per page.
+ * Compose: <ma-headline break organic><ma-mix organic>Build less. <ma-mark>…</ma-mark></ma-mix></ma-headline>
+ * @attr level - heading level for assistive tech (default 1)
+ * @attr {"1"|"2"} size @attr break @attr organic
+ */
+const grain = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .4 0 0 0 0 .4 0 0 0 0 .42 0 0 0 .28 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>`).replace(/%2523/g, '%23')}")`;
+
+export class MaHeadline extends LitElement {
+  static properties = { level: { type: Number }, size: { reflect: true }, break: { type: Boolean, reflect: true }, organic: { type: Boolean, reflect: true } };
+  static styles = css`
+    :host {
+      display: block; position: relative;
+      font: 340 2.618rem / calc(var(--ma-lh) * 2) var(--ma-serif); font-variation-settings: "opsz" 144;
+      letter-spacing: -.035em; text-wrap: balance;
+    }
+    :host([organic])::before {
+      content: ""; position: absolute; pointer-events: none; mix-blend-mode: multiply; opacity: .4;
+      inset: calc(var(--ma-lh) * -2) -100vw calc(var(--ma-lh) * -1.5);
+      background-image: var(--grain);
+      -webkit-mask: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+    }
+    @media (min-width: 56rem) {
+      :host { font-size: 6.854rem; line-height: calc(var(--ma-lh) * 4); }
+      :host([size="2"]) { font-size: 4.236rem; line-height: calc(var(--ma-lh) * 3); letter-spacing: -.025em; }
+      :host([break]) { grid-column: 2 / 12; }
+    }
+  `;
+  constructor() { super(); this.level = 1; this.size = '1'; this.break = false; this.organic = false; }
+  updated() {
+    this.setAttribute('role', 'heading');
+    this.setAttribute('aria-level', String(this.level));
+    this.toggleAttribute('data-ma-break', this.break);
+    this.style.setProperty('--grain', this.organic ? grain : 'none');
+  }
+  render() { return html`<slot></slot>`; }
+}
+customElements.define('ma-headline', MaHeadline);

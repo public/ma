@@ -18,8 +18,16 @@ limit on how many, and every one is tested against it.
   - `rooms.js` (+ `styles/rooms.css`) — moving between pages as between rooms: the threshold dim,
     direction by `data-ma-depth`, doors (`data-ma-door`) that carry into the next page's
     `data-ma-title`. `transition()` does the same inside a single-page app.
-- `src/components/` — `<ma-button>`; `<ma-mix>` (display type as two colour layers);
-  `<ma-mark>` (hand-drawn highlighter); `<ma-moire>` (conflict).
+- `src/components/`:
+  - `<ma-button>`, `<ma-field>` — act on it; a field refuses with a jolt and says why.
+  - `<ma-status>` — state as a shape (circle, triangle, turning arc, ring).
+  - `<ma-row>` — a list item on the page's own columns; progress, conflict (moiré), failure in the gutter, doors.
+  - `<ma-meta>` — the compression band before an open headline.
+  - `<ma-headline>` — display heading on whole baselines, with the page's one break and one organic moment.
+  - `<ma-mix>` (display type as two colour layers), `<ma-mark>` (hand-drawn highlighter).
+  - `<ma-ref>` + `<ma-note>` — a reference and its side note, lit together.
+  - `<ma-moire>` — conflict, as two drifting dot screens.
+- `docs/index.html` — every component composed on one page (`npm run serve`).
 
 ## Rules every component keeps
 
