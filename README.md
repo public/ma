@@ -41,8 +41,10 @@ element (applying to that subtree):
   and the baseline (`--ma-lh`, `--ma-h`). On part of a page, add the `ma-scale` class where you
   change them, so the series is recomputed there.
 - Grid: `--ma-columns`, `--ma-margin`, `--ma-gutter`.
-- Colour roles: `--ma-a`, `--ma-b` (and their `-text`/`-light` forms), `--ma-live`; surfaces
-  `--ma-bg`, `--ma-fg`, `--ma-fg-2`, `--ma-rule`, `--ma-raised`; `.ma-dark` swaps them.
+- Colour roles: `--ma-a`, `--ma-b` (each with `-ink` for text on light and `-light` for dark),
+  `--ma-live`. Surfaces: `--ma-bg`, `--ma-fg`, `--ma-fg-2`, `--ma-rule`, `--ma-raised`. The page
+  follows the system's light or dark setting; `.ma-light` or `.ma-dark` forces one, on the page or
+  any part of it.
 - Motion: `--ma-t1`…`--ma-t4`, `--ma-through`, `--ma-spin`, `--ma-drift`, `--ma-dwell`, `--ma-leave`,
   the curves `--ma-settle` and `--ma-glide`.
 - Placement and size: components have no breakpoints of their own; they read tokens such as
