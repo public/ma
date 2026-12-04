@@ -11,6 +11,10 @@ limit on how many, and every one is tested against it.
 - `src/styles/tokens.css` — the scale (phi steps), the baseline and its half (`--ma-h`), the
   three voices (serif, sans, system mono), colour roles, surfaces and motion. Reduced motion is
   handled here and nowhere else.
+- `src/styles/controls.css` — the browser's own controls on the baseline, no new elements: buttons
+  (filled, `.ma-quiet`, `.ma-danger`, `.ma-link`), text inputs, selects, textareas, checkboxes,
+  radios and radio cards (`label.ma-choice`), `label.ma-label`, refusal via `aria-invalid` and
+  `.ma-jolt`. Native form behaviour, accessibility and ids stay; app CSS always wins.
 - `src/styles/layout.css` — `.ma-grid` and `.ma-sub` (subgrid). `<html data-ma-structure>` draws the
   columns and baselines.
 - `src/core/` — behaviour shared by components:
