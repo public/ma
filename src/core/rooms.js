@@ -1,6 +1,6 @@
 /* Rooms: moving between pages the way you move between rooms. Pair with styles/rooms.css.
    - Each page says how deep it is: <html data-ma-depth="1">. Deeper rises, back settles.
-   - [data-ma-title] is the thing that carries between rooms; [data-ma-corridor] never moves.
+   - [data-ma-title] is the room's title: it carries only through a door. [data-ma-corridor] never moves.
    - Doors: any element with data-ma-door and an href (<a data-ma-door href>, <ma-row data-ma-door href>).
      Walking through one, its [data-ma-door-label] (or the element itself) becomes the next room's
      title; coming back, the title returns to it.
@@ -35,20 +35,40 @@ export async function transition(update, { type = 'across', door } = {}) {
   await vt.finished.catch(() => {});
 }
 
-/* cross-document: installed on import */
+/* cross-document: installed on import.
+   Titles only travel through doors. Moving between ordinary rooms, the whole room passes through
+   the threshold; a morph between two unrelated titles (a long headline into a short word) reads
+   as a glitch, so it is not done. Through a door, the label becomes the next room's title; going
+   back out the same way, the title returns to the door. */
 if (typeof window !== 'undefined' && 'onpagereveal' in window) {
+  const key = (u) => { const x = new URL(u, location.href); return x.pathname + x.search; };
   addEventListener('pageswap', e => {
     sessionStorage.setItem('ma-depth', depth());
+    sessionStorage.removeItem('ma-door');
     if (!e.viewTransition || !e.activation) return;
-    const door = doorFor(e.activation.entry.url);
-    if (door) lend(door);
+    const to = e.activation.entry.url;
+    const door = doorFor(to);
+    if (door) { lend(door); sessionStorage.setItem('ma-door', 'in'); return; }
+    const title = document.querySelector('[data-ma-title]');
+    if (title && document.documentElement.dataset.maDoorFrom === key(to)) {
+      title.style.viewTransitionName = NAME; sessionStorage.setItem('ma-door', 'out');
+    }
   });
   addEventListener('pagereveal', e => {
+    const how = sessionStorage.getItem('ma-door'); sessionStorage.removeItem('ma-door');
+    const from = globalThis.navigation?.activation?.from?.url;
+    if (how === 'in' && from) document.documentElement.dataset.maDoorFrom = key(from);
     if (!e.viewTransition) return;
     const stored = sessionStorage.getItem('ma-depth');
     e.viewTransition.types.add(directionFrom(stored === null ? depth() : Number(stored), depth()));
-    const from = globalThis.navigation?.activation?.from?.url;
-    const door = from && doorFor(from);
-    if (door) { const giveBack = lend(door); e.viewTransition.finished.finally(giveBack); }
+    let giveBack = null;
+    if (how === 'in') {
+      const title = document.querySelector('[data-ma-title]');
+      if (title) { title.style.viewTransitionName = NAME; giveBack = () => { title.style.viewTransitionName = ''; }; }
+    } else if (how === 'out' && from) {
+      const door = doorFor(from);
+      if (door) giveBack = lend(door);
+    }
+    if (giveBack) e.viewTransition.finished.finally(giveBack);
   });
 }
