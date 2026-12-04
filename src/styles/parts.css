@@ -1,0 +1,29 @@
+/* ma parts: what pages draw again and again, as classes on ordinary elements. In a layer and at
+   zero specificity, so an app's own CSS always wins. */
+@layer ma.parts {
+  /* The sheet: a native <dialog class="ma-sheet"> opened with showModal(). The browser already traps
+     focus, closes it on Escape, makes the page behind inert and returns focus; this places it.
+     On phones a bottom sheet (rounded top, a grab handle as a cue, at most 85% high), on wide screens
+     a full-height panel at the right. Its body scrolls; its footer stays in view. It moves in briefly
+     (not at all with reduced motion), and the page behind is dimmed and does not scroll.
+       <dialog class="ma-sheet"><header>…</header><div class="ma-sheet-body">…</div><footer>…</footer></dialog> */
+  :where(dialog.ma-sheet) {
+    position: fixed; inset: var(--ma-sheet-inset); margin: 0; padding: 0; border: 0;
+    width: var(--ma-sheet-width); max-width: 100vw; height: var(--ma-sheet-height); max-height: var(--ma-sheet-max-height);
+    background: var(--ma-bg); color: var(--ma-fg); border-radius: var(--ma-sheet-radius); corner-shape: squircle;
+    box-shadow: 0 0 0 1px var(--ma-rule);
+    translate: 0 0; transition: translate var(--ma-t3) var(--ma-glide), overlay var(--ma-t3) allow-discrete, display var(--ma-t3) allow-discrete;
+  }
+  :where(dialog.ma-sheet[open]) { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+  @starting-style { :where(dialog.ma-sheet[open]) { translate: var(--ma-sheet-from); } }
+  :where(dialog.ma-sheet)::before { content: ""; display: var(--ma-sheet-handle); position: absolute; top: calc(var(--ma-h) / 2); left: 50%; width: 2.5rem; height: 4px; translate: -50% 0; border-radius: 2px; background: var(--ma-rule); }
+  :where(dialog.ma-sheet)::backdrop { background: color-mix(in srgb, #000 40%, transparent); transition: background var(--ma-t3) var(--ma-glide), overlay var(--ma-t3) allow-discrete, display var(--ma-t3) allow-discrete; }
+  @starting-style { :where(dialog.ma-sheet[open])::backdrop { background: transparent; } }
+  :where(dialog.ma-sheet) > :where(header) { padding: var(--ma-lh) var(--ma-r4) 0; }
+  :where(.ma-sheet-body) { overflow: auto; overscroll-behavior: contain; padding: var(--ma-h) var(--ma-r4) var(--ma-lh); }
+  :where(dialog.ma-sheet) > :where(footer) {
+    display: flex; flex-wrap: wrap; gap: var(--ma-h) var(--ma-r2); align-items: center; justify-content: space-between;
+    padding: var(--ma-h) var(--ma-r4) max(var(--ma-h), env(safe-area-inset-bottom)); box-shadow: inset 0 1px var(--ma-rule);
+  }
+  :root:has(dialog.ma-sheet[open]) { overflow: hidden; }
+}

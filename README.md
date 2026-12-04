@@ -15,6 +15,9 @@ limit on how many, and every one is tested against it.
   (filled, `.ma-quiet`, `.ma-danger`, `.ma-link`), text inputs, selects, textareas, checkboxes,
   radios and radio cards (`label.ma-choice`), `label.ma-label`, refusal via `aria-invalid` and
   `.ma-jolt`. Native form behaviour, accessibility and ids stay; app CSS always wins.
+- `src/styles/parts.css` — what pages draw again and again, as classes: the sheet (a native
+  `<dialog class="ma-sheet">`: bottom sheet on phones, 480 px panel on wide screens, placed by
+  `--ma-sheet-*` tokens).
 - `src/styles/layout.css` — `.ma-grid` and `.ma-sub` (subgrid). `<html data-ma-structure>` draws the
   columns and baselines.
 - `src/core/` — behaviour shared by components:
