@@ -1,0 +1,39 @@
+import { fixture, html, expect, oneEvent } from '@open-wc/testing';
+import '../src/components/ma-button.js';
+import { onRhythm } from './rhythm.js';
+
+describe('ma-button', () => {
+  it('is exactly three half-baselines tall', async () => {
+    const el = await fixture(html`<ma-button>Run</ma-button>`);
+    const r = onRhythm(el);
+    expect(r.ok, `height ${r.height}px is ${r.units} half-baselines`).to.be.true;
+    expect(Math.round(r.units)).to.equal(3);
+  });
+
+  it('stays on rhythm when quiet and with long labels', async () => {
+    const el = await fixture(html`<ma-button variant="quiet">Deploy main to eu-west</ma-button>`);
+    expect(onRhythm(el).ok).to.be.true;
+  });
+
+  it('submits its form when type=submit', async () => {
+    const form = await fixture(html`<form><ma-button type="submit">Go</ma-button></form>`);
+    form.addEventListener('submit', e => e.preventDefault());
+    setTimeout(() => form.querySelector('ma-button').shadowRoot.querySelector('button').click());
+    const ev = await oneEvent(form, 'submit');
+    expect(ev).to.exist;
+  });
+
+  it('does nothing when disabled', async () => {
+    const form = await fixture(html`<form><ma-button type="submit" disabled>Go</ma-button></form>`);
+    let submitted = false;
+    form.addEventListener('submit', e => { e.preventDefault(); submitted = true; });
+    form.querySelector('ma-button').shadowRoot.querySelector('button').click();
+    await new Promise(r => setTimeout(r, 50));
+    expect(submitted).to.be.false;
+  });
+
+  it('is accessible', async () => {
+    const el = await fixture(html`<ma-button>Run</ma-button>`);
+    await expect(el).to.be.accessible();
+  });
+});

@@ -1,0 +1,11 @@
+# CI on microforge. Jobs run offline: mf's fetch box installs package-lock.json into a read-only
+# npm cache beforehand. The `web` runner profile has Node and a headless Chromium (CHROME_PATH).
+jobs:
+  test:
+    runs-on: web
+    timeout-minutes: 15
+    steps:
+      - name: Install from the offline cache
+        run: npm ci --offline --ignore-scripts
+      - name: Tests in headless Chromium (rhythm, foundation, components)
+        run: npm test

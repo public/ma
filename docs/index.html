@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..800&family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
+<link rel="stylesheet" href="../src/ma.css">
+<script type="module" src="../src/components/ma-button.js"></script>
+<style>
+  main { padding: calc(var(--ma-lh) * 4) 0; }
+  h1 { font: 340 4.236rem / calc(var(--ma-lh) * 3) var(--ma-serif); letter-spacing: -.03em; }
+  .row { margin-top: calc(var(--ma-lh) * 2); display: flex; gap: var(--ma-r2); flex-wrap: wrap; }
+  @media (min-width: 56rem) { h1 { grid-column: 2 / 12; } }
+</style>
+</head>
+<body>
+<main class="ma-grid">
+  <h1>ma</h1>
+  <div class="row"><ma-button>Run</ma-button><ma-button variant="quiet">Cancel</ma-button></div>
+</main>
+</body>
+</html>

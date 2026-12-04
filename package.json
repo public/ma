@@ -1,0 +1,30 @@
+{
+  "name": "ma",
+  "version": "0.0.0",
+  "description": "A rhythm-first design system for Lit: one grid, one baseline, motion that means something.",
+  "scripts": {
+    "test": "web-test-runner",
+    "serve": "web-dev-server --node-resolve --open docs/"
+  },
+  "license": "UNLICENSED",
+  "type": "module",
+  "dependencies": {
+    "lit": "^3.3.3"
+  },
+  "devDependencies": {
+    "@open-wc/testing": "^5.0.0",
+    "@web/dev-server": "^1.0.2",
+    "@web/test-runner": "^1.0.1",
+    "@web/test-runner-chrome": "^1.0.2"
+  },
+  "private": true,
+  "exports": {
+    "./ma.css": "./src/ma.css",
+    "./styles/*": "./src/styles/*",
+    "./components/*": "./src/components/*",
+    "./core/*": "./src/core/*"
+  },
+  "files": [
+    "src"
+  ]
+}
