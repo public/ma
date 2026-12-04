@@ -44,7 +44,9 @@ export class MaRow extends LitElement {
     }
   `;
   constructor() { super(); this.state = 'queued'; this.progress = 0; this.addEventListener('click', this.#go); this.addEventListener('keydown', e => { if (e.key === 'Enter') this.#go(); }); }
-  updated() {
+  updated(changed) {
+    /* rows move when siblings come and go: re-place every conflict plane in this list */
+    if (changed.has('conflict')) requestAnimationFrame(() => this.parentElement?.querySelectorAll('ma-row[conflict]').forEach(r => r.renderRoot.querySelector('ma-moire')?.place()));
     if (this.href) { this.setAttribute('role', 'link'); this.tabIndex = 0; } else { this.removeAttribute('role'); this.removeAttribute('tabindex'); }
     this.style.setProperty('--p', String(Math.max(0, Math.min(100, this.progress)) / 100));
   }
