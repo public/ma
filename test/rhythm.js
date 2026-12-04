@@ -12,5 +12,6 @@ export function onRhythm(el) {
   const h = halfBaselinePx();
   const height = el.getBoundingClientRect().height;
   const units = height / h;
-  return { height, h, units, ok: Math.abs(units - Math.round(units)) < 0.01 && Math.round(units) > 0 };
+  /* layout rounds each line to 1/64 px, so allow half a pixel overall, however many lines */
+  return { height, h, units, ok: Math.abs(height - Math.round(units) * h) < 0.5 && Math.round(units) > 0 };
 }

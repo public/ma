@@ -17,6 +17,7 @@
     /* controls: how many half-baselines a control is tall. Three where the pointer is fine; four
        where it is a finger (52px on a phone, above the 44px touch-target minimum) */
     --ma-control: 3;
+    --ma-chip: var(--ma-lh);                   /* a chip's height: one baseline, a control's on a touch screen */
 
     /* the grid */
     --ma-columns: 12;
@@ -75,7 +76,7 @@
     --ma-h: calc(var(--ma-lh) / 2);
   }
 
-  @media (pointer: coarse) { :root { --ma-control: 4; } }
+  @media (pointer: coarse) { :root { --ma-control: 4; --ma-chip: calc(var(--ma-h) * 4); } }
 
   /* the one breakpoint: everything that changes on wide screens changes here */
   @media (min-width: 56rem) {
@@ -85,7 +86,7 @@
       --ma-display-2-size: var(--ma-r6); --ma-display-2-lines: 3;
       --ma-break-column: 2 / 12;
       --ma-row-id: 2 / 3; --ma-row-main: 3 / 10; --ma-row-wide: 3 / -1;
-      --ma-sheet-inset: 0 0 0 auto; --ma-sheet-width: 480px; --ma-sheet-height: 100dvh; --ma-sheet-max-height: 100dvh;
+      --ma-sheet-inset: 0 calc(100% - 100vw) 0 auto;   /* out over the scrollbar's gutter, to the window's edge */ --ma-sheet-width: 480px; --ma-sheet-height: 100dvh; --ma-sheet-max-height: 100dvh;
       --ma-sheet-radius: 0; --ma-sheet-from: 100% 0; --ma-sheet-handle: none;
       --ma-nav-position: static; --ma-nav-inset: auto; --ma-nav-justify: flex-start;
     }

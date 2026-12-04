@@ -103,4 +103,35 @@
   :where(details.ma-details) > :where(summary)::-webkit-details-marker { display: none; }
   :where(details.ma-details) > :where(summary)::before { content: ""; width: 0; height: 0; border-left: .32rem solid currentColor; border-block: .25rem solid transparent; transition: rotate var(--ma-t2) var(--ma-glide); }
   :where(details.ma-details[open]) > :where(summary)::before { rotate: 90deg; }
+
+  /* Stats: a strip of figures, each a label with its shape, a figure and a note. Ruled above, no box;
+     each keeps its own height (a long note doesn't stretch its neighbours). Tiles flow on the grid.
+       <div class="ma-stats"><div class="ma-stat" data-tone="problem"><span class="ma-stat-label">Nodes</span>
+         <span class="ma-stat-figure">2 <small>of 3 healthy</small></span><p class="ma-stat-note">…</p></div>…</div> */
+  :where(.ma-stats) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: var(--ma-lh) var(--ma-gutter, var(--ma-r4)); align-items: start; }
+  :where(.ma-stat) { display: grid; align-content: start; padding-top: var(--ma-h); box-shadow: inset 0 1px var(--ma-rule); min-width: 0; }
+  :where(.ma-stat[data-tone]) { box-shadow: inset 0 2px var(--ma-tone); }
+  :where(.ma-stat[data-tone="problem"]) { --ma-tone: var(--ma-a-text); }
+  :where(.ma-stat[data-tone="live"]) { --ma-tone: var(--ma-live); }
+  :where(.ma-stat[data-tone="info"]) { --ma-tone: var(--ma-b-text); }
+  :where(.ma-stat-label) { display: flex; align-items: center; gap: var(--ma-r1); font: 600 .764rem / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); }
+  :where(.ma-stat[data-tone]) :where(.ma-stat-label)::before { content: ""; width: .55rem; height: .55rem; flex: none; border-radius: 50%; background: var(--ma-tone); }
+  :where(.ma-stat[data-tone="problem"]) :where(.ma-stat-label)::before { border-radius: 0; width: .62rem; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  :where(.ma-stat-figure) { display: flex; align-items: baseline; gap: .3em; height: calc(var(--ma-h) * 3); font: 400 1.618rem / calc(var(--ma-h) * 3) var(--ma-mono); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  :where(.ma-stat-figure) :where(small) { font: 500 .875rem / 1 var(--ma-sans); letter-spacing: 0; color: var(--ma-fg-2); }
+  :where(.ma-stat-note) { margin: 0; font: 400 .8125rem / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); overflow-wrap: anywhere; }
+
+  /* Filters: one style for every filter and every choice of one (a time range), a baseline tall
+     (a control's height on a touch screen). Selected is filled. Counts in mono after the word.
+       <div class="ma-filters"><button class="ma-filter" aria-pressed="true">Requests <span class="ma-n">32</span></button>…</div> */
+  :where(.ma-filters) { display: flex; flex-wrap: wrap; gap: var(--ma-h) var(--ma-r2); align-items: center; }
+  :where(.ma-filters + .ma-filters) { margin-top: var(--ma-h); }
+  :where(button.ma-filter) {
+    height: var(--ma-chip); min-height: 0; padding: 0 var(--ma-r2); gap: var(--ma-r1);
+    font: 500 .8125rem / 1 var(--ma-sans); color: var(--ma-fg); background: transparent; border: 0;
+    box-shadow: inset 0 0 0 1px var(--ma-rule); border-radius: var(--ma-r1); corner-shape: squircle;
+  }
+  :where(button.ma-filter):hover:not(:disabled) { background: var(--ma-raised); }
+  :where(button.ma-filter[aria-pressed="true"], button.ma-filter[aria-checked="true"]) { background: var(--ma-fg); color: var(--ma-bg); box-shadow: none; }
+  :where(.ma-n) { font: 400 .764rem / 1 var(--ma-mono); color: inherit; opacity: .7; font-variant-numeric: tabular-nums; }
 }

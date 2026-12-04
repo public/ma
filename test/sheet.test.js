@@ -31,6 +31,7 @@ describe('ma-sheet (native dialog)', () => {
     await setViewport({ width: 1440, height: 900 });
     const d = await sheet(); d.showModal(); await settled(d);
     const r = d.getBoundingClientRect();
+    /* out to the window's edge, over the scrollbar's gutter the page keeps */
     expect([Math.round(r.right), Math.round(r.width), Math.round(r.height)]).to.deep.equal([1440, 480, 900]);
     expect(getComputedStyle(d, '::before').display).to.equal('none');
   });
