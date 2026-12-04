@@ -4,8 +4,8 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { base } from '../core/shared.js';
 
 /**
- * <ma-field> — a labelled text input that takes part in its form. Exactly seven half-baselines:
- * the label line, the control (three), and a message line that is always there, so a message
+ * <ma-field> — a labelled text input that takes part in its form. Four half-baselines plus the
+ * control (--ma-control: three, or four for a finger): the label line, the control, and a message line that is always there, so a message
  * appearing never moves anything below it. A refusal jolts the control and says why.
  * @attr label @attr name @attr value @attr placeholder @attr type
  * @attr required @attr pattern - native validation
@@ -26,7 +26,7 @@ export class MaField extends LitElement {
     :host { display: block; }
     label { display: grid; font: 500 .764rem / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); letter-spacing: .02em; }
     input {
-      height: calc(var(--ma-h) * 3); margin: 0; padding: 0 var(--ma-r3); border: 0; outline: 0;
+      height: calc(var(--ma-h) * var(--ma-control)); margin: 0; padding: 0 var(--ma-r3); border: 0; outline: 0;
       background: var(--ma-raised); color: var(--ma-fg); box-shadow: inset 0 0 0 1px var(--ma-rule);
       font: 400 .9375rem / 1 var(--ma-mono); letter-spacing: 0;
       transition: box-shadow var(--ma-t2) var(--ma-glide);

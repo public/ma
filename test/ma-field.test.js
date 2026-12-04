@@ -16,6 +16,10 @@ describe('ma-field', () => {
     el.refuse('Name a branch'); await el.updateComplete;
     expect(Math.round(onRhythm(el).units)).to.equal(7);
   });
+  it('grows with --ma-control and stays on rhythm', async () => {
+    const el = await fixture(html`<ma-field label="Branch" style="--ma-control:4"></ma-field>`);
+    expect(Math.round(onRhythm(el).units)).to.equal(8);
+  });
   it('submits its value with the form', async () => {
     const form = await fixture(html`<form><ma-field name="branch" label="Branch"></ma-field></form>`);
     await type(form.querySelector('ma-field'), 'feat/tokens');

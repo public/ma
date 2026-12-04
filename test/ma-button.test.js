@@ -10,6 +10,11 @@ describe('ma-button', () => {
     expect(Math.round(r.units)).to.equal(3);
   });
 
+  it('is four half-baselines where the pointer is a finger (--ma-control: 4)', async () => {
+    const el = await fixture(html`<ma-button style="--ma-control:4">Run</ma-button>`);
+    expect(Math.round(onRhythm(el).units)).to.equal(4);
+    expect(el.getBoundingClientRect().height).to.be.at.least(44 * parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 * 0.9);
+  });
   it('stays on rhythm when quiet and with long labels', async () => {
     const el = await fixture(html`<ma-button variant="quiet">Deploy main to eu-west</ma-button>`);
     expect(onRhythm(el).ok).to.be.true;

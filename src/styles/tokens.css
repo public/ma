@@ -14,6 +14,10 @@
     --ma-unit: 1rem;
     --ma-ratio: 1.618;
 
+    /* controls: how many half-baselines a control is tall. Three where the pointer is fine; four
+       where it is a finger (52px on a phone, above the 44px touch-target minimum) */
+    --ma-control: 3;
+
     /* the grid */
     --ma-columns: 12;
     --ma-margin: var(--ma-r3);
@@ -65,6 +69,8 @@
     --ma-lh: var(--ma-r4);
     --ma-h: calc(var(--ma-lh) / 2);
   }
+
+  @media (pointer: coarse) { :root { --ma-control: 4; } }
 
   /* the one breakpoint: everything that changes on wide screens changes here */
   @media (min-width: 56rem) {

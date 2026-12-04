@@ -41,6 +41,8 @@ element (applying to that subtree):
   and the baseline (`--ma-lh`, `--ma-h`). On part of a page, add the `ma-scale` class where you
   change them, so the series is recomputed there.
 - Grid: `--ma-columns`, `--ma-margin`, `--ma-gutter`.
+- Controls: `--ma-control`, how many half-baselines a control is tall: 3, or 4 where the pointer
+  is a finger (`pointer: coarse`), which keeps touch targets above 44 px on the baseline.
 - Colour roles: `--ma-a`, `--ma-b` (each with `-ink` for text on light and `-light` for dark),
   `--ma-live`. Surfaces: `--ma-bg`, `--ma-fg`, `--ma-fg-2`, `--ma-rule`, `--ma-raised`. The page
   follows the system's light or dark setting; `.ma-light` or `.ma-dark` forces one, on the page or

@@ -2,7 +2,9 @@ import { LitElement, html, css } from 'lit';
 import { base } from '../core/shared.js';
 
 /**
- * <ma-button> — something you can act on. Squircle, exactly three half-baselines tall.
+ * <ma-button> — something you can act on. Squircle, --ma-control half-baselines tall (three, or
+ * four where the pointer is a finger).
+ * @cssprop --ma-control
  * @attr {"quiet"} variant
  * @attr {"button"|"submit"|"reset"} type
  * @attr disabled
@@ -20,7 +22,7 @@ export class MaButton extends LitElement {
     :host { display: inline-flex; vertical-align: top; }
     button {
       display: inline-flex; align-items: center; justify-content: center; gap: var(--ma-r2);
-      height: calc(var(--ma-h) * 3); padding: 0 var(--ma-r4); border: 0; margin: 0; cursor: pointer;
+      height: calc(var(--ma-h) * var(--ma-control)); padding: 0 var(--ma-r4); border: 0; margin: 0; cursor: pointer;
       font: 600 .875rem/1 var(--ma-sans); white-space: nowrap;
       background: var(--ma-act-bg); color: var(--ma-act-fg);
       transition: background var(--ma-t2) var(--ma-glide), color var(--ma-t2), transform var(--ma-t1) var(--ma-glide);
