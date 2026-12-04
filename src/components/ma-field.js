@@ -83,4 +83,3 @@ export class MaField extends LitElement {
       <p class="msg" id="msg" part="message" role="status" aria-live="polite">${this.message}</p>`;
   }
 }
-customElements.define('ma-field', MaField);

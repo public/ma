@@ -52,4 +52,3 @@ export class MaMix extends LitElement {
     return html`<span class="src"><slot></slot></span><span class="layer a" aria-hidden="true">${this._nodes[0]}</span><span class="layer b" aria-hidden="true">${this._nodes[1]}</span>`;
   }
 }
-customElements.define('ma-mix', MaMix);

@@ -1,5 +1,5 @@
 import { fixture, html, expect } from '@open-wc/testing';
-import '../src/components/ma-row.js';
+import '../src/elements/ma-row.js';
 import { doorFor } from '../src/core/rooms.js';
 import { onRhythm } from './rhythm.js';
 

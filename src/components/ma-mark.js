@@ -46,4 +46,3 @@ export class MaMark extends LitElement {
   }
   render() { return html`<span><slot></slot></span>`; }
 }
-customElements.define('ma-mark', MaMark);

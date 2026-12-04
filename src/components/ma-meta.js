@@ -16,4 +16,3 @@ export class MaMeta extends LitElement {
   `;
   render() { return html`<slot></slot>`; }
 }
-customElements.define('ma-meta', MaMeta);

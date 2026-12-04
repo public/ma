@@ -1,5 +1,5 @@
 import { fixture, html, expect } from '@open-wc/testing';
-import '../src/components/ma-ref.js';
+import '../src/elements/ma-ref.js';
 import { onRhythm } from './rhythm.js';
 
 describe('ma-ref + ma-note', () => {

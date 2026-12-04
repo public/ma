@@ -1,7 +1,7 @@
 import { fixture, html, expect } from '@open-wc/testing';
-import '../src/components/ma-mix.js';
-import '../src/components/ma-mark.js';
-import '../src/components/ma-moire.js';
+import '../src/elements/ma-mix.js';
+import '../src/elements/ma-mark.js';
+import '../src/elements/ma-moire.js';
 import { Dwell } from '../src/core/dwell.js';
 import { doorFor, lend, directionFrom, transition } from '../src/core/rooms.js';
 

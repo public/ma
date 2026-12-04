@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing } from 'lit';
-import './ma-status.js';
-import './ma-moire.js';
+import '../elements/ma-status.js';
+import '../elements/ma-moire.js';
 
 /**
  * <ma-row> — one item in a list, laid on the page's own columns (put rows in a subgrid
@@ -14,6 +14,7 @@ import './ma-moire.js';
  * @attr conflict - why it clashes with another item; shows moiré over the row
  * @attr href - makes the row a link (add data-ma-door to carry it into the next room)
  * @slot - the name    @slot id    @slot sub    @slot end
+ * @cssprop --ma-row-id @cssprop --ma-row-main @cssprop --ma-row-end @cssprop --ma-row-wide - column placement
  */
 export class MaRow extends LitElement {
   static properties = {
@@ -30,21 +31,16 @@ export class MaRow extends LitElement {
     :host([href]) { cursor: pointer; }
     :host([href]:hover), :host([href]:focus-visible) { background: var(--ma-raised); outline: 0; }
     ma-status { grid-column: 1; grid-row: 2; align-self: center; justify-self: center; z-index: 1; }
-    .id { grid-column: 2 / 4; grid-row: 2; font: 400 .8125rem / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); z-index: 1; }
-    .name { grid-column: 4 / 10; grid-row: 2; min-width: 0; font: 500 .9375rem / var(--ma-lh) var(--ma-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 1; }
-    .sub { grid-column: 4 / 10; grid-row: 3; font: 400 .764rem / var(--ma-h) var(--ma-mono); color: var(--ma-fg-2); z-index: 1; }
-    .end { grid-column: 10 / 13; grid-row: 2; justify-self: end; font: 400 .8125rem / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); z-index: 1; }
-    .bar { grid-column: 4 / -1; grid-row: 4; align-self: center; height: 3px; background: var(--ma-rule); position: relative; overflow: hidden; }
+    .id { grid-column: var(--ma-row-id); grid-row: 2; font: 400 .8125rem / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); z-index: 1; }
+    .name { grid-column: var(--ma-row-main); grid-row: 2; min-width: 0; font: 500 .9375rem / var(--ma-lh) var(--ma-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 1; }
+    .sub { grid-column: var(--ma-row-main); grid-row: 3; font: 400 .764rem / var(--ma-h) var(--ma-mono); color: var(--ma-fg-2); z-index: 1; }
+    .end { grid-column: var(--ma-row-end); grid-row: 2; justify-self: end; font: 400 .8125rem / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); z-index: 1; }
+    .bar { grid-column: var(--ma-row-wide); grid-row: 4; align-self: center; height: 3px; background: var(--ma-rule); position: relative; overflow: hidden; }
     .bar i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--p, 0)); background: var(--ma-live); transition: transform var(--ma-t2) linear; }
-    .why { grid-column: 4 / -1; grid-row: 5; font: 400 .764rem / var(--ma-lh) var(--ma-mono); color: var(--ma-a-text); z-index: 1; }
+    .why { grid-column: var(--ma-row-wide); grid-row: 5; font: 400 .764rem / var(--ma-lh) var(--ma-mono); color: var(--ma-a-text); z-index: 1; }
     :host([state="failed"])::before {
       content: ""; position: absolute; left: calc(var(--ma-g, var(--ma-r4)) * -1); top: var(--ma-h); bottom: var(--ma-h);
       width: 3px; background: var(--ma-a-text);
-    }
-    @media (min-width: 56rem) {
-      .id { grid-column: 2 / 3; }
-      .name, .sub { grid-column: 3 / 10; }
-      .bar, .why { grid-column: 3 / -1; }
     }
   `;
   constructor() { super(); this.state = 'queued'; this.progress = 0; this.addEventListener('click', this.#go); this.addEventListener('keydown', e => { if (e.key === 'Enter') this.#go(); }); }
@@ -65,4 +61,3 @@ export class MaRow extends LitElement {
       ${this.conflict ? html`<span class="why">conflict: ${this.conflict}</span>` : nothing}`;
   }
 }
-customElements.define('ma-row', MaRow);

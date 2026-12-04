@@ -1,6 +1,6 @@
 import { fixture, html, expect, oneEvent } from '@open-wc/testing';
-import '../src/components/ma-field.js';
-import '../src/components/ma-button.js';
+import '../src/elements/ma-field.js';
+import '../src/elements/ma-button.js';
 import { onRhythm } from './rhythm.js';
 
 const type = async (field, text) => {

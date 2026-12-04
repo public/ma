@@ -29,6 +29,45 @@ limit on how many, and every one is tested against it.
   - `<ma-moire>` — conflict, as two drifting dot screens.
 - `docs/index.html` — every component composed on one page (`npm run serve`).
 
+## Configure, compose, extend
+
+**Configure with tokens.** Every value is a custom property, overridable on `:root` or on any
+element (applying to that subtree):
+
+- Scale: `--ma-unit` and `--ma-ratio` make the whole series (`--ma-r1`…`--ma-r7`, `--ma-b2`…`--ma-b6`)
+  and the baseline (`--ma-lh`, `--ma-h`). On part of a page, add the `ma-scale` class where you
+  change them, so the series is recomputed there.
+- Grid: `--ma-columns`, `--ma-margin`, `--ma-gutter`.
+- Colour roles: `--ma-a`, `--ma-b` (and their `-text`/`-light` forms), `--ma-live`; surfaces
+  `--ma-bg`, `--ma-fg`, `--ma-fg-2`, `--ma-rule`, `--ma-raised`; `.ma-dark` swaps them.
+- Motion: `--ma-t1`…`--ma-t4`, `--ma-through`, `--ma-spin`, `--ma-drift`, `--ma-dwell`, `--ma-leave`,
+  the curves `--ma-settle` and `--ma-glide`.
+- Placement and size: components have no breakpoints of their own; they read tokens such as
+  `--ma-row-main` or `--ma-display-1-size`. The one breakpoint is in `tokens.css`; change layout
+  by setting these tokens, globally or on a container.
+
+Each component lists the tokens it reads (`@cssprop`), its parts (`@csspart`) and slots in its
+source.
+
+**Compose.** Components are made to nest (`<ma-headline><ma-mix><ma-mark>`), rows lay themselves
+on any subgrid container, and the behaviour is in controllers you can use in your own components:
+`SettleController`, `DwellController`, rooms (`transition()`, doors), plus the `base` style
+fragment from `core/shared.js`.
+
+**Extend.** Classes and registration are separate:
+
+```js
+import { MaButton } from 'ma/components/ma-button.js';
+import { define } from 'ma/core/define.js';
+class LoudButton extends MaButton {
+  static styles = [...MaButton.styles, css`button { text-transform: uppercase; }`];
+}
+define('my-loud-button', LoudButton);
+```
+
+`import 'ma/elements/ma-button.js'` registers the default tag; `ma/elements/all.js` registers them
+all. `define()` skips a tag that is already taken, and accepts a registry.
+
 ## Rules every component keeps
 
 1. Heights are whole numbers of half-baselines; edges sit on columns (tests check both).

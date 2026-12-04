@@ -46,5 +46,3 @@ export class MaNote extends LitElement {
   }
   render() { return html`${this.n ? html`<b>${this.n}</b>` : ''}<slot></slot>`; }
 }
-customElements.define('ma-ref', MaRef);
-customElements.define('ma-note', MaNote);

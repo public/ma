@@ -25,4 +25,3 @@ export class MaMoire extends LitElement {
   `;
   connectedCallback() { super.connectedCallback(); this.setAttribute('aria-hidden', 'true'); }
 }
-customElements.define('ma-moire', MaMoire);

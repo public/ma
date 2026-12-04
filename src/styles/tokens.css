@@ -1,4 +1,5 @@
-/* ma tokens. Every value on a page should come from here.
+/* ma tokens. Every value on a page should come from here, and every one can be overridden on
+   :root or on any element (it then applies to that subtree).
 
    Proportion: a Modulor-style series. Red steps are phi^n rem; blue steps are double the red.
    Rhythm: the baseline is 1.618rem; the vertical unit is half of it (--ma-h). Every line height,
@@ -8,12 +9,20 @@
 
 @layer ma.tokens {
   :root {
-    --ma-r1: .382rem; --ma-r2: .618rem; --ma-r3: 1rem; --ma-r4: 1.618rem;
-    --ma-r5: 2.618rem; --ma-r6: 4.236rem; --ma-r7: 6.854rem;
-    --ma-b2: .764rem; --ma-b3: 1.236rem; --ma-b4: 2rem; --ma-b5: 3.236rem; --ma-b6: 5.236rem;
+    /* two knobs make the whole scale: change either and every size and the rhythm follow */
+    --ma-unit: 1rem;
+    --ma-ratio: 1.618;
 
-    --ma-lh: var(--ma-r4);
-    --ma-h: calc(var(--ma-lh) / 2);
+    /* the grid */
+    --ma-columns: 12;
+    --ma-margin: var(--ma-r3);
+    --ma-gutter: var(--ma-r2);
+
+    /* placement and size: components read these instead of having breakpoints of their own */
+    --ma-display-1-size: var(--ma-r5); --ma-display-1-lines: 2;
+    --ma-display-2-size: var(--ma-r5); --ma-display-2-lines: 2;
+    --ma-break-column: auto;                   /* where a headline with [break] starts */
+    --ma-row-id: 2 / 4; --ma-row-main: 4 / 10; --ma-row-end: 10 / 13; --ma-row-wide: 4 / -1;
 
     /* three voices: a person wrote this / you operate this / the machine reports this */
     --ma-serif: Fraunces, Georgia, serif;
@@ -42,6 +51,35 @@
 
     /* colour layers on display type: shown on light surfaces, plain on dark */
     --ma-mix-layers: block; --ma-mix-src: transparent;
+  }
+
+  /* the scale, derived from the two knobs. Custom properties are computed where they are declared,
+     so a different --ma-unit or --ma-ratio on part of a page needs the .ma-scale class there too:
+     <section class="ma-scale" style="--ma-ratio: 1.5"> */
+  :root, .ma-scale {
+    --ma-r1: calc(var(--ma-unit) * pow(var(--ma-ratio), -2));
+    --ma-r2: calc(var(--ma-unit) / var(--ma-ratio));
+    --ma-r3: var(--ma-unit);
+    --ma-r4: calc(var(--ma-unit) * var(--ma-ratio));
+    --ma-r5: calc(var(--ma-unit) * pow(var(--ma-ratio), 2));
+    --ma-r6: calc(var(--ma-unit) * pow(var(--ma-ratio), 3));
+    --ma-r7: calc(var(--ma-unit) * pow(var(--ma-ratio), 4));
+    --ma-b2: calc(var(--ma-r1) * 2); --ma-b3: calc(var(--ma-r2) * 2); --ma-b4: calc(var(--ma-r3) * 2);
+    --ma-b5: calc(var(--ma-r4) * 2); --ma-b6: calc(var(--ma-r5) * 2);
+
+    --ma-lh: var(--ma-r4);
+    --ma-h: calc(var(--ma-lh) / 2);
+  }
+
+  /* the one breakpoint: everything that changes on wide screens changes here */
+  @media (min-width: 56rem) {
+    :root {
+      --ma-margin: var(--ma-r5); --ma-gutter: var(--ma-r4);
+      --ma-display-1-size: var(--ma-r7); --ma-display-1-lines: 4;
+      --ma-display-2-size: var(--ma-r6); --ma-display-2-lines: 3;
+      --ma-break-column: 2 / 12;
+      --ma-row-id: 2 / 3; --ma-row-main: 3 / 10; --ma-row-wide: 3 / -1;
+    }
   }
 
   .ma-dark {

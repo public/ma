@@ -30,4 +30,3 @@ export class MaStatus extends LitElement {
   }
   render() { return html`<i></i>`; }
 }
-customElements.define('ma-status', MaStatus);

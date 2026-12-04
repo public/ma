@@ -51,4 +51,3 @@ export class MaButton extends LitElement {
     else if (this.type === 'reset') form.reset();
   }
 }
-customElements.define('ma-button', MaButton);

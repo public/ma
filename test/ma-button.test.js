@@ -1,5 +1,5 @@
 import { fixture, html, expect, oneEvent } from '@open-wc/testing';
-import '../src/components/ma-button.js';
+import '../src/elements/ma-button.js';
 import { onRhythm } from './rhythm.js';
 
 describe('ma-button', () => {

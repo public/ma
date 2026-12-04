@@ -1,5 +1,5 @@
 import { fixture, html, expect } from '@open-wc/testing';
-import '../src/components/ma-status.js';
+import '../src/elements/ma-status.js';
 
 describe('ma-status', () => {
   it('announces its state as an image', async () => {

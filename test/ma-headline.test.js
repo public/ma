@@ -1,7 +1,7 @@
 import { fixture, html, expect } from '@open-wc/testing';
-import '../src/components/ma-headline.js';
-import '../src/components/ma-mix.js';
-import '../src/components/ma-mark.js';
+import '../src/elements/ma-headline.js';
+import '../src/elements/ma-mix.js';
+import '../src/elements/ma-mark.js';
 import { halfBaselinePx } from './rhythm.js';
 
 describe('ma-headline', () => {

@@ -21,6 +21,7 @@
   "exports": {
     "./ma.css": "./src/ma.css",
     "./styles/*": "./src/styles/*",
+    "./elements/*": "./src/elements/*",
     "./components/*": "./src/components/*",
     "./core/*": "./src/core/*"
   },
