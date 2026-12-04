@@ -1,5 +1,6 @@
 import { LitElement, html, css } from 'lit';
 import { live } from 'lit/directives/live.js';
+import { ifDefined } from 'lit/directives/if-defined.js';
 import { base } from '../core/shared.js';
 
 /**
@@ -77,7 +78,7 @@ export class MaField extends LitElement {
   render() {
     return html`<label part="label">${this.label}<input part="input" class="sq"
         .type=${this.type} .value=${live(this.value)} placeholder=${this.placeholder}
-        ?required=${this.required} pattern=${this.pattern ?? ''} name=${this.name ?? ''}
+        ?required=${this.required} pattern=${ifDefined(this.pattern || undefined)} name=${ifDefined(this.name || undefined)}
         aria-invalid=${this.refused ? 'true' : 'false'} aria-describedby="msg"
         @input=${this.#onInput} @animationend=${() => this.removeAttribute('data-jolt')}></label>
       <p class="msg" id="msg" part="message" role="status" aria-live="polite">${this.message}</p>`;

@@ -21,6 +21,13 @@ describe('ma-field', () => {
     await type(form.querySelector('ma-field'), 'feat/tokens');
     expect(new FormData(form).get('branch')).to.equal('feat/tokens');
   });
+  it('a field with no pattern accepts any value', async () => {
+    const form = await fixture(html`<form><ma-field name="n" label="Name"></ma-field></form>`);
+    const f = form.querySelector('ma-field');
+    await type(f, 'anything at all');
+    expect(f.checkValidity()).to.be.true;
+    expect(f.shadowRoot.querySelector('input').hasAttribute('pattern')).to.be.false;
+  });
   it('refuses an invalid submit: jolts, says why, and blocks the form', async () => {
     const form = await fixture(html`<form><ma-field name="b" label="Branch" required message-missing="Name a branch to run"></ma-field><ma-button type="submit">Run</ma-button></form>`);
     const field = form.querySelector('ma-field');
