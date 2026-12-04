@@ -92,6 +92,12 @@ all. `define()` skips a tag that is already taken, and accepts a registry.
 4. Organic touches (grain, uneven colour, the hand-drawn stroke) appear once per page, at the thing
    that matters most.
 
+## Reviewing a design
+
+`skills/ma-design-review/SKILL.md` is the bar every screen built on ma clears: the principles, how
+to check each, the failure modes seen so far, and the review's output. Copy the directory into a
+project's `.claude/skills/` to give its sessions the skill.
+
 ## Develop
 
 ```sh
