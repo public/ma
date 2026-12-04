@@ -12,9 +12,14 @@ limit on how many, and every one is tested against it.
   handled here and nowhere else.
 - `src/styles/layout.css` — `.ma-grid` and `.ma-sub` (subgrid). `<html data-ma-structure>` draws the
   columns and baselines.
-- `src/core/` — behaviour shared by components (Lit reactive controllers). `SettleController`:
-  unsettled things sit apart, settled things come together, refusals jolt.
-- `src/components/` — components. So far: `<ma-button>`.
+- `src/core/` — behaviour shared by components:
+  - `settle.js` — `SettleController`: unsettled things sit apart, settled things come together, refusals jolt.
+  - `dwell.js` — `Dwell` / `DwellController`: going "inside" needs you to settle (centred, still, cursor over).
+  - `rooms.js` (+ `styles/rooms.css`) — moving between pages as between rooms: the threshold dim,
+    direction by `data-ma-depth`, doors (`data-ma-door`) that carry into the next page's
+    `data-ma-title`. `transition()` does the same inside a single-page app.
+- `src/components/` — `<ma-button>`; `<ma-mix>` (display type as two colour layers);
+  `<ma-mark>` (hand-drawn highlighter); `<ma-moire>` (conflict).
 
 ## Rules every component keeps
 

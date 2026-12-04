@@ -36,12 +36,18 @@
     --ma-t1: .236s; --ma-t2: .382s; --ma-t3: .618s; --ma-t4: 1s;
     --ma-through: .7s;                         /* moving between rooms */
     --ma-dim: brightness(.72) saturate(.85);   /* what is not where to look */
+    --ma-drift: 64s;                           /* slow movement that lasts as long as a state does (moiré) */
+    --ma-dwell: .5s; --ma-leave: .3s;          /* settle before going inside; grace before leaving */
+
+    /* colour layers on display type: shown on light surfaces, plain on dark */
+    --ma-mix-layers: block; --ma-mix-src: transparent;
   }
 
   .ma-dark {
     --ma-bg: #121217; --ma-fg: #e9e6dd; --ma-fg-2: #9a98a6; --ma-rule: #2c2c36; --ma-raised: #1b1b22;
     --ma-act-bg: var(--ma-fg); --ma-act-fg: var(--ma-bg); --ma-act-hover: var(--ma-live);
     --ma-focus: var(--ma-a-light);
+    --ma-mix-layers: none; --ma-mix-src: currentColor;
   }
 
   /* two colour pairs, to show the roles are swappable */
@@ -52,6 +58,6 @@
 
   /* the one place reduced motion is handled: every duration becomes (almost) zero */
   @media (prefers-reduced-motion: reduce) {
-    :root { --ma-t1: 1ms; --ma-t2: 1ms; --ma-t3: 1ms; --ma-t4: 1ms; --ma-through: 1ms; }
+    :root { --ma-t1: 1ms; --ma-t2: 1ms; --ma-t3: 1ms; --ma-t4: 1ms; --ma-through: 1ms; --ma-drift: 0s; }
   }
 }

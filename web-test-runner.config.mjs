@@ -4,9 +4,14 @@ import { chromeLauncher } from '@web/test-runner-chrome';
 export default {
   files: 'test/**/*.test.js',
   nodeResolve: true,
+  /* one page at a time: Chrome pauses requestAnimationFrame in background pages, which
+     fixtures and ma-mark rely on (the flags below are not enough on their own) */
+  concurrency: 1,
   browsers: [chromeLauncher({ launchOptions: {
     executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome',
-    args: ['--no-sandbox', '--headless=new'],
+    args: ['--no-sandbox', '--headless=new',
+      /* test pages run side by side; keep requestAnimationFrame running in each */
+      '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows'],
   } })],
   testRunnerHtml: testFramework => `<!doctype html><html><head>
     <link rel="stylesheet" href="/src/ma.css"></head>
