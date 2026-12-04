@@ -60,6 +60,27 @@ fonts" but keeps its own skeleton is **not** on ma; that is the most common fail
     (no breakpoints inside components); native controls stay native (ids, forms, accessibility);
     app CSS can always override ma (layers, zero specificity).
 
+## Two kinds of rule
+
+- **Floor: never waived.** Text contrast, rhythm (whole half-baselines), native controls with ids
+  and labels, reduced motion handled in tokens, no sideways scroll, no console error, no CSP
+  violation. A screen that fails one is not shippable, whatever else it does well.
+- **Reflex: waivable, with a written reason.** Everything else in the principles (one organic
+  moment per page, where a break goes, which voice, a sheet versus a section). Break one only with
+  a reason specific to this page, and record it in the review. The same rule waived three times on
+  different screens means the rule is wrong: raise it against ma instead of waiving it again.
+
+## Two passes, in this order
+
+1. **Judge first.** Look at the screenshots (the four screens below) and form the verdict before
+   you read the code or run any tool. The judgement is about the screen as a person meets it: is it
+   on ma, is the thing that matters most the thing you see first, is anything there without a job.
+   Best done by a reviewer who did not build it (a fresh subagent given only the screenshots and
+   this skill). If you built it and judge it yourself, say so in the output: **self-reviewed**.
+2. **Then the evidence.** The checks below, and the tools after them. Evidence can overturn a
+   judgement (a contrast number, a rhythm failure); it never replaces one. A screen that passes
+   every tool can still be generic, crowded or off the grid.
+
 ## How to check
 
 Do all of these on the real screen, not on the code alone.
@@ -74,12 +95,48 @@ Do all of these on the real screen, not on the code alone.
 4. **The purpose pass.** For each mark on the screen, say its job in one line. Delete what has none.
 5. **The island pass.** Count borders, radii and shadows. Each must be a panel, a control, or
    something over the page. The rest go.
-6. **Contrast.** Compute text on every surface it sits on, tints included, in both themes.
-7. **Motion.** List every animation and the event that starts it. None start on load or on a
-   timer unless something is really happening; loops only while it is.
+6. **Contrast, as a matrix.** Rows: every text role used (body, secondary, colour A text, colour B
+   text, live, mono). Columns: every surface it appears on (page, panel, sheet, each tint, selected
+   chip). One table per theme, each cell a ratio; any cell under the floor is a finding. Compute
+   it from the resolved colours, not by eye.
+7. **Motion, with how often.** List every animation as a row: what moves, the event that starts
+   it, how often a person meets it, and why it moves. How often decides: something met a hundred
+   times a day (opening a row, switching a tab, filtering) moves little or not at all; keyboard
+   actions never animate; rare events (a refusal, a first approval, entering a new room) can carry
+   more. None start on load or on a timer unless something is really happening; loops only while
+   it is. When you change motion, give a Before / After / Why table.
 8. **Controls.** One control style per job. Filters are chips one baseline tall, selected =
    filled; counts in mono after the word, not badges. Segmented choices are the same chips, not a
    bordered strip.
+9. **Genericity.** Cover the logo and the words. Could this screen belong to any product? If so,
+   name what makes it ma (the grid's two edges, the voices, colour by role, the one organic
+   moment) and where it is missing. ma's own marks (ruled sections, mono for machine values, a
+   serif headline) are not themselves "generic tells": judge by ma's principles, not by another
+   skill's list of clichés.
+
+## Tools to use, not to copy
+
+Measure with these rather than restating their advice here; their rules change faster than ma's.
+Use what they find as evidence in the second pass. Where one conflicts with ma's principles (a
+spacing rule, a "generic" flag on a ruled section), ma wins and the review says so.
+
+- **Chrome DevTools MCP** (Google): drives a real Chrome for accessibility trees, Lighthouse
+  audits, performance traces, console errors and CSP violations. Install once:
+  `claude mcp add chrome-devtools --scope user -- npx chrome-devtools-mcp@latest --no-usage-statistics --no-performance-crux`.
+- **modern-web-guidance** (Google Chrome): whether a CSS or web feature is usable and how to use
+  it, and a scan for legacy patterns. As a plugin
+  (`/plugin marketplace add GoogleChrome/modern-web-guidance`, then
+  `/plugin install modern-web-guidance@googlechrome`) or one-off with
+  `npx -y modern-web-guidance@latest search <feature>`.
+- **Impeccable's detector**, optional: `npx impeccable detect <file|dir|url> --json` lints for
+  common design faults. Untested on Lit and shadow roots; ignore its monotonous-spacing rule (ma's
+  rhythm is meant to be regular).
+- **Vercel's web-design-guidelines** and **Addy Osmani's web-quality skills**, optional lint passes
+  for interaction and quality details. Take findings, not taste.
+
+Don't take from any of them: font CDNs or preconnects (ma self-hosts its fonts),
+`'unsafe-inline'`, inline styles or scripts (CSP and Trusted Types), React or Tailwind specifics,
+hover lifts and card grids, or decorative motion.
 
 ## Failure modes seen so far
 
@@ -104,11 +161,17 @@ Do all of these on the real screen, not on the code alone.
 
 ## The review's output
 
-1. **Verdict** in one line: on ma, nearly, or not yet.
-2. **Findings**, most important first, each: what, where (selector or file:line), which principle,
-   and the smallest fix (prefer a deletion or a token).
-3. **Checks run**, with their result: overlay, rhythm tests, the four screens, contrast numbers,
-   motion list.
-4. **What you did not check**, and why.
+1. **Verdict** first, one word and one line: **ship** (on ma), **fix** (on ma once the findings
+   are done), **rebuild** (repainted, not rebuilt: the skeleton has to change), or **recapture**
+   (the screenshots don't show what needs judging; take them again). Add **self-reviewed** if you
+   built it.
+2. **Must not be diluted:** one line naming what is working and must survive the fixes.
+3. **Findings**, at most eight, ranked by what they cost the person using the screen. Each: what,
+   where (selector or file:line), which principle, floor or reflex, and the smallest fix (prefer a
+   deletion or a token). More than eight means the verdict is rebuild.
+4. **Waivers:** each reflex rule broken on purpose, with its page-specific reason.
+5. **Checks run**, with their result: overlay, rhythm tests, the four screens, the contrast
+   matrix, the motion table, any tools.
+6. **What you did not check**, and why.
 
 Show the screenshots (phone and desktop, light and dark) alongside, not instead of, the findings.
