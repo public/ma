@@ -31,7 +31,8 @@ breakpoint, or a token used for a role it isn't (an act colour on information).
      and display placement tokens set where). No third edge.
    - Every height, gap, padding and line height is a whole number of `--ma-h` (half the baseline,
      `--ma-lh`). Quarter steps, one-and-a-half steps and fixed px heights are off the unit. Touch
-     size comes from `--ma-control`, not a px minimum.
+     size comes from `--ma-control`, not a px minimum. It is a count of half-baselines, not a
+     length: `calc(var(--ma-h) * var(--ma-control))`; used as a length it is silently ignored.
    - Sizes come from the scale (`--ma-r1`…`--ma-r7`, `--ma-b2`…`--ma-b6`, made from `--ma-unit` and
      `--ma-ratio`). No other sizes.
 4. **Breaks are deliberate and rare.** Something leaves the grid only because it is the thing to
