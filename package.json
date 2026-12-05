@@ -6,7 +6,7 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
     "test": "web-test-runner",
-    "serve": "npm run build && web-dev-server --node-resolve --open docs/",
+    "serve": "npm run build && web-dev-server --node-resolve --watch --open docs/rooms.html",
     "site": "npm run build && node scripts/site.mjs"
   },
   "license": "UNLICENSED",
@@ -21,6 +21,8 @@
     "@web/test-runner": "^1.0.1",
     "@web/test-runner-chrome": "^1.0.2",
     "@web/test-runner-commands": "^1.1.0",
+    "esbuild": "0.28.2",
+    "marked": "18.3.0",
     "typescript": "^7.0.2"
   },
   "private": true,

@@ -5,9 +5,10 @@
 // bundled here (lit included) and the docs' import map, which only the development server needs,
 // is taken out. `--no-storybook` leaves the Storybook out (it needs storybook/node_modules).
 import { build } from 'esbuild';
+import { marked } from 'marked';
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { join } from 'node:path';
+import { join, relative, dirname } from 'node:path';
 
 const root = new URL('..', import.meta.url).pathname;
 const out = join(root, 'dist-site');
@@ -39,6 +40,55 @@ await build({
   entryPoints: entries, outdir: out, bundle: true, splitting: true, format: 'esm', minify: true,
   chunkNames: 'chunks/[name]-[hash]', target: 'es2022', legalComments: 'linked', logLevel: 'warning',
 });
+
+// The docs' Markdown (docs/**/*.md) as pages on ma, beside the examples: README.md is the docs'
+// index. Links between .md files become links between pages; headings get GitHub's ids, so links
+// to a section work on the site as on the forge.
+const slug = t => t.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^\p{L}\p{N}\s-]/gu, '').trim().replace(/\s/g, '-');
+marked.use({
+  gfm: true,
+  renderer: {
+    heading({ tokens, depth }) { const t = this.parser.parseInline(tokens); return `<h${depth} id="${slug(t)}">${t}</h${depth}>\n`; },
+    link({ href, title, tokens }) {
+      const text = this.parser.parseInline(tokens);
+      if (!/^[a-z]+:|^#|^\//i.test(href)) href = href.replace(/(^|\/)README\.md(?=#|$)/, '$1index.html').replace(/\.md(?=#|$)/, '.html');
+      return `<a href="${href}"${title ? ` title="${title}"` : ''}>${text}</a>`;
+    },
+  },
+});
+const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+function markdown(dir) {
+  for (const f of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, f.name);
+    if (f.isDirectory()) { markdown(p); continue; }
+    if (!f.name.endsWith('.md')) continue;
+    const md = readFileSync(p, 'utf8'), rel = relative(join(root, 'docs'), p);
+    const title = (md.match(/^# (.+)$/m) || [, 'ma'])[1].replace(/[`*]/g, '');
+    const kind = rel.split('/').length > 1 ? rel.split('/')[0].replace('-', ' ') : 'docs';
+    const out_ = join(out, 'docs', rel.replace(/README\.md$/, 'index.html').replace(/\.md$/, '.html'));
+    mkdirSync(dirname(out_), { recursive: true });
+    writeFileSync(out_, `<!doctype html>
+<html lang="en" data-ma-depth="${rel === 'README.md' ? 1 : 2}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)} · ma</title>
+<link rel="stylesheet" href="/src/ma.css">
+<link rel="stylesheet" href="/src/styles/rooms.css">
+<link rel="stylesheet" href="/docs/docs.css">
+<script type="module" src="/docs/docs.js"></script>
+</head>
+<body class="ma-light">
+<header class="corridor" data-ma-corridor><b><a href="/">ma</a></b><nav><a href="/docs/"${rel === 'README.md' ? ' aria-current=page' : ''}>docs</a><a href="/docs/rooms.html">examples</a><a href="/storybook/">storybook</a></nav><span></span></header>
+<main class="ma-grid">
+<article class="doc ma-sub"><p class="eyebrow">${esc(kind)}</p>
+${marked.parse(md)}</article>
+</main>
+</body>
+</html>
+`);
+  }
+}
+markdown(join(root, 'docs'));
 
 if (storybook) {
   execFileSync('npm', ['run', 'build', '--', '--quiet'], { cwd: join(root, 'storybook'), stdio: 'inherit' });

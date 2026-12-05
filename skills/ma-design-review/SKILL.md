@@ -146,7 +146,7 @@ Do all of these on the real screen, not on the code alone.
    the section edge or the reading edge; every text line sits on a baseline; every break is
    outlined and intended.
 3. **Rhythm in tests.** Each component or part has a test that its height is a whole number of
-   half-baselines (`test/rhythm.js` in ma: `onRhythm(el)`), at each `--ma-control` the app uses.
+   half-baselines (`test/rhythm.ts` in ma: `onRhythm(el)`), at each `--ma-control` the app uses.
 4. **Screens.** The narrowest phone the app supports and a wide desktop, on each side of the
    configured breakpoint, in each theme it offers, with scrollbars visible (a scrollbar that comes
    and goes shifts the page; headless shots with hidden scrollbars miss it). No sideways scroll, no

@@ -1,0 +1,461 @@
+# CSS
+
+This page lists every class, element selector, data attribute and ARIA attribute that ma's style
+sheets style: what each is for, the attributes and variants it takes, and a minimal example. The
+tokens these rules read are listed in [Tokens](tokens.md). For what belongs in ma and what stays in
+an app, see [What belongs in ma](../explanation/what-belongs-in-ma.md).
+
+## Files and layers
+
+| File | Layer | Contents |
+|---|---|---|
+| `src/ma.css` | | Declares the layer order and imports the files below, except `rooms.css`. |
+| `src/styles/fonts.css` | none | `@font-face` rules. |
+| `src/styles/tokens.css` | `ma.tokens` | Custom properties. |
+| `src/styles/base.css` | `ma.base` | Box sizing, the page surface, text on the baseline. |
+| `src/styles/layout.css` | `ma.layout` | `.ma-grid`, `.ma-sub`, the structure overlay. |
+| `src/styles/controls.css` | `ma.controls` | The browser's form controls. |
+| `src/styles/parts.css` | `ma.parts` | Classes for parts pages draw again and again. |
+| `src/styles/rooms.css` | `ma.rooms` | View transitions between pages. Not imported by `ma.css`. |
+
+`ma.css` declares the layers in this order:
+
+```css
+@layer ma.tokens, ma.base, ma.layout, ma.controls, ma.parts, ma.rooms;
+```
+
+Import `ma.css` once per page, and `rooms.css` on every page that uses rooms:
+
+```html
+<link rel="stylesheet" href="node_modules/ma/src/ma.css">
+<link rel="stylesheet" href="node_modules/ma/src/styles/rooms.css">
+```
+
+The package exports them as `ma/ma.css` and `ma/styles/rooms.css`.
+
+### Specificity
+
+Styles in a cascade layer lose to styles in no layer, whatever their specificity, so an app's own
+unlayered CSS overrides any of ma's rules.
+
+In `controls.css` and `parts.css`, selectors are wrapped in `:where()`, so their base specificity is
+zero and any app selector wins even inside a layer of its own. Pseudo-classes and attribute
+selectors written after the `:where()` add specificity: for example
+`:where(button, .ma-btn):hover:not(:disabled)` and `:where(input, select, textarea)[aria-invalid="true"]`.
+`:root:has(dialog.ma-sheet[open])` is not wrapped. `base.css`, `layout.css`, `tokens.css` and
+`rooms.css` use plain selectors.
+
+## Fonts
+
+`fonts.css` self-hosts two typefaces as Latin subsets, all with `font-display: swap`. Both are under
+the SIL Open Font Licence. `scripts/fonts.sh` rebuilds the files.
+
+| `font-family` | File | Weights | Style |
+|---|---|---|---|
+| `Fraunces` | `src/fonts/Fraunces.woff2` | 300 to 700 | normal |
+| `Fraunces` | `src/fonts/Fraunces-Italic.woff2` | 300 to 700 | italic |
+| `Instrument Sans` | `src/fonts/InstrumentSans.woff2` | 400 to 700 | normal |
+
+Fraunces has an optical size axis (9 to 144). The voices that use them are `--ma-serif` and
+`--ma-sans` ([Tokens: voices](tokens.md#voices)).
+
+## Base
+
+| Selector | Styles |
+|---|---|
+| `*, *::before, *::after` | `box-sizing: border-box`. |
+| `html` | `-webkit-text-size-adjust: 100%`; `scrollbar-gutter: stable`, so the page does not shift sideways between long and short views. At `min-width: 64rem`, `font-size: 112.5%`. |
+| `body` | No margin; `--ma-bg` background, `--ma-fg` text; `400 1rem / var(--ma-lh) var(--ma-serif)`; `font-optical-sizing: auto`. |
+| `.ma-dark`, `.ma-light` | `--ma-bg` background and `--ma-fg` text, so a forced surface paints itself. |
+| `:where(h1, h2, h3, p, blockquote, figure)` | `margin: 0`. |
+
+`tokens.css` also defines three classes and one attribute that set token values only:
+`.ma-light` and `.ma-dark` force a surface, `.ma-scale` recomputes the series where `--ma-unit` or
+`--ma-ratio` changes, and `data-ma-pair` swaps the colour pair. See [Tokens](tokens.md).
+
+## Layout
+
+### `.ma-grid`
+
+The page's grid: a margin column, `--ma-columns` columns and a margin column, with `--ma-gutter`
+between them. `max-width` is `--ma-measure`; the grid is centred when it stops growing. Children
+span the content columns (`grid-column: 2 / -2`) unless they set their own. It is
+`position: relative` and aligns items to the start.
+
+```html
+<main class="ma-grid">…</main>
+```
+
+### `.ma-sub`
+
+A child that takes its columns from its parent grid (`grid-template-columns: subgrid`). Subgrid
+works across shadow roots, so components inside take the page's columns. Give it a `grid-column`.
+
+```html
+<div class="ma-sub" style="grid-column: 2 / -2"><ma-row>…</ma-row></div>
+```
+
+### `data-ma-structure`
+
+On an ancestor (usually `<html>`), draws an overlay over each `.ma-grid`: its columns (colour A),
+its baselines and its half-baselines (colour B). It also outlines every element with
+`data-ma-break` in colour A. `<ma-headline break>` sets `data-ma-break` on itself.
+
+```html
+<html data-ma-structure>
+```
+
+## Controls
+
+ma styles the browser's own controls. There are no new elements; native form behaviour,
+accessibility and ids stay. Heights come from `--ma-control`.
+
+### All controls
+
+| Selector | Styles |
+|---|---|
+| `button`, `input`, `select`, `textarea` | Inherit font and colour; no margin. |
+| the same, `:focus-visible` | A 2px `--ma-focus` outline, offset 3px. |
+| the same, `:disabled` | `opacity: .45`; `cursor: not-allowed`. |
+
+### Buttons
+
+`button` and `.ma-btn` (for a link or other element that acts as a button): filled with
+`--ma-act-bg`, text `--ma-act-fg`, squircle corners (`border-radius: var(--ma-r3)`, or
+`var(--ma-r1)` where `corner-shape` is not supported), a control tall, sans 600 at .875rem. Hover
+(when not disabled) fills it with `--ma-act-hover`; pressing scales it to 97%.
+
+| Variant | Effect |
+|---|---|
+| `.ma-quiet` | Outlined: transparent with a 1.5px `--ma-fg` inset outline; hover tints it with colour B. |
+| `.ma-link` | Looks like a link: no background, `--ma-b-text`, underlined, no padding, auto height, weight 500. |
+
+No button variant takes colour A.
+
+```html
+<button>Rerun</button>
+<button class="ma-quiet">Cancel</button>
+<a class="ma-btn" href="/runs/new">New run</a>
+<button class="ma-link">Show all</button>
+```
+
+### `label.ma-label`
+
+A label around a control: its words on one baseline line in sans 500 at .764rem and `--ma-fg-2`,
+the control under it.
+
+```html
+<label class="ma-label">Branch <input name="branch"></label>
+```
+
+### Text inputs and selects
+
+`input` of any type except `checkbox`, `radio`, `range`, `color`, `file`, `hidden`, `submit` and
+`button`, and `select`: a control tall, `--ma-raised` fill with a 1px `--ma-rule` inset outline,
+mono 400 at .9375rem, squircle corners. `:focus` changes the outline to 1.5px `--ma-fg-2`.
+
+`select` also drops the native arrow (`appearance: none`) and draws its own in `--ma-fg-2`.
+
+```html
+<input name="commit" placeholder="4e1d0c3">
+<select name="branch"><option>main</option></select>
+```
+
+### `textarea`
+
+Block, at least two controls tall, resizes vertically. Lines are mono 400 at .8125rem on the
+baseline, with a quarter-baseline of padding above and below. Same fill and outline as inputs;
+corners `var(--ma-r2)`.
+
+```html
+<textarea name="note"></textarea>
+```
+
+### `aria-invalid` and `.ma-jolt`
+
+`aria-invalid="true"` on an `input`, `select` or `textarea` gives it a 1.5px `--ma-a-text` inset
+outline. The class `ma-jolt` on any element shakes it sideways once (`ma-jolt` keyframes,
+`--ma-t4`, `--ma-settle`). Remove the class on `animationend` so it can run again.
+
+```html
+<input name="branch" aria-invalid="true" class="ma-jolt">
+```
+
+### Checkboxes and radios
+
+`input[type=checkbox]` and `input[type=radio]` are redrawn at 1.125rem: a checkbox as a squircle box
+(filled `--ma-fg` with a tick when checked), a radio as a circle (a dot when checked).
+
+A `label` with a checkbox or radio as a direct child is a control tall, inline-flex, sans 400 at
+.9375rem, so the whole line is the target.
+
+```html
+<label><input type="checkbox" name="notify"> Notify me</label>
+```
+
+### `label.ma-choice`
+
+A radio card: a choice with what it means under it. The input sits in the first column; every
+other child sits in the second. A `small` inside is the description, in sans 400 at .8125rem and
+`--ma-fg-2`. It has a 1px `--ma-rule` outline; when its input is checked, a 1.5px `--ma-fg` outline
+and the `--ma-raised` fill.
+
+```html
+<label class="ma-choice"><input type="radio" name="when" value="now"> Now <small>Starts at once.</small></label>
+```
+
+## Parts
+
+### The sheet
+
+`dialog.ma-sheet`: a native `<dialog>` opened with `showModal()`. The browser traps focus, closes it
+on Escape, makes the page behind inert and returns focus. On narrow screens it is a sheet along the
+bottom with rounded top corners, a grab handle, and at most 85% of the viewport high; at
+`min-width: 56rem`, a full-height 480px panel at the right. The `--ma-sheet-*` tokens place it
+([Tokens: sheet](tokens.md#sheet)).
+
+| Selector | Styles |
+|---|---|
+| `dialog.ma-sheet` | Fixed, placed by the sheet tokens, `--ma-bg` background, 1px `--ma-rule` outline. Transitions `translate`, `overlay` and `display` over `--ma-t3`. |
+| `dialog.ma-sheet[open]` | A grid of three rows: header, body (takes the rest), footer. Opens from `--ma-sheet-from`. |
+| `dialog.ma-sheet::before` | The grab handle (`display: var(--ma-sheet-handle)`). |
+| `dialog.ma-sheet::backdrop` | Black at 40%, fading in from transparent. |
+| `dialog.ma-sheet > header` | Padding: a baseline above, `--ma-r4` at the sides. |
+| `.ma-sheet-body` | The body: scrolls, with `overscroll-behavior: contain`. |
+| `dialog.ma-sheet > footer` | Stays in view; flex, wrapping, items spread apart; ruled above; keeps clear of the bottom safe area. |
+| `:root:has(dialog.ma-sheet[open])` | The page behind does not scroll (`overflow: hidden`). |
+
+```html
+<dialog class="ma-sheet">
+  <header>…</header>
+  <div class="ma-sheet-body">…</div>
+  <footer><button class="ma-quiet">Cancel</button><button>Rerun</button></footer>
+</dialog>
+```
+
+### `.ma-card`
+
+A ruled section of the page: a grid with half-baseline row gaps, a baseline of padding above and
+below, ruled above. A direct child `h3` or `.ma-headline` is sans 600 at 1.0625rem.
+
+| Attribute | Effect |
+|---|---|
+| `data-tone="problem"` | Colour A tint. |
+| `data-tone="live"` | Live tint. |
+| `data-tone="info"` | Colour B tint. |
+
+Any `data-tone` drops the rule and adds side padding and rounded corners.
+
+```html
+<article class="ma-card"><h3>Runner pool</h3>…</article>
+<article class="ma-card" data-tone="problem"><h3>Deploy failed</h3>…</article>
+```
+
+### `.ma-quote`
+
+What a person wrote: serif 400 at 1rem, `--ma-fg-2`, upright, between curly quotation marks drawn by
+`::before` and `::after`. Do not type the marks.
+
+```html
+<p class="ma-quote">Ship the part that matters.</p>
+```
+
+### `.ma-meta-line`
+
+A line of metadata: flex, wrapping, `--ma-r3` apart, mono 400 at .764rem, `--ma-fg-2`.
+
+```html
+<div class="ma-meta-line"><span>fix/rhythm</span><span>12 min ago</span></div>
+```
+
+### `dl.ma-facts` and `.ma-exact`
+
+Label and value lines in two columns: `dt` in sans 500 at .764rem and `--ma-fg-2`, `dd` in sans 400
+at 1rem. `dd.ma-exact` is a value the machine reports exactly (an id, a hash, a command), in mono 400
+at .8125rem. A `div` wrapping a `dt` and its `dd` is `display: contents`, so it does not affect the
+columns.
+
+```html
+<dl class="ma-facts"><dt>Branch</dt><dd>main</dd><dt>Commit</dt><dd class="ma-exact">4e1d0c3</dd></dl>
+```
+
+### `.ma-chip`
+
+A state or a risk, as a word and a shape. One baseline tall, sans 600 at .764rem, a faint
+`--ma-fg` tint.
+
+| Attribute | Effect |
+|---|---|
+| `data-tone="problem"` | Colour A tint, `--ma-a-text` text. |
+| `data-tone="info"` | Colour B tint, `--ma-b-text` text. |
+| `data-tone="live"` | Live tint. |
+| `data-shape="circle"` | A filled circle before the word. |
+| `data-shape="ring"` | An empty circle. |
+| `data-shape="triangle"` | A filled triangle. |
+| `data-shape="check"` | A tick. |
+| `data-shape` with any other value | A filled square. |
+
+Shapes take the chip's text colour.
+
+```html
+<span class="ma-chip" data-tone="problem" data-shape="triangle">Pushes code</span>
+```
+
+### `.ma-callout` and `.ma-banner`
+
+A callout is a tinted panel that says what happened and what to do: sans 400 at .875rem, a faint
+`--ma-fg` tint and a 3px `--ma-fg-2` stripe at the left. A banner is the same across the page, for
+the state of the whole page (stale, offline): it is sticky at the top (`z-index: 20`) and ruled
+below instead of striped.
+
+| Attribute | Effect |
+|---|---|
+| `data-tone="problem"` | Colour A tint; on a callout, an `--ma-a-text` stripe. |
+| `data-tone="live"` | Live tint; on a callout, an `--ma-live-text` stripe. |
+| `data-tone="info"` | Colour B tint; on a callout, a `--ma-b-text` stripe. |
+
+```html
+<div class="ma-callout" data-tone="problem">The runner went offline. Rerun the job.</div>
+<div class="ma-banner" data-tone="info">Showing results from 5 minutes ago.</div>
+```
+
+### Place nav
+
+`nav.ma-nav`: places with counts. On narrow screens a bar fixed to the bottom; at `min-width: 56rem`
+in the flow (in the top bar). The `--ma-nav-*` tokens place it
+([Tokens: place nav](tokens.md#place-nav)). It has `z-index: 25`, the `--ma-bg` background, a rule
+above, and padding for the bottom safe area.
+
+| Selector | Styles |
+|---|---|
+| `nav.ma-nav a` | A control tall, sans 500 at .875rem, `--ma-fg-2`, no underline. |
+| `nav.ma-nav a:hover` | `--ma-fg`. |
+| `nav.ma-nav a[aria-current]` | `--ma-fg` with a 2px rule below: the current place. |
+| `.ma-count` | A count: mono 600 at .7rem, `--ma-bg` on `--ma-fg`, half a baseline tall, at least a baseline wide. |
+| `.ma-count[data-tone="problem"]` | `--ma-a-text` background. `problem` is the only tone. |
+
+```html
+<nav class="ma-nav">
+  <a href="#runs" aria-current="page">Runs <span class="ma-count">3</span></a>
+  <a href="#failed">Failed <span class="ma-count" data-tone="problem">1</span></a>
+</nav>
+```
+
+### `details.ma-details`
+
+A disclosure on the baseline. The `summary` is at least a baseline tall, sans 500 at .875rem,
+`--ma-fg-2`, with the native marker replaced by a triangle that turns 90 degrees when open.
+
+```html
+<details class="ma-details"><summary>Details</summary><p>…</p></details>
+```
+
+### `.ma-stats`
+
+A strip of figures that flow on the grid: tiles at least 12rem wide, a baseline apart vertically and
+`--ma-gutter` apart horizontally. Each tile keeps its own height.
+
+| Selector | Styles |
+|---|---|
+| `.ma-stat` | One tile, ruled above. |
+| `.ma-stat-label` | Its label: sans 600 at .764rem, `--ma-fg-2`. |
+| `.ma-stat-figure` | The figure: mono 400 at 1.618rem, three half-baselines tall, tabular numbers. A `small` inside is a unit or qualifier in sans 500 at .875rem. |
+| `.ma-stat-note` | A note: sans 400 at .8125rem, `--ma-fg-2`. |
+
+| Attribute on `.ma-stat` | Effect |
+|---|---|
+| `data-tone="problem"` | A 2px `--ma-a-text` rule above, and a triangle before the label. |
+| `data-tone="live"` | A 2px `--ma-live-text` rule, and a circle before the label. |
+| `data-tone="info"` | A 2px `--ma-b-text` rule, and a circle before the label. |
+
+```html
+<div class="ma-stats">
+  <div class="ma-stat" data-tone="problem">
+    <span class="ma-stat-label">Runners</span>
+    <span class="ma-stat-figure">2 <small>of 3 up</small></span>
+    <p class="ma-stat-note">One runner has not reported for 10 minutes.</p>
+  </div>
+</div>
+```
+
+### `.ma-filters`
+
+One style for every filter and every choice of one (a time range).
+
+| Selector | Styles |
+|---|---|
+| `.ma-filters` | A wrapping row, half a baseline apart vertically. Consecutive `.ma-filters` rows are half a baseline apart. |
+| `button.ma-filter` | `--ma-chip` tall, sans 500 at .8125rem, a 1px `--ma-rule` outline, corners `--ma-r1`. Hover fills it with `--ma-raised`. |
+| `button.ma-filter[aria-pressed="true"]`, `button.ma-filter[aria-checked="true"]` | Selected: `--ma-bg` on `--ma-fg`, no outline. |
+| `.ma-n` | A count after the word: mono 400 at .764rem, 70% opacity, tabular numbers. |
+
+```html
+<div class="ma-filters">
+  <button class="ma-filter" aria-pressed="true">Failed <span class="ma-n">3</span></button>
+  <button class="ma-filter" aria-pressed="false">Passed <span class="ma-n">41</span></button>
+</div>
+```
+
+## Rooms
+
+`rooms.css` turns on cross-document view transitions (`@view-transition { navigation: auto; }`).
+Leaving a page, it dims (`--ma-dim`) and fades out; the next page fades in from the same dim,
+overlapping a little, over `--ma-through` with `--ma-glide`. `core/rooms.js` adds the direction and
+moves the title. Browsers without view transitions navigate as usual.
+
+### Attributes
+
+| Attribute | On | Read by | Effect |
+|---|---|---|---|
+| `data-ma-depth` | `<html>` | `core/rooms.js` | How deep the page is (a number; default 0). Going to a deeper page adds the transition type `deeper`; to a shallower one, `back`; otherwise `across`. |
+| `data-ma-title` | the page's title | `core/rooms.js` | The page's title. It is given the `ma-title` transition name only when a door is used, so titles do not move between ordinary pages. |
+| `data-ma-door` | an element with `href` | `core/rooms.js` | A door: following its link carries its label into the next page as that page's `data-ma-title`; coming back, the title returns to it. |
+| `data-ma-door-label` | inside a door | `core/rooms.js` | The part of the door that carries over. Without it, the whole door does. |
+| `data-ma-door-from` | `<html>` | `core/rooms.js` | Set by script on arrival through a door: the page it came from. Not for authors. |
+| `data-ma-corridor` | any element | `rooms.css` | Stays in place during a transition (transition name `ma-corridor`, not animated). |
+
+```html
+<html data-ma-depth="1">
+<header data-ma-corridor>…</header>
+<ma-headline data-ma-title>Runs</ma-headline>
+<a data-ma-door href="run.html"><span data-ma-door-label>Run 4812</span> passed</a>
+```
+
+### View transition rules
+
+| Selector | Animation |
+|---|---|
+| `::view-transition-old(root)` | `ma-leave`, over 55% of `--ma-through`. |
+| `::view-transition-new(root)` | `ma-enter`, over 60% of `--ma-through`, starting at 40%. |
+| `html:active-view-transition-type(deeper)::view-transition-new(root)` | `ma-enter-deeper`: rises half a baseline as it enters. |
+| `html:active-view-transition-type(back)::view-transition-new(root)` | `ma-enter-back`: comes down half a baseline as it enters. |
+| `::view-transition-group(ma-title)` | Moves over `--ma-through` with `--ma-glide`. |
+| `::view-transition-old(ma-title)`, `::view-transition-new(ma-title)` | Full height, `object-fit: contain`. |
+| `::view-transition-group(ma-corridor)`, `::view-transition-new(ma-corridor)` | Not animated. |
+| `::view-transition-old(ma-corridor)` | Hidden. |
+
+## Keyframes
+
+| Name | File | Movement |
+|---|---|---|
+| `ma-jolt` | `controls.css` | A sideways shake that dies away: -4px, 3px, -2px, 1px. |
+| `ma-leave` | `rooms.css` | To `--ma-dim` and transparent. |
+| `ma-enter` | `rooms.css` | From `--ma-dim` and transparent. |
+| `ma-enter-deeper` | `rooms.css` | As `ma-enter`, from half a baseline lower. |
+| `ma-enter-back` | `rooms.css` | As `ma-enter`, from half a baseline higher. |
+
+## Attribute index
+
+| Attribute | Values | Styled on |
+|---|---|---|
+| `data-tone` | `problem`, `live`, `info` | `.ma-card`, `.ma-chip`, `.ma-callout`, `.ma-banner`, `.ma-stat`; `problem` only on `.ma-count` |
+| `data-shape` | `circle`, `ring`, `triangle`, `check`, other | `.ma-chip` |
+| `data-ma-structure` | present | any ancestor of `.ma-grid` |
+| `data-ma-break` | present | any element, under `data-ma-structure` |
+| `data-ma-pair` | `b` | any element ([Tokens](tokens.md#data-ma-pair)) |
+| `data-ma-corridor` | present | any element (`rooms.css`) |
+| `data-ma-depth`, `data-ma-title`, `data-ma-door`, `data-ma-door-label`, `data-ma-door-from` | see [Rooms](#attributes) | read by `core/rooms.js`, not by CSS |
+| `aria-invalid` | `true` | `input`, `select`, `textarea` |
+| `aria-current` | any | `nav.ma-nav a` |
+| `aria-pressed`, `aria-checked` | `true` | `button.ma-filter` |
+| `open` | present | `dialog.ma-sheet`, `details.ma-details` |

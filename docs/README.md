@@ -1,0 +1,52 @@
+# ma's docs
+
+ma is a design system for Lit: one proportional scale, one baseline and one grid; three voices;
+colour by role; motion only when something happens. Everything is a token, so it takes the fonts,
+colours and proportions you give it.
+
+These pages are sorted by what you need them for. New to ma? Start with the tutorial, then read
+[the outcomes](explanation/outcomes.md).
+
+## Tutorials: learn by building
+
+- [Build your first screen on ma](tutorials/first-screen.md): a list of runs, a field that
+  refuses with a reason, and a button, on ma's grid and baseline.
+
+## How-to guides: get a task done
+
+- [Configure ma's tokens](how-to/configure-tokens.md): fonts, colours, scale, grid, control size,
+  light and dark, for a page or part of one.
+- [Lay out a page](how-to/lay-out-a-page.md): the grid, subgrids, the two left edges and a
+  deliberate break.
+- [Move between pages](how-to/move-between-pages.md): page transitions across documents, and in a
+  single-page app.
+- [Serve ma under a strict CSP](how-to/serve-under-a-strict-csp.md): no inline script or style.
+- [Extend a component](how-to/extend-a-component.md): subclass one and register it under your own
+  tag.
+- [Add a part to ma](how-to/add-a-part-to-ma.md): decide it belongs, build it, test it, show it.
+- [Review a screen](how-to/review-a-screen.md): check a screen against ma before you ship it.
+- [Develop ma](how-to/develop-ma.md): install, type check, build, test, the Storybook and the site.
+
+## Reference: look something up
+
+- [Tokens](reference/tokens.md): every custom property, its default and what it controls.
+- [CSS](reference/css.md): every class, styled element and data attribute.
+- [Components](reference/components.md): every element's attributes, properties, slots, parts and
+  events.
+- [Core](reference/core.md): the controllers and functions components share.
+- [The Storybook](https://ma.prol.etari.at/storybook/): every part in each of its states.
+
+## Explanation: understand why
+
+- [The outcomes](explanation/outcomes.md): what a screen should do for the person using it, and
+  why ma starts there.
+- [The foundation](explanation/foundation.md): scale, baseline and grid.
+- [Voices and colour](explanation/voices-and-colour.md): who is speaking, and what colour means.
+- [Motion](explanation/motion.md): what moves, when, and what it tells the person.
+- [What belongs in ma](explanation/what-belongs-in-ma.md): the system, and what stays in an app.
+
+## Examples
+
+Pages built from ma, to try in a browser (on the site, or with `npm run serve`):
+[reading](reading.html), [runs](runs.html), [configure it live](configure.html),
+[parts](parts.html) and [marks](marks.html). [All of them](rooms.html).

@@ -67,3 +67,33 @@ ma-headline { margin-top: var(--ma-lh); }
 .ma-docs-gap-2 { margin-top: calc(var(--ma-lh) * 2); }
 .ma-docs-gap-3 { margin-top: calc(var(--ma-lh) * 3); }
 .ma-docs-h3 { font: 600 1.0625rem / var(--ma-lh) var(--ma-sans); }
+
+/* The written docs (docs/**/*.md, rendered by scripts/site.mjs): text on the reading edge, the
+   title from the section edge, everything on the baseline. */
+.doc { row-gap: 0; }
+.doc > * { grid-column: 1 / -1; margin: 0; }
+.doc > .eyebrow { text-transform: capitalize; }
+.doc > h1 { margin-top: var(--ma-h); font: 340 var(--ma-display-2-size) / calc(var(--ma-lh) * var(--ma-display-2-lines)) var(--ma-serif); font-variation-settings: "opsz" 144; letter-spacing: -.025em; text-wrap: balance; }
+.doc > h2 { margin-top: calc(var(--ma-lh) * 2); font: 600 1.236rem / calc(var(--ma-lh) * 1.5) var(--ma-sans); }
+.doc > h3 { margin-top: var(--ma-lh); font: 600 1rem / var(--ma-lh) var(--ma-sans); }
+.doc > h4 { margin-top: var(--ma-lh); font: 600 .875rem / var(--ma-lh) var(--ma-sans); }
+.doc > p, .doc > ul, .doc > ol, .doc > blockquote { margin-top: var(--ma-lh); font-size: 1.0625rem; text-wrap: pretty; }
+.doc > h1 + p { font: 400 1.236rem / var(--ma-lh) var(--ma-serif); }
+.doc li + li { margin-top: var(--ma-h); }
+.doc ul, .doc ol { padding-left: 1.25em; }
+.doc li > ul, .doc li > ol { margin-top: var(--ma-h); }
+.doc blockquote { padding-left: var(--ma-r3); box-shadow: inset 2px 0 var(--ma-rule); color: var(--ma-fg-2); }
+.doc a { color: inherit; text-decoration-color: var(--ma-rule); text-underline-offset: .2em; }
+.doc a:hover { text-decoration-color: currentColor; }
+.doc code { font: 400 .8125rem / var(--ma-lh) var(--ma-mono); overflow-wrap: anywhere; }
+.doc pre { margin: var(--ma-lh) 0 0; padding: var(--ma-lh) var(--ma-r3); background: var(--ma-raised); overflow-x: auto; max-width: 100%; }
+.doc pre code { overflow-wrap: normal; white-space: pre; }
+.doc > table { margin-top: var(--ma-lh); border-collapse: collapse; font-size: .875rem; display: block; overflow-x: auto; }
+.doc th, .doc td { padding: var(--ma-h) var(--ma-r3) var(--ma-h) 0; text-align: left; vertical-align: baseline; box-shadow: inset 0 -1px var(--ma-rule); }
+.doc th { font-weight: 600; color: var(--ma-fg-2); }
+.doc hr { margin-top: calc(var(--ma-lh) * 2); border: 0; height: 1px; background: var(--ma-rule); }
+@media (min-width: 56rem) {
+  .doc > * { grid-column: 4 / 11; }
+  .doc > h1 { grid-column: 1 / 11; }
+  .doc > pre, .doc > table { grid-column: 4 / -1; }
+}
