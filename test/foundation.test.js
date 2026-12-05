@@ -33,6 +33,16 @@ describe('foundation', () => {
   });
 });
 
+describe('measure', () => {
+  it('--ma-measure caps the grid and centres it; none leaves it the window\'s width', async () => {
+    const w = mount('<div style="width:1400px"><main class="ma-grid" style="--ma-measure:60rem">x</main><main class="ma-grid">y</main></div>');
+    const [capped, full] = w.querySelectorAll('main');
+    expect(capped.getBoundingClientRect().width).to.be.closeTo(parseFloat(getComputedStyle(document.documentElement).fontSize) * 60, 1);
+    expect(capped.getBoundingClientRect().left - w.getBoundingClientRect().left).to.be.greaterThan(0);
+    expect(full.getBoundingClientRect().width).to.be.closeTo(1400, 1);
+  });
+});
+
 describe('fonts', () => {
   it('are self-hosted and load: Fraunces (roman and italic) and Instrument Sans', async () => {
     await Promise.all([

@@ -9,6 +9,24 @@ const list = rows => fixture(html`<div style="display:grid;grid-template-columns
   <div class="ma-sub" style="grid-column:1/-1">${rows}</div></div>`);
 
 describe('ma-row', () => {
+  it('draws its rule from the content edge: the state mark hangs outside it', async () => {
+    const g = await fixture(html`<main class="ma-grid" style="width:1200px;--ma-margin:64px"><ma-row state="failed"><span slot="id">#1</span>main</ma-row></main>`);
+    const row = g.querySelector('ma-row');
+    const r = row.getBoundingClientRect(), rule = row.shadowRoot.querySelector('.rule').getBoundingClientRect();
+    expect(rule.left - r.left).to.be.greaterThan(40);
+    expect(r.right - rule.right).to.be.greaterThan(40);
+  });
+  it('keeps a long summary on its one line: the row stays two baselines', async () => {
+    const g = await list(html`<ma-row state="failed" style="--ma-row-main: 3 / 6"><span slot="sub">ci/tests: its box ended without a status: out of memory, stopped, or its 3600 s timeout</span>x</ma-row>`);
+    expect(Math.round(onRhythm(g.querySelector('ma-row')).units)).to.equal(4);
+    const sub = g.querySelector('ma-row').shadowRoot.querySelector('.sub');
+    expect(sub.scrollWidth).to.be.greaterThan(sub.clientWidth);
+  });
+  it('clips a long id rather than run it into the name', async () => {
+    const g = await list(html`<ma-row state="passed" style="--ma-row-id: 2 / 3; --ma-row-main: 3 / 10"><span slot="id">d6a066f69306</span>main</ma-row>`);
+    const sr = g.querySelector('ma-row').shadowRoot;
+    expect(sr.querySelector('.id').getBoundingClientRect().right).to.be.at.most(sr.querySelector('.name').getBoundingClientRect().left + .5);
+  });
   it('is two baselines; a conflict adds exactly one', async () => {
     const g = await list(html`<ma-row state="passed"><span slot="id">#1</span>main</ma-row><ma-row state="running" conflict="#2 too">x</ma-row>`);
     const [a, b] = g.querySelectorAll('ma-row');

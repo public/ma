@@ -23,6 +23,7 @@
     --ma-columns: 12;
     --ma-margin: var(--ma-r3);
     --ma-gutter: var(--ma-r2);
+    --ma-measure: none;                        /* a page's maximum width (.ma-grid); none: the window's */
 
     /* placement and size: components read these instead of having breakpoints of their own */
     --ma-display-1-size: var(--ma-r5); --ma-display-1-lines: 2;

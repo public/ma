@@ -25,17 +25,22 @@ export class MaRow extends LitElement {
       grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; position: relative;
       grid-template-rows: calc(var(--ma-h) / 2) var(--ma-lh) var(--ma-h) calc(var(--ma-h) / 2);
       grid-auto-rows: var(--ma-lh); align-items: baseline;
-      box-shadow: inset 0 -1px var(--ma-rule); color: var(--ma-fg);
+      color: var(--ma-fg);
       transition: background var(--ma-t2) var(--ma-glide);
     }
     :host([href]) { cursor: pointer; }
     :host([href]:hover), :host([href]:focus-visible) { background: var(--ma-raised); outline: 0; }
     ma-status { grid-column: 1; grid-row: 2; align-self: center; justify-self: center; z-index: 1; }
-    .id { grid-column: var(--ma-row-id); grid-row: 2; font: 400 .8125rem / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); z-index: 1; }
+    .id { grid-column: var(--ma-row-id); grid-row: 2; min-width: 0; overflow: hidden; white-space: nowrap; font: 400 .8125rem / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); z-index: 1; }
+    /* The rule runs from the content edge; the state mark hangs in the margin, outside it. */
+    .rule { grid-column: 2 / -2; grid-row: 4; align-self: end; height: 1px; background: var(--ma-rule); }
     .name { grid-column: var(--ma-row-main); grid-row: 2; min-width: 0; font: 500 .9375rem / var(--ma-lh) var(--ma-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 1; }
-    .sub { grid-column: var(--ma-row-main); grid-row: 3; font: 400 .764rem / var(--ma-h) var(--ma-mono); color: var(--ma-fg-2); z-index: 1; }
+    .sub { grid-column: var(--ma-row-main); grid-row: 3; min-width: 0; white-space: nowrap; overflow: clip; overflow-clip-margin: .25em; text-overflow: ellipsis; font: 400 .764rem / var(--ma-h) var(--ma-mono); color: var(--ma-fg-2); z-index: 1; }
     .end { grid-column: var(--ma-row-end); grid-row: 2; justify-self: end; font: 400 .8125rem / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); z-index: 1; }
-    .bar { grid-column: var(--ma-row-wide); grid-row: 4; align-self: end; margin-bottom: 1px; height: 3px; background: var(--ma-rule); position: relative; overflow: hidden; }
+    /* While it runs, its progress is the rule: the rule fills from the content edge in the live
+       colour, so nothing is squeezed between the row's text and its rule. */
+    .bar { grid-column: 2 / -2; grid-row: 4; align-self: end; height: 2px; background: var(--ma-rule); position: relative; overflow: hidden; z-index: 1; }
+    :host([state="running"]) .rule { visibility: hidden; }
     .bar i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--p, 0)); background: var(--ma-live); transition: transform var(--ma-t2) linear; }
     .why { grid-column: var(--ma-row-wide); grid-row: 5; font: 400 .764rem / var(--ma-lh) var(--ma-mono); color: var(--ma-a-text); z-index: 1; }
     :host([state="failed"])::before {
@@ -59,6 +64,7 @@ export class MaRow extends LitElement {
       <span class="name"><slot></slot></span>
       <span class="sub"><slot name="sub"></slot></span>
       <span class="end"><slot name="end"></slot></span>
+      <span class="rule" aria-hidden="true"></span>
       ${this.state === 'running' ? html`<span class="bar" role="progressbar" aria-valuenow=${this.progress} aria-valuemin="0" aria-valuemax="100" aria-label="progress"><i></i></span>` : nothing}
       ${this.conflict ? html`<span class="why">conflict: ${this.conflict}</span>` : nothing}`;
   }

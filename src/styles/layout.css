@@ -7,6 +7,8 @@
     display: grid; position: relative; align-items: start;
     grid-template-columns: var(--ma-m) repeat(var(--ma-columns), minmax(0, 1fr)) var(--ma-m);
     column-gap: var(--ma-g);
+    /* the page's measure: how wide it may grow (none: the window's width). Centred when it stops. */
+    max-width: var(--ma-measure, none); margin-inline: auto;
   }
   .ma-grid > * { grid-column: 2 / -2; }
 
