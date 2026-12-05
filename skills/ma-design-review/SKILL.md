@@ -132,8 +132,9 @@ breakpoint, or a token used for a role it isn't (an act colour on information).
 ## Two passes, in this order
 
 1. **Judge first.** Look at the screenshots (the screens below) and form the verdict before you
-   read the code or run any tool. The judgement is about the screen as a person meets it: is it on
-   ma, is the thing that matters most the thing you see first, is anything there without a job.
+   read the code or run any tool. The judgement is about the screen as a person meets it: does it
+   read as a place (where am I, how deep, how do I get out), is it on ma, is the thing that matters
+   most the thing you see first, is anything there without a job.
    Best done by a reviewer who did not build it (a fresh subagent given only the screenshots and
    this skill). If you built it and judge it yourself, say so in the output: **self-reviewed**.
 2. **Then the evidence.** The checks below, and the tools after them. Evidence can overturn a
