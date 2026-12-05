@@ -3,8 +3,10 @@
   "version": "0.0.0",
   "description": "A rhythm-first design system for Lit: one grid, one baseline, motion that means something.",
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
     "test": "web-test-runner",
-    "serve": "web-dev-server --node-resolve --open docs/"
+    "serve": "npm run build && web-dev-server --node-resolve --open docs/"
   },
   "license": "UNLICENSED",
   "type": "module",
@@ -14,19 +16,25 @@
   "devDependencies": {
     "@open-wc/testing": "^5.0.0",
     "@web/dev-server": "^1.0.2",
+    "@web/dev-server-esbuild": "^2.0.1",
     "@web/test-runner": "^1.0.1",
     "@web/test-runner-chrome": "^1.0.2",
-    "@web/test-runner-commands": "^1.1.0"
+    "@web/test-runner-commands": "^1.1.0",
+    "typescript": "^7.0.2"
   },
   "private": true,
   "exports": {
     "./ma.css": "./src/ma.css",
     "./styles/*": "./src/styles/*",
-    "./elements/*": "./src/elements/*",
-    "./components/*": "./src/components/*",
-    "./core/*": "./src/core/*"
+    "./fonts/*": "./src/fonts/*",
+    "./elements/*": "./dist/elements/*",
+    "./components/*": "./dist/components/*",
+    "./core/*": "./dist/core/*"
   },
   "files": [
-    "src"
+    "dist",
+    "src/styles",
+    "src/fonts",
+    "src/ma.css"
   ]
 }

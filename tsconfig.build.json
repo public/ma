@@ -1,0 +1,7 @@
+{
+  // The build: src's TypeScript to dist/ as JavaScript with its types (.d.ts), for apps that use ma
+  // without a TypeScript toolchain of their own.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": false, "declaration": true, "outDir": "dist", "rootDir": "src", "sourceMap": false },
+  "include": ["src"]
+}

@@ -1,12 +1,12 @@
-import '../src/elements/ma-button.js';
-import '../src/elements/ma-field.js';
-import '../src/elements/ma-row.js';
-import '../src/elements/ma-meta.js';
-import '../src/elements/ma-ref.js';
-import '../src/elements/ma-headline.js';
-import '../src/elements/ma-mix.js';
-import '../src/elements/ma-mark.js';
-import '../src/core/rooms.js';
+import '../dist/elements/ma-button.js';
+import '../dist/elements/ma-field.js';
+import '../dist/elements/ma-row.js';
+import '../dist/elements/ma-meta.js';
+import '../dist/elements/ma-ref.js';
+import '../dist/elements/ma-headline.js';
+import '../dist/elements/ma-mix.js';
+import '../dist/elements/ma-mark.js';
+import '../dist/core/rooms.js';
 
 const $ = s => document.querySelector(s);
 const html = document.documentElement;

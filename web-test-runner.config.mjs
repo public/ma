@@ -1,8 +1,12 @@
 import { chromeLauncher } from '@web/test-runner-chrome';
+import { esbuildPlugin } from '@web/dev-server-esbuild';
 
 /* Tests load the global stylesheet first, as a page would. CHROME_PATH picks the browser. */
 export default {
-  files: 'test/**/*.test.js',
+  /* tests and sources are TypeScript, served through esbuild (types stripped, not checked:
+     npm run typecheck checks them) */
+  files: 'test/**/*.test.ts',
+  plugins: [esbuildPlugin({ ts: true, target: 'es2022', tsconfig: 'tsconfig.json' })],
   nodeResolve: true,
   /* one page at a time: Chrome pauses requestAnimationFrame in background pages, which
      fixtures and ma-mark rely on (the flags below are not enough on their own) */

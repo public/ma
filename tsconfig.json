@@ -1,0 +1,19 @@
+{
+  // Type checks everything (src, tests, Storybook stories); tsconfig.build.json emits src only.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    // Lit's reactive properties are declared with `static properties` and `declare` fields:
+    // class fields must not shadow them.
+    "useDefineForClassFields": false,
+    "allowImportingTsExtensions": false
+  },
+  "include": ["src", "test", "storybook/stories", "storybook/.storybook/*.ts"]
+}

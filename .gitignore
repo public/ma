@@ -2,3 +2,4 @@ node_modules
 .DS_Store
 .beads.gate.lock
 storybook/dist/
+dist/

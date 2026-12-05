@@ -24,9 +24,9 @@ limit on how many, and every one is tested against it.
 - `src/styles/layout.css` — `.ma-grid` and `.ma-sub` (subgrid). `<html data-ma-structure>` draws the
   columns and baselines.
 - `src/core/` — behaviour shared by components:
-  - `settle.js` — `SettleController`: unsettled things sit apart, settled things come together, refusals jolt.
-  - `dwell.js` — `Dwell` / `DwellController`: going "inside" needs you to settle (centred, still, cursor over).
-  - `rooms.js` (+ `styles/rooms.css`) — moving between pages as between rooms: the threshold dim,
+  - `settle.ts` — `SettleController`: unsettled things sit apart, settled things come together, refusals jolt.
+  - `dwell.ts` — `Dwell` / `DwellController`: going "inside" needs you to settle (centred, still, cursor over).
+  - `rooms.ts` (+ `styles/rooms.css`) — moving between pages as between rooms: the threshold dim,
     direction by `data-ma-depth`, doors (`data-ma-door`) that carry into the next page's
     `data-ma-title`. `transition()` does the same inside a single-page app.
 - `src/components/`:
@@ -109,10 +109,15 @@ project's `.claude/skills/` to give its sessions the skill.
 
 ## Develop
 
+ma's sources are TypeScript. `npm run build` compiles them to JavaScript with their types in
+`dist/`, which is what apps import and what the docs load, so an app needs no TypeScript of its own.
+
 ```sh
 npm install
-npm test        # web-test-runner in headless Chrome (CHROME_PATH to choose the binary)
-npm run serve   # docs/ with live reload
+npm run typecheck   # type checks the sources, tests and stories
+npm run build       # src/ to dist/: JavaScript and .d.ts types, for apps and the docs
+npm test            # web-test-runner in headless Chrome (CHROME_PATH to choose the binary)
+npm run serve       # builds, then docs/ with live reload
 ```
 
 ## See every part in its states (Storybook)

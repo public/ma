@@ -7,5 +7,9 @@ jobs:
     steps:
       - name: Install from the offline cache
         run: npm ci --offline --ignore-scripts
+      - name: Type check (sources, tests, stories)
+        run: npm run typecheck
+      - name: Build dist/ (JavaScript and types)
+        run: npm run build
       - name: Tests in headless Chromium (rhythm, foundation, components)
         run: npm test
