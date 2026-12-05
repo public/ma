@@ -19,6 +19,10 @@ describe('ma-headline', () => {
     const el = await fixture(html`<ma-headline break>Build less.</ma-headline>`);
     expect(el.hasAttribute('data-ma-break')).to.be.true;
   });
+  it('its grain band never makes the page scroll sideways', async () => {
+    await fixture(html`<ma-headline organic>Build less.</ma-headline>`);
+    expect(document.documentElement.scrollWidth).to.be.at.most(document.documentElement.clientWidth);
+  });
   it('composes with ma-mix and ma-mark: layers keep the italics, the stroke is drawn once', async () => {
     const el = await fixture(html`<ma-headline organic><ma-mix organic>Build less. Ship <em><ma-mark>the part that matters.</ma-mark></em></ma-mix></ma-headline>`);
     const mix = el.querySelector('ma-mix')!; await mix.updateComplete;

@@ -4,12 +4,13 @@
   height: calc(var(--ma-lh) * 2); padding: 0 var(--ma-r5); background: #121217; color: #9a98a6;
   font: 400 .764rem / var(--ma-lh) var(--ma-mono);
 }
-.corridor nav { display: flex; gap: var(--ma-r4); }
+.corridor nav { display: flex; gap: var(--ma-r4); min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .corridor a { color: inherit; text-decoration: none; }
 .corridor a:hover, .corridor a[aria-current] { color: #e9e6dd; }
 .corridor b { color: #e9e6dd; font-weight: 600; }
 .corridor button { font: inherit; color: inherit; background: none; border: 1px solid #2c2c36; padding: 0 .6rem; height: var(--ma-lh); cursor: pointer; }
-@media (max-width: 40rem) { .corridor { padding: 0 var(--ma-r3); } }
+/* A phone: the rooms scroll within the corridor, and the page's toggles give way to them. */
+@media (max-width: 40rem) { .corridor { padding: 0 var(--ma-r3); } .corridor > span { display: none; } }
 
 body { min-height: 100vh; }
 main { padding: calc(var(--ma-lh) * 3) 0 calc(var(--ma-lh) * 4); }

@@ -25,7 +25,10 @@ export class MaHeadline extends LitElement {
     }
     :host([organic])::before {
       content: ""; position: absolute; pointer-events: none; mix-blend-mode: multiply; opacity: .4;
-      inset: calc(var(--ma-lh) * -2) -100vw calc(var(--ma-lh) * -1.5);
+      /* Off the window's left edge (overflow that way never scrolls) and cut short of the right
+         at a deliberate edge: a glimpse of a band larger than the page, not a box filled, and no
+         sideways scroll. */
+      inset: calc(var(--ma-lh) * -2) 6% calc(var(--ma-lh) * -1.5) -100vw;
       background-image: var(--grain);
       -webkit-mask: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask: linear-gradient(transparent, #000 30%, #000 70%, transparent);
     }
