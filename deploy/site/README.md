@@ -36,13 +36,19 @@ sudo install -d -o ma-site -g ma-site -m 755 /srv/ma-site
 sudo install -d -m 750 -g ma-site /etc/ma-site
 echo 'MF_URL=https://forge.prol.etari.at' | sudo tee /etc/ma-site/env >/dev/null
 # A read-only token for repo ma, never printed: mint it where mf is reachable and pipe it in.
-#   mf token add --read-only --repos ma --agent ma-site --expires never | ssh <edge> 'sudo install -m 640 -g ma-site /dev/stdin /etc/ma-site/token'
+# It can't outlive the token that mints it (--expires: a time before that one's expiry).
+#   mf token add --read-only --repos ma --agent ma-site --expires <time> \
+#     | ssh <edge> 'sudo tee /etc/ma-site/token >/dev/null && sudo chgrp ma-site /etc/ma-site/token && sudo chmod 640 /etc/ma-site/token'
 sudo install -m 755 ma-site-fetch /usr/local/bin/
 sudo install -m 644 ma-site-fetch.service ma-site-fetch.timer /etc/systemd/system/
 sudo install -m 644 ma.caddy /etc/caddy/sites.d/
 sudo systemctl daemon-reload && sudo systemctl enable --now ma-site-fetch.timer
 sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
 ```
+
+The token in use expires on 2027-03-04 (`mf token list`: agent ma-site). Before then, mint a new
+one the same way and revoke the old (`mf token revoke <id>`); until it is renewed, `journalctl -u
+ma-site-fetch` shows 401s and the site stays on the last build it put live.
 
 DNS: `ma.prol.etari.at` is a CNAME to `ovh.prol.etari.at` (EuroDNS, set by hand). Caddy gets its
 certificate on the first request once the name resolves.
