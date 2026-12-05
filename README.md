@@ -135,3 +135,8 @@ npm run build       # a static copy in storybook/dist
 ```
 
 A new part or a new state gets a story in `storybook/stories/`.
+
+## The site
+
+https://ma.prol.etari.at is ma's homepage, its docs and its Storybook, built by `npm run site` and
+put live from main: see [deploy/site/README.md](deploy/site/README.md).

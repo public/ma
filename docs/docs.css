@@ -59,3 +59,10 @@ ma-headline { margin-top: var(--ma-lh); }
   .form ma-button[variant] { grid-column: 10 / 13; margin-top: var(--ma-lh); }
   .run-page > * { grid-column: 2 / 10; }
 }
+
+/* Spacing and type the pages used to set inline (the site's CSP allows no style attributes). */
+.ma-docs-gap-h { margin-top: var(--ma-h); }
+.ma-docs-gap-1 { margin-top: var(--ma-lh); }
+.ma-docs-gap-2 { margin-top: calc(var(--ma-lh) * 2); }
+.ma-docs-gap-3 { margin-top: calc(var(--ma-lh) * 3); }
+.ma-docs-h3 { font: 600 1.0625rem / var(--ma-lh) var(--ma-sans); }

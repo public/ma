@@ -10,7 +10,7 @@
 <script type="module" src="docs.js"></script>
 </head>
 <body class="ma-light">
-<header class="corridor" data-ma-corridor><b>ma</b><nav><a href="index.html">home</a><a href="reading.html">reading</a><a href="runs.html">runs</a><a href="configure.html" aria-current=page>configure</a><a href="parts.html">parts</a><a href="marks.html">marks</a></nav><span><button id="pair">colour pair</button> <button id="structure">structure</button></span></header>
+<header class="corridor" data-ma-corridor><b><a href="../">ma</a></b><nav><a href="index.html">docs</a><a href="reading.html">reading</a><a href="runs.html">runs</a><a href="configure.html" aria-current=page>configure</a><a href="parts.html">parts</a><a href="marks.html">marks</a><a href="../storybook/">storybook</a></nav><span><button id="pair">colour pair</button> <button id="structure">structure</button></span></header>
 <main class="ma-grid">
   <p class="eyebrow">room · light · changes here apply to every room until you reset</p>
   <ma-headline size="2" data-ma-title>Configure</ma-headline>
@@ -22,19 +22,12 @@
     <ma-field label="--ma-a (colour A)" data-token="--ma-a" value=""></ma-field>
     <div class="actions"><ma-button id="reset" variant="quiet">Reset</ma-button></div>
   </div>
-  <ma-headline size="2" style="margin-top:calc(var(--ma-lh)*3)">Sample, <em><ma-mark>live</ma-mark></em></ma-headline>
+  <ma-headline size="2" class="ma-docs-gap-3">Sample, <em><ma-mark>live</ma-mark></em></ma-headline>
   <div class="list ma-sub">
     <ma-row state="running" progress="40"><span slot="id">#1</span>feat/tokens<span slot="sub">→ staging</span><span slot="end">0m 12s</span></ma-row>
     <ma-row state="failed"><span slot="id">#2</span>fix/rhythm<span slot="sub">→ staging</span><span slot="end">0m 41s</span></ma-row>
   </div>
 </main>
-<script type="module">
-  import { applyTokens, saveToken } from './docs.js';
-  document.querySelectorAll('[data-token]').forEach(f => {
-    const v = localStorage.getItem('ma-docs-token' + f.dataset.token); if (v) f.value = v;
-    f.addEventListener('input', () => { saveToken(f.dataset.token, f.value.trim()); applyTokens(); document.querySelectorAll('ma-mark').forEach(m => m.paint()); });
-  });
-  document.getElementById('reset').onclick = () => { Object.keys(localStorage).filter(k => k.startsWith('ma-docs-token')).forEach(k => localStorage.removeItem(k)); location.reload(); };
-</script>
+<script type="module" src="configure.page.js"></script>
 </body>
 </html>

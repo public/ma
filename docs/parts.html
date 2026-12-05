@@ -10,7 +10,7 @@
 <script type="module" src="docs.js"></script>
 </head>
 <body class="ma-light">
-<header class="corridor" data-ma-corridor><b>ma</b><nav><a href="index.html">home</a><a href="reading.html">reading</a><a href="runs.html">runs</a><a href="configure.html">configure</a><a href="parts.html">parts</a><a href="marks.html" >marks</a></nav><span><button id="pair">colour pair</button> <button id="structure">structure</button></span></header>
+<header class="corridor" data-ma-corridor><b><a href="../">ma</a></b><nav><a href="index.html">docs</a><a href="reading.html">reading</a><a href="runs.html">runs</a><a href="configure.html">configure</a><a href="parts.html">parts</a><a href="marks.html">marks</a><a href="../storybook/">storybook</a></nav><span><button id="pair">colour pair</button> <button id="structure">structure</button></span></header>
 <main class="ma-grid">
   <p class="eyebrow">room · light · native controls and parts, shown with a CI service's runs</p>
   <ma-headline size="2" data-ma-title>Parts</ma-headline>
@@ -37,21 +37,16 @@
     <label class="ma-label">Search runs<input type="search" placeholder="branch, commit, runner"></label>
   </div>
   <dialog class="ma-sheet" id="sheet">
-    <header><p class="eyebrow">Rerun</p><h3 style="font:600 1.0625rem/var(--ma-lh) var(--ma-sans)">Run 4811 on fix/rhythm</h3></header>
+    <header><p class="eyebrow">Rerun</p><h3 class="ma-docs-h3">Run 4811 on fix/rhythm</h3></header>
     <div class="ma-sheet-body">
       <label class="ma-choice"><input type="radio" name="step" checked><span>Only the failed jobs</span><small>The 4 passed jobs are kept</small></label>
-      <label class="ma-choice" style="margin-top:var(--ma-h)"><input type="radio" name="step"><span>Every job</span><small>Takes about 3 minutes longer</small></label>
-      <dl class="ma-facts" style="margin-top:var(--ma-lh)"><dt>Commit</dt><dd class="ma-exact">9f2c41ab</dd><dt>Runner</dt><dd>the next free one</dd></dl>
+      <label class="ma-choice ma-docs-gap-h"><input type="radio" name="step"><span>Every job</span><small>Takes about 3 minutes longer</small></label>
+      <dl class="ma-facts ma-docs-gap-1"><dt>Commit</dt><dd class="ma-exact">9f2c41ab</dd><dt>Runner</dt><dd>the next free one</dd></dl>
     </div>
     <footer><span class="ma-meta-line">2 runs queued ahead</span><span class="actions"><button class="ma-quiet" id="cancel">Cancel</button><button>Rerun</button></span></footer>
   </dialog>
-  <nav class="ma-nav" style="margin-top:calc(var(--ma-lh)*3)"><a href="#" aria-current="page">Runs <span class="ma-count">3</span></a><a href="#">Branches</a><a href="#">Runners <span class="ma-count" data-tone="problem">1</span></a><a href="#">Settings</a></nav>
+  <nav class="ma-nav ma-docs-gap-3"><a href="#" aria-current="page">Runs <span class="ma-count">3</span></a><a href="#">Branches</a><a href="#">Runners <span class="ma-count" data-tone="problem">1</span></a><a href="#">Settings</a></nav>
 </main>
-<script type="module">
-  const s = document.getElementById('sheet');
-  for (const id of ['open', 'open2']) document.getElementById(id).onclick = () => s.showModal();
-  document.getElementById('cancel').onclick = () => s.close();
-  if (location.hash === '#sheet') s.showModal();
-</script>
+<script type="module" src="parts.page.js"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@
 <script type="module" src="docs.js"></script>
 </head>
 <body class="ma-dark">
-<header class="corridor" data-ma-corridor><b>ma</b><nav><a href="index.html">home</a><a href="reading.html">reading</a><a href="runs.html" aria-current=page>runs</a><a href="configure.html">configure</a><a href="parts.html">parts</a><a href="marks.html">marks</a></nav><span><button id="pair">colour pair</button> <button id="structure">structure</button></span></header>
+<header class="corridor" data-ma-corridor><b><a href="../">ma</a></b><nav><a href="index.html">docs</a><a href="reading.html">reading</a><a href="runs.html" aria-current=page>runs</a><a href="configure.html">configure</a><a href="parts.html">parts</a><a href="marks.html">marks</a><a href="../storybook/">storybook</a></nav><span><button id="pair">colour pair</button> <button id="structure">structure</button></span></header>
 <main class="ma-grid">
   <p class="eyebrow">room · dark</p>
   <ma-headline size="2" data-ma-title>Runs</ma-headline>
@@ -21,31 +21,6 @@
   </form>
   <div class="list ma-sub" id="runs"></div>
 </main>
-<script type="module">
-  import { Runs, fmt } from './docs.js';
-  const list = document.getElementById('runs'), els = new Map();
-  function render() {
-    const all = Runs.settle(), live = all.filter(r => Runs.state(r) === 'running');
-    all.forEach((r, i) => {
-      let e = els.get(r.id);
-      if (!e) {
-        e = document.createElement('ma-row'); e.href = 'run.html?id=' + r.id; e.dataset.maDoor = '';
-        e.innerHTML = `<span slot="id" data-ma-door-label>#${r.id}</span><span class="n"></span><span slot="sub"></span><span slot="end"></span>`;
-        els.set(r.id, e);
-      }
-      e.state = Runs.state(r); e.progress = Runs.ms(r) / r.total * 100;
-      const other = live.find(o => o !== r && o.target === r.target);
-      e.conflict = e.state === 'running' && other ? `#${other.id} is also deploying to ${r.target}` : null;
-      e.querySelector('.n').textContent = r.branch;
-      e.querySelector('[slot=sub]').textContent = '→ ' + r.target;
-      e.querySelector('[slot=end]').textContent = fmt(Runs.ms(r));
-      if (list.children[i] !== e) list.insertBefore(e, list.children[i] || null);
-    });
-  }
-  render(); setInterval(render, 250);
-  const form = document.getElementById('deploy');
-  form.addEventListener('submit', e => { e.preventDefault(); const f = form.querySelector('ma-field'); Runs.start(f.value, 'staging'); f.value = ''; render(); });
-  document.getElementById('clash').onclick = () => { Runs.start('main', 'eu-west', 30000); render(); };
-</script>
+<script type="module" src="runs.page.js"></script>
 </body>
 </html>

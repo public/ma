@@ -3,3 +3,4 @@ node_modules
 .beads.gate.lock
 storybook/dist/
 dist/
+dist-site/

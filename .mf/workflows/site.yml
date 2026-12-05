@@ -1,0 +1,30 @@
+# ma's site (ma.prol.etari.at): each merge to main builds the homepage, the docs and the Storybook
+# (npm run site) and mf publishes the archive as version <commit> of the package ma-site, only
+# once this job passed on main. The edge's ma-site-fetch timer puts the newest version live
+# (deploy/site/README.md). Jobs run offline: mf's fetch box fills the npm cache from both
+# package-lock.json and storybook/package-lock.json.
+on:
+  push:
+    branches: [main]
+
+jobs:
+  site:
+    runs-on: web
+    timeout-minutes: 15
+    steps:
+      - name: Install from the offline cache
+        run: |
+          npm ci --offline --ignore-scripts
+          (cd storybook && npm ci --offline --ignore-scripts)
+      - name: Build the site
+        run: npm run site
+      - name: The archive
+        run: |
+          mkdir -p out
+          tar -czf out/site.tar.gz -C dist-site .
+          (cd out && sha256sum site.tar.gz > site.tar.gz.sha256)
+          echo "site: out/site.tar.gz sha256 $(cut -d' ' -f1 out/site.tar.gz.sha256) commit $MF_SHA"
+    publish:
+      package: ma-site
+      version: ${MF_SHA}
+      files: [out/site.tar.gz, out/site.tar.gz.sha256]

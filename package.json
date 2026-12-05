@@ -6,7 +6,8 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
     "test": "web-test-runner",
-    "serve": "npm run build && web-dev-server --node-resolve --open docs/"
+    "serve": "npm run build && web-dev-server --node-resolve --open docs/",
+    "site": "npm run build && node scripts/site.mjs"
   },
   "license": "UNLICENSED",
   "type": "module",

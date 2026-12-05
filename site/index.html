@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" data-ma-depth="0">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ma · a design system for Lit</title>
+<meta name="description" content="ma is a design system for Lit: one scale, one baseline, one grid, three voices, colour by role, and motion only when something happens.">
+<link rel="stylesheet" href="../src/ma.css">
+<link rel="stylesheet" href="../src/styles/rooms.css">
+<link rel="stylesheet" href="../docs/docs.css">
+<link rel="stylesheet" href="home.css">
+<script type="importmap">{"imports":{"lit":"../node_modules/lit/index.js","lit/":"../node_modules/lit/","lit-html":"../node_modules/lit-html/lit-html.js","lit-html/":"../node_modules/lit-html/","lit-element/":"../node_modules/lit-element/","@lit/reactive-element":"../node_modules/@lit/reactive-element/reactive-element.js","@lit/reactive-element/":"../node_modules/@lit/reactive-element/"}}</script>
+<script type="module" src="home.js"></script>
+</head>
+<body class="ma-light">
+<header class="corridor" data-ma-corridor><b>ma</b><nav><a href="./" aria-current=page>home</a><a href="../docs/">docs</a><a href="../storybook/">storybook</a></nav><span></span></header>
+<main class="ma-grid">
+  <p class="eyebrow">ma · a design system for Lit</p>
+  <ma-headline break data-ma-title>Attention lands on <em><ma-mark>the one thing that matters</ma-mark></em>, first.</ma-headline>
+  <p class="lede">ma is for screens where a person is trusting a machine with real decisions. One proportional scale, one baseline and one grid; three voices for what people wrote, for the interface, and for what the machine reports; colour that means a role; motion only when something happens. Its fonts, colours, scale and grid are tokens, so it takes whatever you give it.</p>
+
+  <section class="sample ma-sub" aria-labelledby="sample-h">
+    <h2 class="eyebrow" id="sample-h">A system, running</h2>
+    <div class="ma-sub" id="runs"></div>
+    <p class="note">Rows from ma's parts: a run still going has an arc and its progress on the rule; a settled one closes into a circle; a problem is a triangle with its word. Nothing moves unless something happened.</p>
+  </section>
+
+  <section class="outcomes ma-sub" aria-labelledby="outcomes-h">
+    <h2 class="eyebrow" id="outcomes-h">What a screen should do for the person using it</h2>
+    <div class="outcome"><b>They always know where they are, and how to get back.</b><span>Each view is a distinct place; going in feels like going deeper, coming back like coming back, and what they chose carries through to where it took them.</span></div>
+    <div class="outcome"><b>They can glance in, act and leave.</b><span>A view they pass through stays part of what is around it; one they really enter takes over, and the rest recedes. Never half and half.</span></div>
+    <div class="outcome"><b>Their attention lands on the one thing that matters, first.</b><span>What leads up to it is quiet; it gets the room. What they moved away from fades rather than disappears.</span></div>
+    <div class="outcome"><b>Space is part of the message.</b><span>The gaps and pauses are deliberate, so the important thing has room around it and movement ends in stillness.</span></div>
+    <div class="outcome"><b>They see what the machine actually says.</b><span>Exact values, ids and requests in the machine's own voice; the structure is visible, not dressed up.</span></div>
+    <div class="outcome"><b>It feels made by people, but only just.</b><span>One hand-made touch, at the thing that matters most, in an otherwise exact screen.</span></div>
+    <div class="outcome"><b>It feels part of something larger.</b><span>Edges that cut things off, glimpses of what is beyond the frame: a view into a running system, not the whole of it.</span></div>
+    <div class="outcome"><b>Nothing is there for its own sake.</b><span>Every mark leads attention where it needs to go, or tells them something that matters.</span></div>
+  </section>
+
+  <div class="doors ma-sub">
+    <a class="door" href="../docs/"><span class="k">docs · rooms</span><span class="n">Walk through ma: reading, runs, configuring it live, its parts and its marks</span></a>
+    <a class="door" href="../storybook/"><span class="k">storybook</span><span class="n">Every part in each of its states, to try and to review against</span></a>
+  </div>
+</main>
+</body>
+</html>
