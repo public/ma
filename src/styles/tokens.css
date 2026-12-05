@@ -44,7 +44,7 @@
     /* colour roles: A needs you, B informs, live means running */
     --ma-a: #ff48b0; --ma-a-ink: #c2006f; --ma-a-light: #ff7cc8;
     --ma-b: #0078bf; --ma-b-ink: #005f99; --ma-b-light: #5cb8ff;
-    --ma-live: #ffd23f;
+    --ma-live: #ffd23f; --ma-live-ink: #8a6200;   /* live, and its darker form for text and marks on light */
 
 
     /* motion: curvature-continuous curves and four durations */
@@ -99,23 +99,26 @@
   :root, .ma-light {
     --ma-bg: #fafaf7; --ma-fg: #1d1b36; --ma-fg-2: #5a566b; --ma-rule: #dedde3; --ma-raised: #f0efea;
     --ma-act-bg: var(--ma-fg); --ma-act-fg: var(--ma-bg); --ma-act-hover: var(--ma-a-text);
-    --ma-a-text: var(--ma-a-ink); --ma-b-text: var(--ma-b-ink); --ma-focus: var(--ma-a);
+    --ma-a-text: var(--ma-a-ink); --ma-b-text: var(--ma-b-ink); --ma-live-text: var(--ma-live-ink); --ma-focus: var(--ma-a);
     --ma-mix-layers: block; --ma-mix-src: transparent;   /* colour layers show on light */
+    --ma-mark-blend: multiply; --ma-mark-opacity: 1;      /* the hand-drawn stroke: inked into a light page */
     color-scheme: light;
   }
   .ma-dark {
     --ma-bg: #121217; --ma-fg: #e9e6dd; --ma-fg-2: #9a98a6; --ma-rule: #2c2c36; --ma-raised: #1b1b22;
     --ma-act-bg: var(--ma-fg); --ma-act-fg: var(--ma-bg); --ma-act-hover: var(--ma-live);
-    --ma-a-text: var(--ma-a-light); --ma-b-text: var(--ma-b-light); --ma-focus: var(--ma-a-light);
+    --ma-a-text: var(--ma-a-light); --ma-b-text: var(--ma-b-light); --ma-live-text: var(--ma-live); --ma-focus: var(--ma-a-light);
     --ma-mix-layers: none; --ma-mix-src: currentColor;   /* plain text on dark */
+    --ma-mark-blend: normal; --ma-mark-opacity: .38;      /* on dark, laid over, faint, so light text reads */
     color-scheme: dark;
   }
   @media (prefers-color-scheme: dark) {
     :root:not(.ma-light) {
       --ma-bg: #121217; --ma-fg: #e9e6dd; --ma-fg-2: #9a98a6; --ma-rule: #2c2c36; --ma-raised: #1b1b22;
       --ma-act-bg: var(--ma-fg); --ma-act-fg: var(--ma-bg); --ma-act-hover: var(--ma-live);
-      --ma-a-text: var(--ma-a-light); --ma-b-text: var(--ma-b-light); --ma-focus: var(--ma-a-light);
+      --ma-a-text: var(--ma-a-light); --ma-b-text: var(--ma-b-light); --ma-live-text: var(--ma-live); --ma-focus: var(--ma-a-light);
       --ma-mix-layers: none; --ma-mix-src: currentColor;   /* plain text on dark */
+    --ma-mark-blend: normal; --ma-mark-opacity: .38;      /* on dark, laid over, faint, so light text reads */
       color-scheme: dark;
     }
   }

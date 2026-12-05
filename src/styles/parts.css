@@ -72,7 +72,7 @@
     background: color-mix(in srgb, var(--ma-fg) 6%, transparent); box-shadow: inset 3px 0 var(--ma-fg-2);
   }
   :where(.ma-callout[data-tone="problem"], .ma-banner[data-tone="problem"]) { background: color-mix(in srgb, var(--ma-a) 10%, transparent); box-shadow: inset 3px 0 var(--ma-a-text); }
-  :where(.ma-callout[data-tone="live"], .ma-banner[data-tone="live"]) { background: color-mix(in srgb, var(--ma-live) 18%, transparent); box-shadow: inset 3px 0 var(--ma-live); }
+  :where(.ma-callout[data-tone="live"], .ma-banner[data-tone="live"]) { background: color-mix(in srgb, var(--ma-live) 18%, transparent); box-shadow: inset 3px 0 var(--ma-live-text); }
   :where(.ma-callout[data-tone="info"], .ma-banner[data-tone="info"]) { background: color-mix(in srgb, var(--ma-b) 9%, transparent); box-shadow: inset 3px 0 var(--ma-b-text); }
   :where(.ma-banner) { position: sticky; top: 0; z-index: 20; box-shadow: inset 0 -1px var(--ma-rule); }
 
@@ -113,7 +113,7 @@
   :where(.ma-stat) { display: grid; align-content: start; padding-top: var(--ma-h); box-shadow: inset 0 1px var(--ma-rule); min-width: 0; }
   :where(.ma-stat[data-tone]) { box-shadow: inset 0 2px var(--ma-tone); }
   :where(.ma-stat[data-tone="problem"]) { --ma-tone: var(--ma-a-text); }
-  :where(.ma-stat[data-tone="live"]) { --ma-tone: var(--ma-live); }
+  :where(.ma-stat[data-tone="live"]) { --ma-tone: var(--ma-live-text); }
   :where(.ma-stat[data-tone="info"]) { --ma-tone: var(--ma-b-text); }
   :where(.ma-stat-label) { display: flex; align-items: center; gap: var(--ma-r1); font: 600 .764rem / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); }
   :where(.ma-stat[data-tone]) :where(.ma-stat-label)::before { content: ""; width: .55rem; height: .55rem; flex: none; border-radius: 50%; background: var(--ma-tone); }

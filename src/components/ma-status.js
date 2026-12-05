@@ -17,7 +17,7 @@ export class MaStatus extends LitElement {
     :host([state="queued"]) i { width: .7em; height: .7em; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ma-fg-2); }
     :host([state="running"]) i {
       width: .8em; height: .8em; border-radius: 50%;
-      background: conic-gradient(var(--ma-live) 0 30%, transparent 30%);
+      background: conic-gradient(var(--ma-live-text, var(--ma-live)) 0 30%, transparent 30%);
       -webkit-mask: radial-gradient(circle, transparent 45%, #000 47%); mask: radial-gradient(circle, transparent 45%, #000 47%);
       animation: turn var(--ma-spin) linear infinite;
     }

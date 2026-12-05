@@ -7,7 +7,9 @@ import { LitElement, html, css } from 'lit';
  * @attr bare - same box, no stroke (ma-mix uses it in its colour layers)
  */
 const cache = new Map();
-function strokes(hex, italic) {
+/* The stroke's three pieces (body, left and right ends) as CSS images, in a colour lightened toward
+   white; ma-row draws progress with them too. */
+export function strokes(hex, italic) {
   const key = hex + italic;
   if (cache.has(key)) return cache.get(key);
   const c = '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * .66 + 255 * .34).toString(16).padStart(2, '0')).join('');
@@ -29,7 +31,7 @@ export class MaMark extends LitElement {
   static styles = css`
     :host { display: inline; }
     span {
-      padding: 0 .08em; mix-blend-mode: multiply;
+      padding: 0 .08em; mix-blend-mode: var(--ma-mark-blend, multiply);
       -webkit-box-decoration-break: clone; box-decoration-break: clone;
       background-image: var(--l), var(--r), var(--b); background-repeat: no-repeat;
       background-size: .15em 38%, .15em 38%, calc(100% - .24em) 38%;

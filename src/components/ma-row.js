@@ -1,6 +1,7 @@
 import { LitElement, html, css, nothing } from 'lit';
 import '../elements/ma-status.js';
 import '../elements/ma-moire.js';
+import { strokes } from './ma-mark.js';
 
 /**
  * <ma-row> — one item in a list, laid on the page's own columns (put rows in a subgrid
@@ -10,7 +11,9 @@ import '../elements/ma-moire.js';
  *            ─── progress (while running) ───
  * A failure hangs a marker into the gutter: it breaks the grid because it is the thing to see.
  * @attr {"passed"|"failed"|"running"|"queued"} state
- * @attr progress - 0-100, shown while running
+ * @attr progress - 0-100, shown while running: the row's rule fills; with [mark], a hand-drawn
+ *   highlighter stroke behind the name reaches as far as it has got (a deliberate organic moment
+ *   repeated per running row: on a page of runs, progress is the thing to see)
  * @attr conflict - why it clashes with another item; shows moiré over the row
  * @attr href - makes the row a link (add data-ma-door to carry it into the next room)
  * @slot - the name    @slot id    @slot sub    @slot end
@@ -18,7 +21,7 @@ import '../elements/ma-moire.js';
  */
 export class MaRow extends LitElement {
   static properties = {
-    state: { reflect: true }, progress: { type: Number }, conflict: { reflect: true }, href: { reflect: true },
+    state: { reflect: true }, progress: { type: Number }, mark: { type: Boolean, reflect: true }, conflict: { reflect: true }, href: { reflect: true },
   };
   static styles = css`
     :host {
@@ -39,9 +42,15 @@ export class MaRow extends LitElement {
     .end { grid-column: var(--ma-row-end); grid-row: 2; justify-self: end; font: 400 .8125rem / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); z-index: 1; }
     /* While it runs, its progress is the rule: the rule fills from the content edge in the live
        colour, so nothing is squeezed between the row's text and its rule. */
-    .bar { grid-column: 2 / -2; grid-row: 4; align-self: end; height: 2px; background: var(--ma-rule); position: relative; overflow: hidden; z-index: 1; }
+    .bar { grid-column: 2 / -2; grid-row: 4; align-self: end; height: 4px; background: var(--ma-rule); position: relative; overflow: hidden; z-index: 1; }
     :host([state="running"]) .rule { visibility: hidden; }
-    .bar i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--p, 0)); background: var(--ma-live); transition: transform var(--ma-t2) linear; }
+    /* [mark]: progress as ma-mark's stroke, in the live colour, in the low band behind the name. */
+    .stroke { grid-column: var(--ma-row-main); grid-row: 2; align-self: stretch; justify-self: start; z-index: 0;
+      width: calc(var(--p, 0) * 100%); min-width: .6em; transition: width var(--ma-t2) var(--ma-glide);
+      background-image: var(--mk-l), var(--mk-r), var(--mk-b); background-repeat: no-repeat;
+      background-size: .3em 46%, .3em 46%, calc(100% - .5em) 46%; background-position: 0 84%, 100% 84%, 50% 84%; mix-blend-mode: var(--ma-mark-blend, multiply); opacity: var(--ma-mark-opacity, 1); }
+    :host([mark][state="running"]) .rule { visibility: visible; }
+    .bar i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--p, 0)); background: var(--ma-live-text, var(--ma-live)); transition: transform var(--ma-t2) linear; }
     .why { grid-column: var(--ma-row-wide); grid-row: 5; font: 400 .764rem / var(--ma-lh) var(--ma-mono); color: var(--ma-a-text); z-index: 1; }
     :host([state="failed"])::before {
       content: ""; position: absolute; left: calc(var(--ma-g, var(--ma-r4)) * -1); top: var(--ma-h); bottom: var(--ma-h);
@@ -54,6 +63,10 @@ export class MaRow extends LitElement {
     if (changed.has('conflict')) requestAnimationFrame(() => this.parentElement?.querySelectorAll('ma-row[conflict]').forEach(r => r.renderRoot.querySelector('ma-moire')?.place()));
     if (this.href) { this.setAttribute('role', 'link'); this.tabIndex = 0; } else { this.removeAttribute('role'); this.removeAttribute('tabindex'); }
     this.style.setProperty('--p', String(Math.max(0, Math.min(100, this.progress)) / 100));
+    if (this.mark && this.state === 'running' && !this.style.getPropertyValue('--mk-b')) {
+      const v = strokes(getComputedStyle(this).getPropertyValue('--ma-live').trim() || '#ffd23f', false);
+      for (const k of ['b', 'l', 'r']) this.style.setProperty('--mk-' + k, v[k]);
+    }
   }
   #go = () => { if (this.href) location.assign(this.href); };
   render() {
@@ -65,7 +78,8 @@ export class MaRow extends LitElement {
       <span class="sub"><slot name="sub"></slot></span>
       <span class="end"><slot name="end"></slot></span>
       <span class="rule" aria-hidden="true"></span>
-      ${this.state === 'running' ? html`<span class="bar" role="progressbar" aria-valuenow=${this.progress} aria-valuemin="0" aria-valuemax="100" aria-label="progress"><i></i></span>` : nothing}
+      ${this.state === 'running' && this.mark ? html`<span class="stroke" role="progressbar" aria-valuenow=${this.progress} aria-valuemin="0" aria-valuemax="100" aria-label="progress"></span>` : nothing}
+      ${this.state === 'running' && !this.mark ? html`<span class="bar" role="progressbar" aria-valuenow=${this.progress} aria-valuemin="0" aria-valuemax="100" aria-label="progress"><i></i></span>` : nothing}
       ${this.conflict ? html`<span class="why">conflict: ${this.conflict}</span>` : nothing}`;
   }
 }
