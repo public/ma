@@ -105,3 +105,19 @@ npm install
 npm test        # web-test-runner in headless Chrome (CHROME_PATH to choose the binary)
 npm run serve   # docs/ with live reload
 ```
+
+## See every part in its states (Storybook)
+
+`storybook/` shows each component and part in its states, in both themes, at phone and desktop
+widths, for people to look at and for design reviews to screenshot. The toolbar switches the theme,
+touch size (`--ma-control` 4) and the structure overlay (columns and baselines). It has its own
+`package.json`, so ma's own install, tests and CI don't need it.
+
+```sh
+cd storybook
+npm install
+npm run storybook   # http://localhost:6006
+npm run build       # a static copy in storybook/dist
+```
+
+A new part or a new state gets a story in `storybook/stories/`.

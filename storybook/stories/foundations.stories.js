@@ -1,0 +1,33 @@
+import { html } from 'lit';
+
+export default { title: 'Foundations' };
+
+const page = body => html`<main class="ma-grid" style="padding-block: var(--ma-lh)">${body}</main>`;
+
+/** The three voices: what a person or agent wrote, the interface, and what the machine reports. */
+export const Voices = () => page(html`
+  <div class="ma-sub" style="grid-column: 1 / -1">
+    <p style="grid-column: 2 / -2; font: 400 var(--ma-r5)/calc(var(--ma-lh) * 2) var(--ma-serif)">“Publish the updated onboarding page”</p>
+    <p style="grid-column: 2 / -2; font: 400 var(--ma-r3)/var(--ma-lh) var(--ma-sans)">Allow once, within 10 minutes, for this agent run only</p>
+    <p style="grid-column: 2 / -2; font: 400 var(--ma-r2)/var(--ma-lh) var(--ma-mono)">PUT api.docs-host.example.com/v2/spaces/handbook/pages/onboarding · sha256 9f2c…41ab</p>
+  </div>`);
+
+/** The scale: every size comes from --ma-unit and --ma-ratio. */
+export const Scale = () => page(html`
+  <div style="grid-column: 2 / -2">
+    ${['r7', 'r6', 'r5', 'r4', 'r3', 'r2', 'r1'].map(r => html`<p style="font: 400 var(--ma-${r}) / calc(var(--ma-lh) * 2) var(--ma-sans); margin: 0">--ma-${r} <span style="font: var(--ma-r1)/1 var(--ma-mono); color: var(--ma-fg-2)">ma ma ma</span></p>`)}
+  </div>`);
+
+/** Colour by role, never alone: each with its word and its shape. */
+export const ColourRoles = () => page(html`
+  <div style="grid-column: 2 / -2; display: grid; gap: var(--ma-lh)">
+    <p><ma-status state="failed"></ma-status> <b style="color: var(--ma-a-text)">Colour A</b>: needs you, or a problem</p>
+    <p><ma-status state="passed"></ma-status> <b style="color: var(--ma-b-text)">Colour B</b>: information, settled</p>
+    <p><ma-status state="running"></ma-status> <b style="color: var(--ma-live)">Live</b>: running, or wider than asked</p>
+    <p><ma-status state="queued"></ma-status> <b>Ink</b>: everything else</p>
+  </div>`);
+
+/** Turn on Structure in the toolbar to see the columns and baselines. */
+export const GridAndBaseline = () => page(html`
+  <h1 style="grid-column: 1 / -1">The section edge</h1>
+  <p style="grid-column: 4 / -2">The reading edge, where running text starts. Every line sits on a baseline, and every gap is a whole number of half-baselines.</p>`);
