@@ -1,6 +1,6 @@
 ---
 name: ma-design-review
-description: Use when you design, build or review any interface on ma, or one meant to be on ma (a page, a view, a component, a form, a restyle of an existing app), before you show it to anyone or merge it. It anchors the design in ma's principles, whatever ma is configured to (its fonts, colours, scale and grid are tokens): one grid and baseline, a job for every mark, the motion grammar, three voices, colour by role, rationed organic moments, rooms. It has the checklist, how to check each item, the failure modes seen so far, and the review's output format.
+description: Use when you design, build or review any interface on ma, or one meant to be on ma (a page, a view, a component, a form, a restyle of an existing app), before you show it to anyone or merge it. It anchors the design in ma's principles, whatever ma is configured to (its fonts, colours, scale and grid are tokens): one grid and baseline, a job for every mark, the motion grammar, three voices, colour by role, rationed organic moments, rooms, and the architectural thinking they come from (space first). It has the checklist, how to check each item, the failure modes seen so far, and the review's output format.
 ---
 
 # Reviewing a design against ma
@@ -8,6 +8,49 @@ description: Use when you design, build or review any interface on ma, or one me
 ma is a design system for Lit. This skill is the bar every screen built on it must clear, in any
 configuration. Run it on your own work before you show it. A screen that "uses ma's colours and
 fonts" but keeps its own skeleton is **not** on ma; that is the most common failure (see the end).
+
+## Space first
+
+ma was designed the way a building is: from how a person moves through it, not from how a page
+looks. The principles below are what that produced; this is where they come from, and where to go
+when a screen passes every rule and still feels wrong. Every mark leads attention to where it needs
+to go, or tells the person something that matters to them; nothing is there for its own sake.
+
+- **Places, not pages.** A view is a room. Ask how someone arrives, where the threshold is, how deep
+  inside they are, what they see from there, and how they get out. Moving between views is moving
+  between rooms; going into something goes deeper, and coming back is felt as coming back.
+- **Immersion has degrees.** Someone is rarely wholly inside a tool: they glance in, act, and leave.
+  A place is either entered or not. When it is entered, the light changes at the threshold and what
+  is outside recedes. When it is not, it stays part of the room around it. No half-in states, where
+  the rest of the building shows at the edges of a room you are meant to be inside.
+- **Compression and release** (Wright). Quiet and narrow before the thing that matters, open at
+  it. The headline, the decision, the problem gets the room; what leads up to it is held back.
+- **The interval** (*ma*, Isozaki). The space between things is a material, measured and placed like
+  structure: the baseline is its unit. Pauses work the same way in time: things move, settle, then
+  stop. An empty area is a decision, never a leftover.
+- **Light is attention.** What you are looking at is lit; what you have left is dimmed, never put in
+  the dark. You go into something by staying with it (dwell), not by passing over it.
+- **Brutalism truly of the machine.** The structure is shown, not dressed: the grid you can feel,
+  the machine's own output in its own voice, exact values rather than friendly paraphrase. No
+  costumes and no imitation materials. Texture, where there is any, is the machine's own (a moiré
+  from its patterns, grain from its noise).
+- **A precise building on a living site.** A modernist house in a forest; an open room facing the
+  sea. The structure is hard and exact; the natural, hand-made element is a window in it, rare and
+  framed, at the one thing that matters most. It only works because it is scarce.
+- **Scale beyond the frame.** What you can't see makes a place feel large: an edge that cuts
+  something off, a pattern that is a glimpse of something huge passing behind. An infinite field,
+  or everything fitted inside its box, has no scale.
+- **Geometry, not ornament.** Shapes come from a rule (the superellipse, one proportion carried
+  through every size, as Le Corbusier's Modulor did), and asymmetry is weighted, never random.
+  A curve or a break of the box is there because a force asks for it (Hadid's flow, Gehry's breaks,
+  Gaudí's structure from natural form), and only a few are: the box's straight lines are what make
+  them visible.
+
+The architects ma draws on, for what each one gives it: Wright (compression and release, inside and
+outside), Isozaki (*ma*, the interval), Le Corbusier (proportion from one measure), Hadid (flow
+through a space), Gehry (the deliberate break), Gaudí (structure that grows from natural form),
+Piano (lightness and structure in plain sight), Pei (pure geometry and light). They are a way of
+reasoning, never a theme: nothing on screen should look like a building, a blueprint or a material.
 
 ## Configuration is not a finding
 
@@ -69,7 +112,9 @@ breakpoint, or a token used for a role it isn't (an act colour on information).
     - Durations and easings come from tokens only; reduced motion is handled in `tokens.css` and
       nowhere else.
 11. **Overprint only on display type** (the display sizes), on light surfaces. Small text is solid.
-12. **No metaphors.** Don't explain the design as print, optics, paper or film. Describe behaviour.
+12. **No metaphors on screen.** Don't dress the design as print, optics, paper or film, or explain
+    it that way: describe behaviour. Architecture (above) is how ma reasons about space and movement,
+    not a look to imitate.
 13. **Configurable, composable, extendable.** Values are tokens; layout changes come from tokens
     (no breakpoints inside components); native controls stay native (ids, forms, accessibility);
     app CSS can always override ma (layers, zero specificity).
@@ -108,25 +153,29 @@ Do all of these on the real screen, not on the code alone.
    configured breakpoint, in each theme it offers, with scrollbars visible (a scrollbar that comes
    and goes shifts the page; headless shots with hidden scrollbars miss it). No sideways scroll, no
    console errors, no CSP violation.
-4. **The purpose pass.** For each mark on the screen, say its job in one line. Delete what has none.
-5. **The island pass.** Count borders, radii and shadows. Each must be a panel, a control, or
+4. **The spatial pass.** Before any detail: name the rooms and how deep each is, the corridor
+   that stays put, the doors between them and what carries through each, the threshold where the
+   light changes, the interval around the thing that matters most, and the one window (the organic
+   moment). Then look for a half-in state, a room with no way out, or a door with nothing to carry.
+5. **The purpose pass.** For each mark on the screen, say its job in one line. Delete what has none.
+6. **The island pass.** Count borders, radii and shadows. Each must be a panel, a control, or
    something over the page. The rest go.
-6. **The token pass.** Search the app's styles for values that bypass the tokens: colours, sizes,
+7. **The token pass.** Search the app's styles for values that bypass the tokens: colours, sizes,
    gaps, radii without `corner-shape`, durations, font families, breakpoints.
-7. **Contrast, as a matrix.** Rows: every text role used (body, secondary, colour A text, colour B
+8. **Contrast, as a matrix.** Rows: every text role used (body, secondary, colour A text, colour B
    text, live, machine). Columns: every surface it appears on (page, panel, sheet, each tint,
    selected control). One table per theme, each cell a ratio; any cell under the floor is a
    finding. Compute it from the resolved colours, not by eye.
-8. **Motion, with how often.** List every animation as a row: what moves, the event that starts
+9. **Motion, with how often.** List every animation as a row: what moves, the event that starts
    it, how often a person meets it, and why it moves. How often decides: something met a hundred
    times a day (opening a row, switching a tab, filtering) moves little or not at all; keyboard
    actions never animate; rare events (a refusal, a first approval, entering a new room) can carry
    more. None start on load or on a timer unless something is really happening; loops only while
    it is. When you change motion, give a Before / After / Why table.
-9. **Controls.** One control style per job. Filters are chips (`--ma-chip`), selected = filled;
+10. **Controls.** One control style per job. Filters are chips (`--ma-chip`), selected = filled;
    counts in the machine voice after the word, not badges. Segmented choices are the same chips,
    not a bordered strip.
-10. **Genericity.** Cover the logo and the words. Could this screen belong to any product? If so,
+11. **Genericity.** Cover the logo and the words. Could this screen belong to any product? If so,
     name what makes it ma (the two edges, the three voices, colour by role, the one organic moment)
     and where it is missing. ma's own marks (ruled sections, the machine voice for machine values,
     an authored headline) are not themselves "generic tells": judge by ma's principles, not by
