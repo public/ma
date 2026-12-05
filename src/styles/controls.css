@@ -7,8 +7,8 @@
   :where(button, input, select, textarea):focus-visible { outline: 2px solid var(--ma-focus); outline-offset: 3px; }
   :where(button, input, select, textarea):disabled { opacity: .45; cursor: not-allowed; }
 
-  /* buttons: squircle = you can act on this. Filled by default; .ma-quiet outlined; .ma-danger in
-     colour A, the colour of a problem (deny, stop) */
+  /* buttons: squircle = you can act on this. Filled by default; .ma-quiet outlined. Refusing or
+     removing is an ordinary choice, not a problem: no button takes colour A for it. */
   :where(button, .ma-btn) {
     display: inline-flex; align-items: center; justify-content: center; gap: var(--ma-r2);
     height: calc(var(--ma-h) * var(--ma-control)); padding: 0 var(--ma-r4); border: 0; cursor: pointer;
@@ -22,8 +22,6 @@
   :where(button, .ma-btn):active:not(:disabled) { transform: scale(.97); }
   :where(.ma-quiet) { background: transparent; color: var(--ma-fg); box-shadow: inset 0 0 0 1.5px var(--ma-fg); }
   :where(.ma-quiet):hover:not(:disabled) { background: color-mix(in srgb, var(--ma-b) 14%, transparent); }
-  :where(.ma-danger) { background: var(--ma-a-text); color: var(--ma-bg); }
-  :where(.ma-danger):hover:not(:disabled) { background: var(--ma-fg); }
   :where(.ma-link) { background: none; color: var(--ma-b-text); padding: 0; height: auto; text-decoration: underline; text-underline-offset: .2em; font-weight: 500; }
 
   /* a label around a control: its words on one baseline line, the control under it */
@@ -74,7 +72,7 @@
   :where(input[type=radio]):checked { box-shadow: inset 0 0 0 1.5px var(--ma-fg); }
   :where(input[type=radio]):checked::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: var(--ma-fg); }
 
-  /* radio cards: a choice with its consequence under it (e.g. how far to trust a request) */
+  /* radio cards: a choice with what it means under it */
   :where(label.ma-choice) {
     display: grid; grid-template-columns: auto 1fr; gap: 0 var(--ma-r2); align-items: baseline;
     padding: calc(var(--ma-h) / 2) var(--ma-r3); min-height: calc(var(--ma-h) * var(--ma-control));

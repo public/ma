@@ -41,6 +41,13 @@ ma gets there; a screen that follows every rule but misses one of these is not d
   go or tells them something that matters to them. Why: everything else is noise they have to read
   past.
 
+## ma holds the system, the app holds the rest
+
+A part shaped by one app (its own cards, wording or domain states) lives in the app, built from ma's
+tokens and parts; it is not a finding that ma lacks it. It comes into ma only once a second use shows
+what is general, renamed in plain terms. A review of ma itself flags app-specific parts, names or
+example content in ma.
+
 ## Configuration is not a finding
 
 ma's fonts, colours, surfaces, scale, grid and motion are tokens (`src/styles/tokens.css`), and an

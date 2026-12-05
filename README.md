@@ -12,14 +12,15 @@ limit on how many, and every one is tested against it.
   three voices (serif, sans, system mono), colour roles, surfaces and motion. Reduced motion is
   handled here and nowhere else.
 - `src/styles/controls.css` — the browser's own controls on the baseline, no new elements: buttons
-  (filled, `.ma-quiet`, `.ma-danger`, `.ma-link`), text inputs, selects, textareas, checkboxes,
+  (filled, `.ma-quiet`, `.ma-link`), text inputs, selects, textareas, checkboxes,
   radios and radio cards (`label.ma-choice`), `label.ma-label`, refusal via `aria-invalid` and
   `.ma-jolt`. Native form behaviour, accessibility and ids stay; app CSS always wins.
 - `src/styles/parts.css` — what pages draw again and again, as classes: the sheet (a native
   `<dialog class="ma-sheet">`: bottom sheet on phones, 480 px panel on wide screens, placed by
-  `--ma-sheet-*` tokens); cards (ruled sections, tinted only for problems), the effect box
-  (`dl.ma-effect`, `.ma-wide`), chips (a word and a shape), callouts and banners, the place nav with
-  counts (bottom bar on phones), and `details.ma-details`. The docs' parts room shows them.
+  `--ma-sheet-*` tokens); cards (ruled sections, tinted only for problems), quotes (`.ma-quote`), facts
+  (`dl.ma-facts`, label and value lines, `.ma-exact` for a value the machine reports exactly), chips (a
+  word and a shape), callouts and banners, the place nav with counts (bottom bar on phones),
+  `details.ma-details`, stats and filters. The docs' parts room and Storybook show them.
 - `src/styles/layout.css` — `.ma-grid` and `.ma-sub` (subgrid). `<html data-ma-structure>` draws the
   columns and baselines.
 - `src/core/` — behaviour shared by components:
@@ -83,6 +84,14 @@ define('my-loud-button', LoudButton);
 
 `import 'ma/elements/ma-button.js'` registers the default tag; `ma/elements/all.js` registers them
 all. `define()` skips a tag that is already taken, and accepts a registry.
+
+## What belongs in ma
+
+ma holds the system: tokens, the browser's controls, and parts any app draws again and again. A part
+shaped by one app (its decision cards, its own wording, its domain's states) lives in that app, built
+from ma's tokens and parts, and comes into ma only once a second use shows what is general about it,
+renamed and described in plain terms. Examples, docs and stories use neutral content (a CI service's
+runs), not any one app's.
 
 ## Rules every component keeps
 

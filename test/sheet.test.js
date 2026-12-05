@@ -3,9 +3,9 @@ import { setViewport } from '@web/test-runner-commands';
 import { onRhythm } from './rhythm.js';
 
 const settled = d => Promise.all(d.getAnimations({ subtree: true }).map(a => a.finished)).then(() => new Promise(r => setTimeout(r, 50)));
-const sheet = () => fixture(html`<dialog class="ma-sheet"><header><h2>Your passkey will sign exactly this</h2></header>
+const sheet = () => fixture(html`<dialog class="ma-sheet"><header><h2>Rerun 4811 on fix/rhythm</h2></header>
   <div class="ma-sheet-body">${Array.from({ length: 40 }, (_, i) => html`<p>line ${i}</p>`)}</div>
-  <footer><button class="ma-quiet">Cancel</button><button>Allow with passkey</button></footer></dialog>`);
+  <footer><button class="ma-quiet">Cancel</button><button>Rerun</button></footer></dialog>`);
 
 describe('ma-sheet (native dialog)', () => {
   afterEach(async () => { document.querySelectorAll('dialog').forEach(d => d.close()); await setViewport({ width: 800, height: 600 }); });

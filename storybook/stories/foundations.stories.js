@@ -4,12 +4,12 @@ export default { title: 'Foundations' };
 
 const page = body => html`<main class="ma-grid" style="padding-block: var(--ma-lh)">${body}</main>`;
 
-/** The three voices: what a person or agent wrote, the interface, and what the machine reports. */
+/** The three voices: what a person wrote, the interface, and what the machine reports. */
 export const Voices = () => page(html`
   <div class="ma-sub" style="grid-column: 1 / -1">
-    <p style="grid-column: 2 / -2; font: 400 var(--ma-r5)/calc(var(--ma-lh) * 2) var(--ma-serif)">“Publish the updated onboarding page”</p>
-    <p style="grid-column: 2 / -2; font: 400 var(--ma-r3)/var(--ma-lh) var(--ma-sans)">Allow once, within 10 minutes, for this agent run only</p>
-    <p style="grid-column: 2 / -2; font: 400 var(--ma-r2)/var(--ma-lh) var(--ma-mono)">PUT api.docs-host.example.com/v2/spaces/handbook/pages/onboarding · sha256 9f2c…41ab</p>
+    <p style="grid-column: 2 / -2; font: 400 var(--ma-r5)/calc(var(--ma-lh) * 2) var(--ma-serif)">“Bump the lockfile and rerun the rhythm tests”</p>
+    <p style="grid-column: 2 / -2; font: 400 var(--ma-r3)/var(--ma-lh) var(--ma-sans)">Rerun only the failed jobs; the passed ones are kept</p>
+    <p style="grid-column: 2 / -2; font: 400 var(--ma-r2)/var(--ma-lh) var(--ma-mono)">run 4811 · commit 9f2c41ab · ci-vm-2 · exit 1</p>
   </div>`);
 
 /** The scale: every size comes from --ma-unit and --ma-ratio. */

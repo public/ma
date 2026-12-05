@@ -12,42 +12,40 @@
 <body class="ma-light">
 <header class="corridor" data-ma-corridor><b>ma</b><nav><a href="index.html">home</a><a href="reading.html">reading</a><a href="runs.html">runs</a><a href="configure.html">configure</a><a href="parts.html">parts</a><a href="marks.html" >marks</a></nav><span><button id="pair">colour pair</button> <button id="structure">structure</button></span></header>
 <main class="ma-grid">
-  <p class="eyebrow">room · light · native controls and parts, as the console will use them</p>
+  <p class="eyebrow">room · light · native controls and parts, shown with a CI service's runs</p>
   <ma-headline size="2" data-ma-title>Parts</ma-headline>
   <div class="body ma-sub">
-    <p class="ma-callout" data-tone="problem">Rented server ci-runner-02 is still billing after its rental ended · <a href="#">Release it ›</a></p>
+    <p class="ma-callout" data-tone="problem">Runner ci-vm-3 hasn't answered for 12 minutes · <a href="#">Check it ›</a></p>
     <article class="ma-card">
-      <div class="ma-meta-line"><span class="ma-chip" data-shape="circle">Only reads</span><span class="ma-chip" data-tone="info" data-shape="check">triage · zone triage</span><span>4 min ago</span></div>
-      <h3>Read registry.npmjs.org</h3>
-      <p class="ma-reason">Read package metadata for the dependency audit</p>
-      <dl class="ma-effect">
-        <dt>Exactly</dt><dd>GET registry.npmjs.org/@acme-internal/…</dd>
-        <div class="ma-wide"><dt>Also allows</dt><dd>This path and every path under it: anything under /@acme-internal/</dd></div>
-        <dt>Allows</dt><dd>One use, within 10 min, for this agent run only</dd>
-        <dt>Asked by</dt><dd>triage · Bash · npm view @acme-internal/ui-kit</dd>
+      <div class="ma-meta-line"><span class="ma-chip" data-shape="circle">Passed</span><span class="ma-chip" data-tone="info" data-shape="check">main · signed</span><span>4 min ago</span></div>
+      <h3>Run 4812 on main</h3>
+      <p class="ma-quote">Bump the lockfile and rerun the rhythm tests</p>
+      <dl class="ma-facts">
+        <dt>Commit</dt><dd class="ma-exact">4e1d0c3b2a19</dd>
+        <dt>Took</dt><dd>3 min 12 s, on ci-vm-2</dd>
+        <dt>Started by</dt><dd>a push to main</dd>
       </dl>
-      <div class="actions"><button id="open">Allow once</button><button class="ma-quiet">Allow for 1 hour</button><button class="ma-danger">Don't allow</button></div>
-      <details class="ma-details"><summary>Details</summary><p class="ma-meta-line">r-7f3a · run_01JD…</p></details>
+      <div class="actions"><button id="open">Rerun…</button><button class="ma-quiet">Download logs</button></div>
+      <details class="ma-details"><summary>Details</summary><p class="ma-meta-line">run 4812 · image ci-base:2026.11</p></details>
     </article>
     <article class="ma-card" data-tone="problem">
-      <div class="ma-meta-line"><span class="ma-chip" data-tone="problem" data-shape="triangle">Pushes code, deploys, or gains privileges</span><span>release-bot · zone release</span></div>
-      <h3>Push code to github.com acme/storefront</h3>
-      <p class="ma-reason">Push the release branch release/2026.11 with the changelog and version bump</p>
-      <div class="actions"><button id="open2">Review and allow…</button><button class="ma-danger">Don't allow</button></div>
+      <div class="ma-meta-line"><span class="ma-chip" data-tone="problem" data-shape="triangle">Failed</span><span>fix/rhythm</span><span>12 min ago</span></div>
+      <h3>Run 4811 on fix/rhythm</h3>
+      <p class="ma-quote">Fix the baseline drift in the stats tiles</p>
+      <div class="actions"><button id="open2">Rerun the failed jobs…</button><button class="ma-quiet">Cancel</button></div>
     </article>
-    <label class="ma-label">Search activity<input type="search" placeholder="host, agent, request"></label>
-    <label><input type="checkbox"> Select</label>
+    <label class="ma-label">Search runs<input type="search" placeholder="branch, commit, runner"></label>
   </div>
   <dialog class="ma-sheet" id="sheet">
-    <header><p class="eyebrow">Your passkey will sign exactly this:</p><h3 style="font:600 1.0625rem/var(--ma-lh) var(--ma-sans)">Read registry.npmjs.org</h3></header>
+    <header><p class="eyebrow">Rerun</p><h3 style="font:600 1.0625rem/var(--ma-lh) var(--ma-sans)">Run 4811 on fix/rhythm</h3></header>
     <div class="ma-sheet-body">
-      <label class="ma-choice"><input type="radio" name="step" checked><span>Allow once</span><small>One use, within 10 min · narrowest</small></label>
-      <label class="ma-choice" style="margin-top:var(--ma-h)"><input type="radio" name="step"><span>Allow for 1 hour</span><small>Any number of uses for 1 hour</small></label>
-      <dl class="ma-effect" style="margin-top:var(--ma-lh)"><dt>Exactly</dt><dd>GET registry.npmjs.org/@acme-internal/…</dd><dt>Allows</dt><dd>One use, within 10 min, until 14:37</dd></dl>
+      <label class="ma-choice"><input type="radio" name="step" checked><span>Only the failed jobs</span><small>The 4 passed jobs are kept</small></label>
+      <label class="ma-choice" style="margin-top:var(--ma-h)"><input type="radio" name="step"><span>Every job</span><small>Takes about 3 minutes longer</small></label>
+      <dl class="ma-facts" style="margin-top:var(--ma-lh)"><dt>Commit</dt><dd class="ma-exact">9f2c41ab</dd><dt>Runner</dt><dd>the next free one</dd></dl>
     </div>
-    <footer><span class="ma-meta-line">Signing window 1:52 · sha256 9f2c…41ab</span><span class="actions"><button class="ma-quiet" id="cancel">Cancel</button><button>Allow with passkey</button></span></footer>
+    <footer><span class="ma-meta-line">2 runs queued ahead</span><span class="actions"><button class="ma-quiet" id="cancel">Cancel</button><button>Rerun</button></span></footer>
   </dialog>
-  <nav class="ma-nav" style="margin-top:calc(var(--ma-lh)*3)"><a href="#" aria-current="page">Inbox <span class="ma-count">3</span></a><a href="#">Agents</a><a href="#">Activity</a><a href="#">Nodes <span class="ma-count" data-tone="problem">1</span></a><a href="#">Settings</a></nav>
+  <nav class="ma-nav" style="margin-top:calc(var(--ma-lh)*3)"><a href="#" aria-current="page">Runs <span class="ma-count">3</span></a><a href="#">Branches</a><a href="#">Runners <span class="ma-count" data-tone="problem">1</span></a><a href="#">Settings</a></nav>
 </main>
 <script type="module">
   const s = document.getElementById('sheet');

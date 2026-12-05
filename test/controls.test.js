@@ -5,11 +5,11 @@ const units = el => Math.round(onRhythm(el).units);
 
 describe('native controls on the baseline', () => {
   it('buttons, inputs and selects are --ma-control half-baselines', async () => {
-    const f = await fixture(html`<div><button>Allow once</button><input type="text" value="x"><input type="search"><select><option>a</option></select><button class="ma-quiet">Cancel</button></div>`);
+    const f = await fixture(html`<div><button>Rerun</button><input type="text" value="x"><input type="search"><select><option>a</option></select><button class="ma-quiet">Cancel</button></div>`);
     for (const el of f.children) expect(units(el), el.outerHTML).to.equal(3);
   });
   it('and four for a finger', async () => {
-    const f = await fixture(html`<div style="--ma-control:4"><button>Allow</button><input><select><option>a</option></select></div>`);
+    const f = await fixture(html`<div style="--ma-control:4"><button>Rerun</button><input><select><option>a</option></select></div>`);
     for (const el of f.children) expect(units(el)).to.equal(4);
   });
   it('a label and its control sit on whole half-baselines', async () => {
@@ -28,7 +28,7 @@ describe('native controls on the baseline', () => {
     for (const l of f.children) expect(units(l)).to.equal(3);
   });
   it('a checked checkbox draws its mark; a checked radio card is outlined', async () => {
-    const f = await fixture(html`<div><input type="checkbox" checked><label class="ma-choice"><input type="radio" name="s" checked><span>Allow once</span><small>One use, within 10 min</small></label></div>`);
+    const f = await fixture(html`<div><input type="checkbox" checked><label class="ma-choice"><input type="radio" name="s" checked><span>Rerun the failed jobs</span><small>Passed jobs are kept</small></label></div>`);
     expect(getComputedStyle(f.querySelector('input[type=checkbox]'), '::before').content).to.not.equal('none');
     expect(getComputedStyle(f.querySelector('.ma-choice')).boxShadow).to.contain('1.5px');
     expect(onRhythm(f.querySelector('.ma-choice')).ok).to.be.true;

@@ -4,13 +4,13 @@ export default { title: 'Components' };
 const frame = body => html`<main class="ma-grid" style="padding-block: var(--ma-lh)"><div style="grid-column: 2 / -2; display: grid; gap: var(--ma-lh); justify-items: start">${body}</div></main>`;
 
 export const Button = {
-  args: { label: 'Allow once', variant: '', disabled: false },
+  args: { label: 'Rerun', variant: '', disabled: false },
   argTypes: { variant: { control: 'select', options: ['', 'quiet'] } },
   render: ({ label, variant, disabled }) => frame(html`<ma-button variant=${variant} ?disabled=${disabled}>${label}</ma-button>`),
 };
 export const ButtonSet = () => frame(html`
   <div style="display: flex; gap: var(--ma-h); flex-wrap: wrap">
-    <ma-button>Allow with passkey</ma-button><ma-button variant="quiet">Cancel</ma-button><ma-button disabled>Signing…</ma-button>
+    <ma-button>Rerun</ma-button><ma-button variant="quiet">Cancel</ma-button><ma-button disabled>Queued…</ma-button>
   </div>
   <ma-button>A long label that wraps onto a second line when the space runs out, as on a phone</ma-button>`);
 
@@ -32,21 +32,21 @@ export const Row = {
 };
 
 export const Headline = {
-  args: { text: 'Push the release branch to acme/storefront', size: '1', break: false, organic: false },
+  args: { text: 'Run 4811 failed on fix/rhythm', size: '1', break: false, organic: false },
   argTypes: { size: { control: 'select', options: ['1', '2'] } },
   render: a => html`<main class="ma-grid" style="padding-block: var(--ma-lh)"><ma-headline style="grid-column: 1 / -1" size=${a.size} ?break=${a.break} ?organic=${a.organic}>${a.text}</ma-headline></main>`,
 };
 
 export const MetaAndMark = () => frame(html`
-  <ma-meta>release-bot · zone release · 17 min ago</ma-meta>
+  <ma-meta>fix/rhythm · ci-vm-2 · 17 min ago</ma-meta>
   <p>The one claim that matters gets <ma-mark>a hand-drawn mark</ma-mark>, once per page.</p>`);
 
 export const Mix = {
   args: { unsettled: true },
-  render: a => html`<main class="ma-grid" style="padding-block: var(--ma-lh)"><ma-mix style="grid-column: 1 / -1; font: 300 var(--ma-r6)/calc(var(--ma-lh) * 3) var(--ma-serif)" ?unsettled=${a.unsettled}>Waiting on you</ma-mix></main>`,
+  render: a => html`<main class="ma-grid" style="padding-block: var(--ma-lh)"><ma-mix style="grid-column: 1 / -1; font: 300 var(--ma-r6)/calc(var(--ma-lh) * 3) var(--ma-serif)" ?unsettled=${a.unsettled}>Waiting for a runner</ma-mix></main>`,
 };
 
 /** Two things in conflict: the field moves only while the conflict lasts. */
 export const Moire = () => html`<div style="position: relative; height: 60vh"><ma-moire style="position: absolute; inset: 0"></ma-moire></div>`;
 
-export const RefAndNote = () => frame(html`<p style="max-width: 40rem">Grants last 30 days<ma-ref for="n1"></ma-ref> unless revoked.</p><ma-note id="n1">Set by the organisation's rules; a zone can only shorten it.</ma-note>`);
+export const RefAndNote = () => frame(html`<p style="max-width: 40rem">Logs are kept for 30 days<ma-ref for="n1"></ma-ref> after a run ends.</p><ma-note id="n1">Set for the whole service; a branch can only shorten it.</ma-note>`);
