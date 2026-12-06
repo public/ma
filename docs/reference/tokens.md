@@ -262,6 +262,7 @@ component's source documents with `@cssprop`; the others it reads without docume
 
 | Component or module | `@cssprop` | Also reads |
 |---|---|---|
+| `<ma-band>` | | `--ma-productive`, `--ma-productive-spatial`, `--ma-productive-effects`, `--ma-expressive`, `--ma-expressive-spatial`, `--ma-expressive-effects`, `--ma-b-text`, `--ma-live-text`, `--ma-a-text`, `--ma-fg`, `--ma-fg-2`, `--ma-r1`, `--ma-h`, `--ma-lh`, `--ma-sans`, `--ma-mono` |
 | `<ma-button>` | `--ma-control`, `--ma-disabled-bg`, `--ma-disabled-fg`, `--ma-disabled-edge` | `--ma-h`, `--ma-r2`, `--ma-r4`, `--ma-sans`, `--ma-act-bg`, `--ma-act-fg`, `--ma-act-hover`, `--ma-fg`, `--ma-b`, `--ma-t1`, `--ma-t2`, `--ma-glide` |
 | `<ma-field>` | | `--ma-control`, `--ma-h`, `--ma-lh`, `--ma-r3`, `--ma-sans`, `--ma-mono`, `--ma-fg`, `--ma-fg-2`, `--ma-raised`, `--ma-rule`, `--ma-a-text`, `--ma-t2`, `--ma-t4`, `--ma-glide`, `--ma-settle` |
 | `<ma-headline>` | `--ma-display-1-size`, `--ma-display-1-lines`, `--ma-display-2-size`, `--ma-display-2-lines`, `--ma-break-column` | `--ma-lh`, `--ma-serif` |
@@ -272,6 +273,7 @@ component's source documents with `@cssprop`; the others it reads without docume
 | `<ma-rail>` | `--ma-rail-rows`, `--ma-rail-width` | `--ma-h`, `--ma-lh`, `--ma-control`, `--ma-r1`, `--ma-r2`, `--ma-r3`, `--ma-r6`, `--ma-sans`, `--ma-mono`, `--ma-fg`, `--ma-fg-2`, `--ma-bg`, `--ma-rule`, `--ma-a-text`, `--ma-focus`, `--ma-afterglow`, `--ma-productive-effects` |
 | `<ma-ref>`, `<ma-note>` | | `--ma-lh`, `--ma-r2`, `--ma-r3`, `--ma-sans`, `--ma-fg`, `--ma-fg-2`, `--ma-b`, `--ma-b-text`, `--ma-focus`, `--ma-t2`, `--ma-glide` |
 | `<ma-row>` | `--ma-row-id`, `--ma-row-main`, `--ma-row-end`, `--ma-row-wide` | `--ma-h`, `--ma-lh`, `--ma-r4`, `--ma-sans`, `--ma-mono`, `--ma-fg`, `--ma-fg-2`, `--ma-raised`, `--ma-rule`, `--ma-a-text`, `--ma-live`, `--ma-live-text`, `--ma-mark-blend`, `--ma-mark-opacity`, `--ma-t2`, `--ma-glide`, `--ma-g` (fallback `--ma-r4`), `--ma-m` (fallback `0px`; `moire="beside"`) |
+| `<ma-term>` | | `--ma-fg`, `--ma-fg-2`, `--ma-b-text`, `--ma-lh`, `--ma-r3`, `--ma-sans`, `--ma-mono` |
 | `<ma-status>` | | `--ma-spin`, `--ma-fg-2`, `--ma-bg`, `--ma-a-text`, `--ma-b-text`, `--ma-live`, `--ma-live-text` |
 | `base` fragment (`core/shared.js`) | | `--ma-r1`, `--ma-r3`, `--ma-focus` |
 | `Dwell` (`core/dwell.js`) | | `--ma-dwell` (fallback 500ms), `--ma-leave` (fallback 300ms) |
@@ -288,6 +290,9 @@ Set and read inside ma. They are not configuration; overriding them is not suppo
 | `--ma-off` | `<ma-mix>` (`0px`; `3px` with `unsettled`), `SettleController` | `<ma-mix>` | How far apart the two colour layers sit. |
 | `--p` | `<ma-row>` (from `progress`) | `<ma-row>` | Progress as a fraction from 0 to 1. |
 | `--grain` | `<ma-headline>` (from `organic`) | `<ma-headline>` | The grain image, or `none`. |
+| `--x`, `--step`, `--cell` | `<ma-band>` (from `value`, `total` and the track's size) | `<ma-band>` | The band's offset, a step's width, and the dot pitch across. |
+| `--t`, `--move`, `--fade` | `<ma-band>` (from `motion`) | `<ma-band>` | The duration, the curve for moving and the curve for fading. |
+| `--at` | `<ma-term>` (from its dates) | `<ma-term>` | Where the bar's point stands, from 0 to 1. |
 | `--l`, `--r`, `--b` | `<ma-mark>` | `<ma-mark>` | The stroke's left end, right end and body images. |
 
 ## Media conditions

@@ -45,6 +45,8 @@ the property is written back to its attribute.
 | `ma-ref`, `ma-note` | `MaRef`, `MaNote` | `ma/elements/ma-ref.js` | `ma/components/ma-ref.js` |
 | `ma-moire` | `MaMoire` | `ma/elements/ma-moire.js` | `ma/components/ma-moire.js` |
 | `ma-rail` | `MaRail` | `ma/elements/ma-rail.js` | `ma/components/ma-rail.js` |
+| `ma-band` | `MaBand` | `ma/elements/ma-band.js` | `ma/components/ma-band.js` |
+| `ma-term` | `MaTerm` | `ma/elements/ma-term.js` | `ma/components/ma-term.js` |
 
 ## ma-button
 
@@ -872,6 +874,180 @@ export interface MaRailViewDetail { first: number; last: number; lines: number }
   ];
   rail.addEventListener('ma-rail-view', e => { /* the app decides what counts as read */ });
 </script>
+```
+
+## ma-band
+
+A count against a limit, as a band of dots that comes in from the window's left edge: one step per
+unit (jobs waiting, runners updated), a slanted front, and a cut at the track's end that is the
+limit. The figure is always said in words above the band; the band itself is `aria-hidden`. Three
+baselines tall: the line of words, half a baseline, and a track three half-baselines tall. Words
+that wrap take whole baselines.
+
+- Class: `MaBand`
+- Import: `ma/elements/ma-band.js` (registers `ma-band`), `ma/components/ma-band.js` (class)
+
+**Placement.** The host is `display: block`; place it on the page's columns as any block. The track
+is the host's width, and the cut sits at its right end. To the left of the track the band carries on
+to the window's left edge (an ancestor with `overflow: hidden` or `clip` cuts it there instead); it
+is `pointer-events: none`, and nothing reaches past the host's right edge, so it adds no sideways
+scroll.
+
+**Steps.** The track is `total` steps wide. Each step is a whole number of dot columns (at least two,
+with the dot pitch nearest `--ma-r1`). The last column of every step on the track is left out, and
+the last column before the track, so the steps can be counted; the slanted front then cuts into a
+gap rather than into a step's dots. Left of the track the band is drawn faint (35% opacity): it
+comes from beyond the frame and is not a step. On a narrow track with a large `total` a step may be
+only one dot column and a gap (countable slowly); below two columns the band is plain dots and only
+the words carry the count. Keep `total` to what can be counted at the narrowest width the app
+supports (about `100%` of the track divided by twice `--ma-r1`). When a step would be narrower than two columns, the band is plain dots
+and the host has no `data-steps`. The pitch is measured with a `ResizeObserver` on the track.
+
+**Position.** The band's front stands `min(value, total)` steps along the track; it moves by
+`transform` only and comes to rest on a step. At `0` it is wholly off the window's left edge.
+Nothing moves on the first render: transitions start once the track has been laid out (the host
+then has `data-ready`).
+
+**Past the limit.** With `value` above `total`, the band holds at the cut, the cut turns
+`--ma-a-text` and 2px, and the words end with "· *n* `over-label`" in `--ma-a-text` (for example
+"· 7 over"). The host gets `data-over`.
+
+| `state` | Dots | Says |
+| --- | --- | --- |
+| absent | `--ma-b-text` | A count that informs: a queue. |
+| `moving` | `--ma-live-text` | Still happening: a rollout under way. |
+| `complete` | `--ma-fg-2` | Done: quiet. |
+
+Changing between the live colour and the others fades by opacity. Every dot colour is at least 3:1
+on the page in both themes. In forced colours the dots and cut are `CanvasText`, and the cut past
+the limit `Highlight`.
+
+### Attributes and properties
+
+| Property | Attribute | Type | Default | Reflects | Meaning |
+| --- | --- | --- | --- | --- | --- |
+| `value` | `value` | `number` | `0` | no | How many; rounded, at least 0. |
+| `total` | `total` | `number` | `1` | no | The limit: the track's width in steps, and where the cut is; rounded, at least 1. |
+| `state` | `state` | `'moving' \| 'complete' \| undefined` | `undefined` | yes | The band's colour (see above). |
+| `motion` | `motion` | `'productive' \| 'expressive' \| undefined` | `undefined` (productive) | yes | Productive for a count that changes many times an hour; expressive for a rare one, such as a rollout's steps. |
+| `overLabel` | `over-label` | `string` | `'over'` | no | The words after the count past the limit. |
+
+Read-only: `count` (the value as drawn) and `limit` (the total as drawn).
+
+The over state's shape is the cut itself: it thickens to 2px as it turns colour A, with the count
+over in words; no extra problem mark is drawn beside the limit it already marks.
+
+### Slots
+
+| Slot | Content |
+| --- | --- |
+| (default) | The words after the figure: `jobs waiting for linux-8cpu · sized for 24`, `of 6 runners on image 2026.12`. |
+
+### CSS parts
+
+| Part | Element |
+| --- | --- |
+| `words` | The line of words. |
+| `value` | The figure, in the machine voice. |
+| `over` | The count past the limit, when there is one. |
+| `track` | The band's track. |
+| `cut` | The limit's cut (an SVG line). |
+
+### Events
+
+None.
+
+### Custom properties read
+
+| Property | Use |
+| --- | --- |
+| `--ma-productive`, `--ma-productive-spatial`, `--ma-productive-effects` | Duration and curves by default. |
+| `--ma-expressive`, `--ma-expressive-spatial`, `--ma-expressive-effects` | With `motion="expressive"`. |
+| `--ma-b-text`, `--ma-live-text`, `--ma-fg-2` | Dot colours by state. |
+| `--ma-a-text` | The cut and the words past the limit. |
+| `--ma-r1` | The dot pitch. |
+
+Also reads `--ma-h`, `--ma-lh`, `--ma-sans`, `--ma-mono`, `--ma-fg` and `--ma-fg-2`.
+
+### Example
+
+```html
+<ma-band value="6" total="24">jobs waiting for linux-8cpu · sized for 24</ma-band>
+<ma-band value="3" total="6" state="moving" motion="expressive">of 6 runners on image 2026.12</ma-band>
+```
+
+## ma-term
+
+The lifetime of something with a term (a token, a grant, a lease), from its start to its set end,
+drawn and said in words. Three lines, three baselines: a note at the bar's point, the bar, and the
+start and end in words. The bar is `aria-hidden`; the words carry the meaning, so each state reads
+differently without the drawing.
+
+- Class: `MaTerm`
+- Import: `ma/elements/ma-term.js` (registers `ma-term`), `ma/components/ma-term.js` (class)
+
+| `state` | Bar | Note | End |
+| --- | --- | --- | --- |
+| `active` | What has run, to `now`, 4px in `--ma-fg`; the rest of the term a 1px line; an end tick. | "14 days left" (or "ends today"), at `now`. | "ends 20 Dec" |
+| `expired` | The whole term filled, dimmed to `--ma-fg-2`, up to its end tick. | "expired", at the end. | "ended 1 Dec, as set" |
+| `stopped` | What ran in `--ma-fg`, cut short at `stop` by a 2px tick in `--ma-b-text` (a person's act); the days it never used left empty (an outline); an end tick. | "`verb` 4 Dec by `by` · 8 days unused", at the cut: the person's act (verb, date, name) in `--ma-b-text`, the unused days in `--ma-fg-2`. | "would end 12 Dec" |
+
+The start reads "started 2 Nov" in every state. The words are in the interface voice (`--ma-sans`);
+the dates and counts in them are in the machine voice (`--ma-mono`), each in an element with class
+`v`. The note ends at its point when the point is past
+halfway, and starts there before it; a note too long for that side moves off the point rather than
+out of the box. Dates are written as the day in UTC ("1 Dec"), so they read the same in every time
+zone; set `format` to write them otherwise. Days are whole days, rounded. Lines that wrap take whole
+baselines. In forced colours the bar is `CanvasText` and the cut `Highlight`.
+
+### Attributes and properties
+
+| Property | Attribute | Type | Default | Reflects | Meaning |
+| --- | --- | --- | --- | --- | --- |
+| `state` | `state` | `MaTermState`: `'active' \| 'expired' \| 'stopped'` | `'active'` | yes | Where the term stands. |
+| `start` | `start` | `string \| undefined` | `undefined` | no | When it began: an ISO date or date-time. |
+| `end` | `end` | `string \| undefined` | `undefined` | no | Its set end. |
+| `stop` | `stop` | `string \| undefined` | `undefined` | no | When a person stopped it (`stopped`). |
+| `by` | `by` | `string \| undefined` | `undefined` | no | Who stopped it. |
+| `verb` | `verb` | `string` | `'stopped'` | no | The word for stopping it: `revoked` for a token, `ended` for a lease. |
+| `now` | `now` | `string \| undefined` | `undefined` (the current date at render) | no | Today, for an active term. The component keeps no clock: set it again to move the bar on. |
+| `format` | none | `(date: Date) => string` | day and short month, in UTC | no | How dates are written. |
+
+Read-only: `at`, where the bar's point stands, from 0 (the start) to 1 (the set end).
+
+### Slots
+
+None.
+
+### CSS parts
+
+| Part | Element |
+| --- | --- |
+| `note` | The line above the bar. |
+| `bar` | The bar. |
+| `start`, `end` | The start's and the end's words. |
+
+### Events
+
+None.
+
+### Custom properties read
+
+`--ma-fg` (what has run), `--ma-fg-2` (the rest, the end tick, the empty days, an expired term and
+the words), `--ma-b-text` (a person's stop, and who and when in its note), `--ma-lh`, `--ma-r3`,
+`--ma-sans`, `--ma-mono`.
+
+### Other exports
+
+```ts
+export type MaTermState = 'active' | 'expired' | 'stopped';
+```
+
+### Example
+
+```html
+<ma-term state="stopped" verb="revoked" by="dana" start="2026-11-02" stop="2026-12-04" end="2026-12-12"></ma-term>
+<ma-term state="expired" start="2026-09-01" end="2026-12-01"></ma-term>
 ```
 
 ## See also

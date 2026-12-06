@@ -140,3 +140,62 @@ export const RailTracking = () => {
   };
   return railFrame(html`<ma-rail label="run log" .marks=${marks} @ma-rail-view=${seen}>${railHead}${logLines(runLog(412, runErrors), [214, 342, 398])}</ma-rail>`);
 };
+
+const bands = (body: TemplateResult) => html`<main class="ma-grid" style="padding-block: var(--ma-lh)"><div style="grid-column: 2 / -2; display: grid; row-gap: var(--ma-lh)">${body}</div></main>`;
+
+/** A band from the window's edge: one step per unit against a limit, live while moving, quiet once complete. */
+export const Band = {
+  args: { value: 6, total: 24, state: '', motion: 'productive' },
+  argTypes: { state: { control: 'select', options: ['', 'moving', 'complete'] }, motion: { control: 'select', options: ['productive', 'expressive'] }, value: { control: { type: 'range', min: 0, max: 40 } }, total: { control: { type: 'range', min: 1, max: 40 } } },
+  render: (a: { value: number; total: number; state: string; motion: string }) => bands(html`<ma-band .value=${a.value} .total=${a.total} state=${a.state || nothing} motion=${a.motion}>jobs waiting for linux-8cpu · sized for ${a.total}</ma-band>`),
+};
+
+/** Every state: a queue under its limit, a queue past it (held at the cut, the cut in colour A, the count over in words), a rollout moving, a rollout complete, nothing waiting. */
+export const BandStates = () => bands(html`
+  <ma-band value="6" total="24">jobs waiting for linux-8cpu · sized for 24</ma-band>
+  <ma-band value="31" total="24">jobs waiting for linux-8cpu · sized for 24</ma-band>
+  <ma-band value="3" total="6" state="moving" motion="expressive">of 6 runners on image 2026.12</ma-band>
+  <ma-band value="6" total="6" state="complete" motion="expressive">of 6 runners on image 2026.12</ma-band>
+  <ma-band value="0" total="24">jobs waiting for linux-arm</ma-band>`);
+
+/** A queue and a rollout, together: updating a runner takes it out of the pool, so the queue grows as the rollout moves. */
+export const BandStory = () => {
+  const N = 6, CAP = 24;
+  let gen = 0;
+  const q = () => document.querySelector<HTMLElement & { value: number }>('#band-queue')!;
+  const r = () => document.querySelector<HTMLElement & { value: number; state?: string }>('#band-roll')!;
+  const wait = (ms: number) => new Promise(res => setTimeout(res, ms));
+  const roll = async () => {
+    const g = ++gen; r().value = 0; r().state = 'moving';
+    for (let i = 1; i <= N; i++) {
+      q().value += 2; await wait(700); if (g !== gen) return;
+      r().value = i; q().value = Math.max(0, q().value - 1); await wait(500); if (g !== gen) return;
+    }
+    r().state = 'complete';
+  };
+  const reset = () => { gen++; q().value = 6; r().value = 0; r().state = undefined; };
+  return bands(html`
+    <div style="display: flex; gap: var(--ma-h); flex-wrap: wrap">
+      <button class="ma-filter" @click=${roll}>roll out image 2026.12</button>
+      <button class="ma-filter" @click=${() => { q().value += 12; }}>12 jobs arrive</button>
+      <button class="ma-filter" @click=${reset}>reset</button>
+    </div>
+    <ma-band id="band-queue" value="6" total=${CAP}>jobs waiting for linux-8cpu · sized for ${CAP}</ma-band>
+    <ma-band id="band-roll" value="0" total=${N} motion="expressive">of ${N} runners on image 2026.12</ma-band>`);
+};
+
+const terms = (body: TemplateResult) => html`<main class="ma-grid" style="padding-block: var(--ma-lh)">${body}</main>`;
+const term = (title: string, t: TemplateResult) => html`<section style="grid-column: 2 / -2; display: grid; margin-bottom: var(--ma-lh)"><p class="ma-meta-line"><span>Runner tokens</span><span>${title}</span></p>${t}</section>`;
+
+/** A term's lifetime: still running, ran out on its date, and stopped early by a person, each said in words. */
+export const TermStates = () => terms(html`
+  ${term('rt-5b1e · runner-2', html`<ma-term state="active" start="2026-11-20" end="2026-12-20" now="2026-12-06"></ma-term>`)}
+  ${term('rt-21c9 · runner-5', html`<ma-term state="expired" start="2026-09-01" end="2026-12-01"></ma-term>`)}
+  ${term('rt-7f3a · runner-3', html`<ma-term state="stopped" verb="revoked" by="dana" start="2026-11-02" stop="2026-12-04" end="2026-12-12"></ma-term>`)}
+  ${term('rt-0c44 · runner-1', html`<ma-term state="stopped" verb="revoked" by="dana" start="2026-11-02" stop="2026-11-04" end="2026-12-12"></ma-term>`)}`);
+
+export const Term = {
+  args: { state: 'stopped', start: '2026-11-02', end: '2026-12-12', stop: '2026-12-04', now: '2026-12-06', by: 'dana', verb: 'revoked' },
+  argTypes: { state: { control: 'select', options: ['active', 'expired', 'stopped'] } },
+  render: (a: { state: string; start: string; end: string; stop: string; now: string; by: string; verb: string }) => terms(term('rt-7f3a · runner-3', html`<ma-term state=${a.state} start=${a.start} end=${a.end} stop=${a.stop} now=${a.now} by=${a.by} verb=${a.verb}></ma-term>`)),
+};
