@@ -80,10 +80,11 @@ ma-headline { margin-top: var(--ma-lh); }
 .doc > p, .doc > ul, .doc > ol, .doc > blockquote { margin-top: var(--ma-lh); font-size: 1.0625rem; text-wrap: pretty; }
 .doc > h1 + p { font: 400 1.236rem / var(--ma-lh) var(--ma-serif); }
 .doc li + li { margin-top: var(--ma-h); }
+.doc p, .doc li, .doc td { overflow-wrap: anywhere; }
 .doc ul, .doc ol { padding-left: 1.25em; }
 .doc li > ul, .doc li > ol { margin-top: var(--ma-h); }
 .doc blockquote { padding-left: var(--ma-r3); box-shadow: inset 2px 0 var(--ma-rule); color: var(--ma-fg-2); }
-.doc a { color: inherit; text-decoration-color: var(--ma-rule); text-underline-offset: .2em; }
+.doc a { color: inherit; text-decoration-color: var(--ma-rule); text-underline-offset: .2em; overflow-wrap: anywhere; }
 .doc a:hover { text-decoration-color: currentColor; }
 .doc code { font: 400 .8125rem / var(--ma-lh) var(--ma-mono); overflow-wrap: anywhere; }
 .doc pre { margin: var(--ma-lh) 0 0; padding: var(--ma-lh) var(--ma-r3); background: var(--ma-raised); overflow-x: auto; max-width: 100%; }

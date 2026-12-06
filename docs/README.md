@@ -45,6 +45,10 @@ These pages are sorted by what you need them for. New to ma? Start with the tuto
 - [Motion](explanation/motion.md): what moves, when, and what it tells the person.
 - [What belongs in ma](explanation/what-belongs-in-ma.md): the system, and what stays in an app.
 
+Research notes:
+
+- [Research supports ma's restraint, not its moving fields](explanation/research/01-design-ideas-overlapping-ma.md): design philosophies, HCI studies, design systems and portfolios that overlap with or argue against ma's ideas (2026-12-06).
+
 ## Examples
 
 Pages built from ma, to try in a browser (on the site, or with `npm run serve`):
