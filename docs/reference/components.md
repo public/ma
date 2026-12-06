@@ -44,6 +44,7 @@ the property is written back to its attribute.
 | `ma-mark` | `MaMark` | `ma/elements/ma-mark.js` | `ma/components/ma-mark.js` |
 | `ma-ref`, `ma-note` | `MaRef`, `MaNote` | `ma/elements/ma-ref.js` | `ma/components/ma-ref.js` |
 | `ma-moire` | `MaMoire` | `ma/elements/ma-moire.js` | `ma/components/ma-moire.js` |
+| `ma-rail` | `MaRail` | `ma/elements/ma-rail.js` | `ma/components/ma-rail.js` |
 
 ## ma-button
 
@@ -706,6 +707,171 @@ turning centre. `cut`: the polygon that clips the turning grid.
 <div style="position: relative; height: 3rem">
   <ma-moire></ma-moire>
 </div>
+```
+
+## ma-rail
+
+Long scrollable content (a log, a long list) with a rail beside it: one line the length of the
+content, from "line 1" to "line N", in place of the scrollbar. Problems are marked right of the
+line, reads left of it, and the current view is the thick part of the line (in `--ma-fg-2`), on a
+faint band across the rail, so it is not mistaken for a read. Point at a mark to name
+it; click it to jump there.
+
+- Class: `MaRail`
+- Import: `ma/elements/ma-rail.js` (registers `ma-rail`), `ma/components/ma-rail.js` (class)
+
+`ma/components/ma-rail.js` imports `ma/elements/ma-button.js` for its next-problem control, so
+loading the class also registers `ma-button`.
+
+**Layout.** From the top: the head (the `head` slot, then the **Next problem** control at the end),
+the content and the rail side by side, a sideways strip while the content is wider than its view,
+and the line below, which names what is pointed at. The head wraps onto whole baselines rather than
+cutting its title off; on a narrow screen the control drops under the title. The content shows
+`--ma-rail-rows` baselines and is ruled above and below; the rail is `--ma-rail-width` wide and
+ruled off from the content. The element is a whole number of half-baselines in every state.
+
+**Content.** Put one child element per line in the default slot. Lines keep their full length
+(`white-space: pre`, `width: max-content`); the app styles them (font, line numbers). The rail
+counts the children as the lines, unless `lines` is set, and measures where each one sits, so lines
+of different heights are placed where they really are.
+
+**Marks.** `marks` is data: an array of `MaRailMark`.
+
+| Kind | Drawn | Meaning |
+| --- | --- | --- |
+| `problem` | Right of the line: a triangle (ma's shape for a problem) pointing at the line, and a leader out to the line number at the rail's far edge, in `--ma-a-text`. | A problem at that line. |
+| `read` | Left of the line: a 2px bar as long as `line`–`to`. `weight` (0–1) sets how dark: from `--ma-fg-2` mixed 72% toward `--ma-bg` (still at least 3:1) at 0, to `--ma-fg-2` at 1. | Someone read those lines; the app gives heavier weights to longer and more recent reads. |
+| `own` | Left of the line: a 4px bar in `--ma-fg`. | The viewer's own read. |
+
+Problem numbers sit at their line, pushed apart just enough that two never touch and kept between
+the two ends, so the column of numbers under "line 1" reads as the rail's own scale, not as text of
+the content beside it; each leader shows where its number really belongs. Problems closer together than a triangle's height share the first one's triangle, and their leaders
+fan out from it. When more problems are marked than numbers fit, every k-th keeps its number and the
+rest keep only their triangle.
+
+The rail does not track reading. The app decides what counts as read (from `ma-rail-view`, say) and
+sends marks; the rail draws them.
+
+**Jumping.** Clicking a mark (or Enter on it) calls `jump()`: it fires `ma-rail-jump`, then scrolls
+the content at once so the line, or a read's range, is centred, and sets `data-ma-rail-hit` on
+those line elements. They light with a wash of `--ma-fg` and fade out over `--ma-afterglow`
+(`--ma-productive-effects`: jumps are met often); the attribute is removed when the fade ends. The scroll is instant
+rather than smooth: a jump is met often and often comes from the keyboard, and the afterglow carries
+the cue. **Next problem** calls `next()`: the first problem below the middle of the view, wrapping
+round to the first.
+
+**The line below.** A `role="status"` line, always present, that says what the pointed or focused
+mark is (its `label`), or after a jump what was jumped to ("2 of 3: …" from **Next problem**), in
+the machine voice (`--ma-mono`), as a label quotes what was reported. With nothing to say it shows
+`hint` in the interface voice, which by default counts the problems and reads and says which side
+each is on.
+
+**Sideways.** The content's scrollbars are hidden, as the rail replaces the vertical one. While the
+content is wider than its view, a strip under it shows the visible part as the thick part of a line,
+with the words "scrolls sideways"; pointing or dragging on it scrolls sideways. The content also
+scrolls sideways by touch, trackpad and the arrow keys.
+
+**Keyboard.** The content is a focusable region named by `label`, so the arrow keys scroll it. The
+rail is a vertical toolbar and one tab stop: the arrow keys (and Home and End) move between marks in
+line order, and Enter or Space jumps. Each mark is a button named by its `label`; the shapes, the
+line, the view and the ends are `aria-hidden`.
+
+**Forced colours.** The line and reads in `GrayText`, the view's thick part, your reads and the problems in
+`CanvasText`; a lit line gets a `Highlight` outline instead of the wash.
+
+### Attributes and properties
+
+| Property | Attribute | Type | Default | Reflects | Meaning |
+| --- | --- | --- | --- | --- | --- |
+| `marks` | `marks` (JSON) | `MaRailMark[]` | `[]` | no | The marks. |
+| `lines` | `lines` | `number \| undefined` | `undefined` | no | How many lines the content has. Unset: the number of child elements. |
+| `label` | `label` | `string` | `'content'` | no | The content's accessible name; the rail is named "problems and reads along the `<label>`". |
+| `unit` | `unit` | `string` | `'line'` | no | The word before the end numbers ("line 1", "line 412"). |
+| `nextLabel` | `next-label` | `string` | `'Next problem'` | no | The next-problem control's text. |
+| `hint` | `hint` | `string \| undefined` | `undefined` | no | The line below when nothing is pointed at. Unset: "3 problems right of the line, 4 reads left of it." |
+
+### Read-only properties
+
+| Property | Type | Value |
+| --- | --- | --- |
+| `count` | `number` | How many lines the content has (`lines`, else the child elements). |
+| `view` | `MaRailViewDetail` | The first and last lines in view, and `count`. |
+
+### Slots
+
+| Slot | Content |
+| --- | --- |
+| (default) | The content: one child element per line. |
+| `head` | A title for the content. Styled `600 .9375rem / --ma-lh` in the interface voice by default; it wraps. |
+
+### CSS parts
+
+| Part | Element |
+| --- | --- |
+| `head` | The head row: the `head` slot and the control. |
+| `next` | The **Next problem** `ma-button` (quiet). Hidden with no problems; the head keeps its height. |
+| `content` | The scroller holding the default slot. |
+| `rail` | The rail. |
+| `sideways` | The sideways strip. |
+| `say` | The line below. |
+
+### Events
+
+| Event | Detail | Bubbles | Composed | When |
+| --- | --- | --- | --- | --- |
+| `ma-rail-jump` | `{ line, to, mark, via }` (`MaRailJumpDetail`) | yes | yes | Before a jump. `via` is `'mark'`, `'next'` or `'call'`; `mark` is the mark, or `null` from a call. Cancelable: `preventDefault()` and the rail neither scrolls nor lights anything (for content the app scrolls itself). |
+| `ma-rail-view` | `{ first, last, lines }` (`MaRailViewDetail`) | yes | yes | Once per frame while the view moves, and after the content is measured. For the app to track reading. |
+
+### Custom properties read
+
+| Property | Use |
+| --- | --- |
+| `--ma-rail-rows` | Baselines of content in view. Default `16`. |
+| `--ma-rail-width` | The rail's width. Default `--ma-r6`. |
+| `--ma-a-text` | Problems: triangle, leader and number. |
+| `--ma-fg-2`, `--ma-bg` | The line, the view's thick part, the ends, others' reads (by weight) and the sideways line. |
+| `--ma-fg` | Your reads, the view's band and the lit wash (as tints), the sideways thumb and the line below. |
+| `--ma-afterglow`, `--ma-productive-effects` | How a lit line fades. |
+| `--ma-control` | The head's height, as the control's. |
+
+Also reads `--ma-h`, `--ma-lh`, `--ma-r1`, `--ma-r2`, `--ma-r3`, `--ma-r6`, `--ma-sans`,
+`--ma-mono`, `--ma-rule` and `--ma-focus`.
+
+### Methods
+
+| Method | Returns | Effect |
+| --- | --- | --- |
+| `jump(line: number, to = line, mark = null, via = 'call')` | `boolean` | Fires `ma-rail-jump`; unless it is cancelled, centres lines `line`–`to`, lights them and names them in the line below. Returns whether it jumped. |
+| `next()` | `number \| null` | Jumps to the next problem below the middle of the view, wrapping round. Returns its line, or `null` with no problems. |
+
+### Other exports
+
+```ts
+export type MaRailKind = 'problem' | 'read' | 'own';
+export interface MaRailMark { line: number; to?: number; kind: MaRailKind; label: string; weight?: number }
+export interface MaRailJumpDetail { line: number; to: number; mark: MaRailMark | null; via: 'mark' | 'next' | 'call' }
+export interface MaRailViewDetail { first: number; last: number; lines: number }
+```
+
+`ma/elements/ma-rail.js` re-exports these types.
+
+### Example
+
+```html
+<ma-rail label="run log">
+  <p slot="head">#4191 feat/currency · test · failed in 7m 41s</p>
+  <div>$ cargo test --workspace --locked</div>
+  <div>test ledger::export::writes_v1_header ... FAILED</div>
+  <!-- … one element per line … -->
+</ma-rail>
+<script type="module">
+  const rail = document.querySelector('ma-rail');
+  rail.marks = [
+    { line: 2, kind: 'problem', label: 'line 2: ledger::export::writes_v1_header failed' },
+    { line: 1, to: 40, kind: 'read', weight: .6, label: 'jon read lines 1–40 for 48 s, 1 h ago' },
+  ];
+  rail.addEventListener('ma-rail-view', e => { /* the app decides what counts as read */ });
+</script>
 ```
 
 ## See also

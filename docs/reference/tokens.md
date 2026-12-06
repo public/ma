@@ -254,6 +254,8 @@ Tokens read only by components, with no value in `tokens.css`. The default is th
 |---|---|---|---|
 | `--ma-moire-angle` | `60` (degrees) | `<ma-moire>` | Direction of the diagonal edge. |
 | `--ma-moire-reach` | `2.5` (container widths) | `<ma-moire>` | How far away the turning centre is. |
+| `--ma-rail-rows` | `16` (baselines) | `<ma-rail>` | How much of the content is in view. |
+| `--ma-rail-width` | `var(--ma-r6)` | `<ma-rail>` | The rail's width. |
 
 Which tokens each component and shared module reads. The `@cssprop` column lists the tokens the
 component's source documents with `@cssprop`; the others it reads without documenting.
@@ -267,6 +269,7 @@ component's source documents with `@cssprop`; the others it reads without docume
 | `<ma-meta>` | | `--ma-h`, `--ma-lh`, `--ma-r3`, `--ma-mono`, `--ma-fg-2`, `--ma-rule` |
 | `<ma-mix>` | | `--ma-a`, `--ma-b`, `--ma-mix-layers`, `--ma-mix-src`, `--ma-t3`, `--ma-settle`, `--ma-off` |
 | `<ma-moire>` | `--ma-moire-angle`, `--ma-moire-reach` | `--ma-drift`, `--ma-live`, `--ma-a-light` |
+| `<ma-rail>` | `--ma-rail-rows`, `--ma-rail-width` | `--ma-h`, `--ma-lh`, `--ma-control`, `--ma-r1`, `--ma-r2`, `--ma-r3`, `--ma-r6`, `--ma-sans`, `--ma-mono`, `--ma-fg`, `--ma-fg-2`, `--ma-bg`, `--ma-rule`, `--ma-a-text`, `--ma-focus`, `--ma-afterglow`, `--ma-productive-effects` |
 | `<ma-ref>`, `<ma-note>` | | `--ma-lh`, `--ma-r2`, `--ma-r3`, `--ma-sans`, `--ma-fg`, `--ma-fg-2`, `--ma-b`, `--ma-b-text`, `--ma-focus`, `--ma-t2`, `--ma-glide` |
 | `<ma-row>` | `--ma-row-id`, `--ma-row-main`, `--ma-row-end`, `--ma-row-wide` | `--ma-h`, `--ma-lh`, `--ma-r4`, `--ma-sans`, `--ma-mono`, `--ma-fg`, `--ma-fg-2`, `--ma-raised`, `--ma-rule`, `--ma-a-text`, `--ma-live`, `--ma-live-text`, `--ma-mark-blend`, `--ma-mark-opacity`, `--ma-t2`, `--ma-glide`, `--ma-g` (fallback `--ma-r4`), `--ma-m` (fallback `0px`; `moire="beside"`) |
 | `<ma-status>` | | `--ma-spin`, `--ma-fg-2`, `--ma-bg`, `--ma-a-text`, `--ma-b-text`, `--ma-live`, `--ma-live-text` |
