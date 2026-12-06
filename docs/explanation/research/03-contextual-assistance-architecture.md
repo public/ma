@@ -7,8 +7,8 @@ discussion: nothing here is built yet.
 Contextual assistance does not come out of the box with a web framework. Frameworks model state in
 order to render it, and the DOM records what something looks like, not what it means. An assistant
 needs to know what the person is looking at and trying to do, what it is allowed to say or do about
-it, and when to speak. This note sets out the pieces, which of them ma should provide and which
-each app provides, and what already exists in ma and in wicket's console.
+it, and when to speak. This note sets out the pieces, where each lives (ma, a separate assistance package
+beside it, or the app), and what already exists in ma and in wicket's console.
 
 Two kinds of assistance need the same foundations:
 
@@ -114,21 +114,40 @@ Measure whether assistance led to the task succeeding: time to decide, rework, r
 help followed by success. Not acceptance or open counts. Test with deterministic scenarios, so
 assistance can be checked without a live model.
 
-## What ma provides, and what the app provides
+## Where each piece lives
 
-ma provides the platform half, generic and configurable like everything else in it:
+ma is primarily a design system (Alex, 2026-12-06), so the line is: ma owns what something looks
+like and how it behaves on screen; anything that decides what to say, or when, lives elsewhere.
+That gives three layers.
+
+**ma, the design system.** Parts, with no logic about assistance:
 
 | ma | |
 |---|---|
-| A context controller | Components publish context upward; a view reads the combined context. Built on Lit's context protocol. |
-| The signal vocabulary | ma's components emit the standard events (2) themselves, so every app on ma gets them without instrumenting. |
-| A policy controller | Thresholds, frequency caps, remembered dismissals, queue or interrupt, the backgrounder, one person-facing control (5). The app supplies the rules; ma enforces the policy. |
-| Places | Anchor points in components and a queue part, laid out by the same rules as everything else (6). |
-| Source-aware rendering | A text part that renders by source in the right voice, attributed, with a link to evidence (7). |
+| Places | Anchor points in components, a help-line part beside a field, a queue part, laid out by the same rules as everything else (6). They don't know what fills them. |
+| Rendering by source | A text part that renders `recorded`, `said` or `read` in the right voice, attributed, with a link to evidence (7). ma renders the source it is given; it never works one out. |
+| States | "Needs you", "unknown" and "not done" as states with their own word and shape, beside ma's existing ones. |
+| Component events | Each component documents the events it emits about itself, in one shared vocabulary (2): `ma-field`'s refusal, `Dwell`'s sustained attention, and so on. Emitting them is part of a component's API; collecting them is not ma's job. |
 
-The app provides what only it knows: its context (what its views mean), its own events, its
-feature and command map, its help content, its person model, its inference, and the
-consent boundary.
+**The assistance package**, a second package in ma's repository with its own entry point, docs
+and tests. ma never imports it and it never imports ma; the only contract between them is DOM
+events, attributes and slots. It should not need Lit.
+
+| Assistance package | |
+|---|---|
+| Context registry | Components and views publish context; a view reads the combined context (1). |
+| Signal collector | Turns component and app events into signals at task boundaries (2). |
+| Feature map schema | The shape of an app's map of features and commands (3). |
+| Person model | The optional, local, visible profile of what the person already knows (4). |
+| Policy controller | Thresholds, frequency caps, remembered dismissals, queue or interrupt, the backgrounder, one person-facing control (5). The app supplies the rules. |
+| Consent helpers | Marking which context may leave the page, with redaction (10). |
+
+**The app** provides what only it knows: what its views mean (its context), its own events, its
+feature and command map and help content, its inference, its typed commands and undo (8, 9), and
+what context may leave the page.
+
+The dependency rule that keeps ma a design system: the app uses ma and the assistance package;
+they never use each other.
 
 ## What exists already
 
@@ -153,8 +172,8 @@ policy layer (5), places in ma's components (6), and source on every piece of te
 
 The smallest piece that exercises the whole path, with no model involved:
 
-1. `ma-field` keeps emitting `ma-refused`; the policy controller counts refusals per field.
-2. On the second identical refusal, the policy offers one line beside the field: the field's help
+1. `ma-field` keeps emitting `ma-refused`; the assistance package's policy controller counts refusals per field.
+2. On the second identical refusal, the policy fills ma's help-line part beside the field with one line: the field's help
    from the app's feature map ("Branch names allow letters, digits, `.`, `-`, `_` and `/`", with
    where the rule comes from).
 3. Dismissing it is one action and is remembered until the field's rule or the input changes.
@@ -165,8 +184,8 @@ the approval rather than interrupting.
 
 ## Open questions
 
-- Whether the context controller should be Lit's context protocol (scoped to a subtree) or a
-  page-level registry (simpler, global).
+- Whether the context registry uses the context protocol Lit popularised (scoped to a subtree, plain DOM events, so no Lit needed) or a page-level registry (simpler, global).
+- The assistance package's name.
 - How much of the person model is worth keeping at all, given the privacy cost.
 - Whether help content belongs in ma's docs format (Markdown keyed by feature) or in the app.
 - Emerging standards for sites to expose their actions to in-browser agents, and on-device model
