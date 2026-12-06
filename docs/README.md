@@ -48,6 +48,7 @@ These pages are sorted by what you need them for. New to ma? Start with the tuto
 Research notes:
 
 - [Research supports ma's restraint, not its moving fields](explanation/research/01-design-ideas-overlapping-ma.md): design philosophies, HCI studies, design systems and portfolios that overlap with or argue against ma's ideas (2026-12-06).
+- [Timing and verification decide whether assistance helps](explanation/research/02-contextual-ui-assistance.md): contextual UI assistance from Lumière to agent approvals, and what it means for ma (2026-12-06).
 
 ## Examples
 
