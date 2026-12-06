@@ -99,7 +99,8 @@ Edges cut things off, and there are glimpses of what is beyond the frame.
 way.
 
 **How ma serves it.** Patterns that stop at a deliberate edge rather than filling their box, such
-as the moiré that marks a conflict, which turns about a point far outside the frame. See
+as the moiré that marks a conflict: one field beside the rows in conflict, its ends cut on a
+slant, as if seen through a slot. See
 [foundation](foundation.md#edges-that-imply-something-larger) and
 [motion](motion.md#conflict-moiré).
 

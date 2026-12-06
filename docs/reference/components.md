@@ -267,7 +267,7 @@ export type MaState = 'passed' | 'failed' | 'running' | 'queued' | 'needs-you' |
 ## ma-row
 
 One item in a list, laid on the page's own columns. A row is two baselines tall; a conflict adds
-one baseline per line of its reason (one, where the reason fits on a line). A failed row draws a
+one baseline for its reason, and half of one for each further line it wraps onto. A failed row draws a
 marker in the gutter to its left.
 
 - Class: `MaRow`
@@ -287,34 +287,71 @@ under the end of the `end` slot.
 `location.assign(href)`. Without `href` both attributes are removed. Add `data-ma-door` to the row
 to carry its label into the next page's title (see [rooms](./core.md#rooms)).
 
-**Progress.** While `state` is `running`, the row shows progress as a bar that fills the rule in
-`--ma-live-text`. With `mark` set it instead draws `ma-mark`'s stroke, in `--ma-live`, behind the
-name, as wide as the progress. Both carry `role="progressbar"` with `aria-valuenow` (the progress
-clamped to 0–100, as drawn), `aria-valuemin="0"` and `aria-valuemax="100"`.
+**Progress.** Progress is always on the rule, never under the name, so a person looks for it in
+one place. While `state` is `running` (or whatever the state, with `progress-kind="held"`), the
+rule becomes a bar a third of `--ma-h` thick, from the content edge to the end column, and its form says what the item
+knows:
 
-**Conflict.** With `conflict` set, the row draws an [`ma-moire`](#ma-moire) and a line
-"conflict: `<conflict>`" under the row, in `--ma-row-wide`. The line wraps onto whole baselines,
-so a long reason on a narrow screen makes the row taller rather than run into the next one.
-`moire` says where the moiré goes:
+| `progress-kind` | `progress` and `total` | On the rule | Word | `aria-valuetext` |
+| --- | --- | --- | --- | --- |
+| absent | `progress` is a share, 0–100; `total` is ignored. | Fills in `--ma-live-text`. | | none |
+| `count` | `progress` of `total` things done. | Fills by `progress / total`. | | `212 of 330` |
+| `steps` | `progress` of `total` steps done (whole steps, at most 48). | One segment per step, a gap between them: done steps in `--ma-live-text`, the step under way faintly (40% toward the page), the rest in `--ma-rule`. | | `step 3 of 5`; `5 of 5 steps done` |
+| `estimate` | `progress` so far, of `total`, how long it usually takes (any unit, the same for both). | Fills toward the end, which means "usually done here". Past it, the whole rule in `--ma-a-text`. | `overrun`, past it | `9 of a usual 11`; `overrun: 13, usually 11` |
+| `held` | `progress` of `total` steps done, then held for a person. | The done steps in `--ma-live-text`, as a running row's; the held step hollow (a 1px `--ma-a-text` edge), the rest in `--ma-rule`. Colour A is only on the held step and the word: the one thing that needs someone. | `held` | `held for a person before step 4 of 5` |
+
+With a kind, `total` defaults to 100 and `progress` is clamped to `0..total` (an estimate's
+`progress` may run past it; `aria-valuenow` stops at `total`). The word sits under the `end`
+slot, on the `sub` line, in `--ma-a-text`, so the colour always comes with a word and the row
+keeps its height. A held item is usually `state="needs-you"`; once a person approves it, set
+`progress-kind="steps"` and `state="running"`: the done steps stay as they are and the held
+step becomes the step under way. The bar carries
+`role="progressbar"`, `aria-valuenow`, `aria-valuemin="0"`, `aria-valuemax` (`total`, or 100) and
+`aria-valuetext`. The fill moves by `--ma-productive` (an update is frequent); its colour changes
+by `--ma-expressive` (an overrun or an approval is rare). In forced colours the bar is drawn in
+`CanvasText` on `GrayText`.
+
+**Drawn by hand.** With `mark`, the fill of a share, a count or an estimate is drawn as
+[`ma-mark`](#ma-mark)'s stroke instead: on the rule, as thick as the bar, as wide as the
+progress, in `--ma-live-text` (in `--ma-a-text` once an estimate overruns), not lightened, so it is
+at least 3:1 on the page in both themes. It is repainted when the page's theme changes. It is an
+organic moment: give it to one row at a time, the one a person is waiting on. Steps and held keep
+their segments.
+
+**Conflict.** With `conflict` set, the row shows a line "conflict: `<conflict>`" above its rule,
+inside the row it belongs to, in `--ma-row-wide`: the word "conflict" in `--ma-a-text`, the reason
+in `--ma-fg`. It is small text, so its lines are half a baseline each, with half a baseline under
+it: a one-line reason adds a baseline, and a long reason on a narrow screen makes the row taller by
+half a baseline a line rather than run into the next one. Beside the row it draws an [`ma-moire`](#ma-moire)
+(with `moire-pattern` as its `pattern`), in a strip from the middle of the gutter to its right out
+to the page's edge (half of `--ma-g` plus `--ma-m`, which `.ma-grid` sets; outside one, half of
+`--ma-r4`), clear of its text. Every conflicting row in one list draws one field, spanning them,
+with its ends cut, so two conflicting rows show one field beside both. `moire` says where it goes:
 
 | `moire` | The moiré |
 | --- | --- |
-| absent or `over` | Over the whole row, under its text (the default). |
-| `beside` | Beside the row, in the gutter and margin to its left (`--ma-g` plus `--ma-m`, which `.ma-grid` sets; outside one, `--ma-r4`), clear of its text. The failure marker hangs in the same strip. |
+| absent or `beside` | Beside the row, as above (the default). |
 | `off` | None. The reason line still shows. |
 
-When `conflict` or `moire` changes, every `ma-row[conflict]` in the same parent calls `place()` on
-its moiré on the next frame.
+There is no moiré over the row: under its text it took secondary text under 4.5:1 on dark.
+
+When `conflict` clears, the reason and the moiré are kept, the moiré with `leaving` set, until it
+has faded out, so the row closes up once, after nothing else is moving; a conflict that comes back before then takes it back. When `conflict` or `moire`
+changes, every `ma-row[conflict]` in the same parent calls `place()` on its moiré on the next
+frame.
 
 ### Attributes and properties
 
 | Property | Attribute | Type | Default | Reflects | Meaning |
 | --- | --- | --- | --- | --- | --- |
 | `state` | `state` | `MaState` (see [ma-status](#ma-status)) | `'queued'` | yes | Passed to the row's `ma-status`; `running` shows progress, `failed` the gutter marker, `skipped` dims the name to `--ma-fg-2`. |
-| `progress` | `progress` | `number` | `0` | no | 0–100, shown while running; values outside are clamped. |
-| `mark` | `mark` | `boolean \| undefined` | `undefined` | yes | Show progress as a highlighter stroke behind the name instead of a bar. |
-| `conflict` | `conflict` | `string \| undefined` | `undefined` | yes | Why this item clashes with another; shows the moiré and the reason. |
-| `moire` | `moire` | `'over' \| 'beside' \| 'off' \| undefined` | `undefined` (over) | yes | Where the conflict's moiré goes (see Conflict above). |
+| `progressKind` | `progress-kind` | `MaProgressKind \| undefined`: `'count' \| 'steps' \| 'estimate' \| 'held'` | `undefined` | yes | The form progress takes (see Progress above). |
+| `progress` | `progress` | `number` | `0` | no | How far it has got: 0–100 with no kind, else in the kind's unit, of `total`. Clamped as above. |
+| `total` | `total` | `number \| undefined` | `undefined` (100) | no | With a kind: the things to do, the steps, or the usual duration. |
+| `mark` | `mark` | `boolean \| undefined` | `undefined` | yes | Draw the rule's fill by hand (see Drawn by hand above). |
+| `conflict` | `conflict` | `string \| undefined` | `undefined` | yes | Why this item clashes with another; shows the reason and the moiré. |
+| `moire` | `moire` | `'beside' \| 'off' \| undefined` | `undefined` (beside) | yes | Where the conflict's moiré goes (see Conflict above). |
+| `moirePattern` | `moire-pattern` | `MaMoirePattern \| undefined` (see [ma-moire](#ma-moire)) | `undefined` (dots) | yes | The moiré's screens. |
 | `href` | `href` | `string \| undefined` | `undefined` | yes | Makes the row a link. |
 
 ### Slots
@@ -336,9 +373,12 @@ part that should reach out of its column needs `overflow: visible`.
 | `state` | The row's `ma-status`. |
 | `id`, `name`, `sub`, `end` | The columns holding the `id`, default, `sub` and `end` slots. |
 | `rule` | The 1px line under the row. |
-| `progress` | While running: the bar, or with `mark` the stroke. |
-| `progress-fill` | The bar's filled part (not drawn with `mark`). |
+| `progress` | The progress on the rule: the bar, the steps' row of segments, or with `mark` the stroke. |
+| `progress-fill` | The bar's filled part (a share, a count or an estimate, without `mark`). |
+| `progress-step` | Each step's segment (`steps`, `held`), with `data-s` set to `done`, `now` or `todo`. |
+| `progress-word` | The word under the end: `overrun` or `held`. |
 | `conflict` | The "conflict: …" line. |
+| `conflict-word` | The word "conflict" in it. |
 | `moire` | The `ma-moire`, when it is drawn. |
 
 The failure marker is the host's `::before`; style it as `ma-row[state="failed"]::before`.
@@ -353,13 +393,16 @@ None of its own.
 | Property | Use |
 | --- | --- |
 | `--ma-row-id` | Columns of the `id` slot. |
-| `--ma-row-main` | Columns of the name, the `sub` slot and the progress stroke. |
-| `--ma-row-end` | Columns of the `end` slot. |
+| `--ma-row-main` | Columns of the name and the `sub` slot. |
+| `--ma-row-end` | Columns of the `end` slot and the progress word. |
 | `--ma-row-wide` | Columns of the conflict line. |
-| `--ma-m` | With `moire="beside"`, part of the moiré's width (with `--ma-g`). `.ma-grid` sets it; elsewhere it is `0px`. |
-| `--ma-g` | Offset of the failure marker into the gutter, and with `moire="beside"` part of the moiré's width. `.ma-grid` sets it from `--ma-gutter` for everything inside it; outside a `.ma-grid` it falls back to `--ma-r4`. |
-| `--ma-live`, `--ma-live-text` | Progress colour. `--ma-live` is read once, when the stroke is first drawn. |
-| `--ma-mark-blend`, `--ma-mark-opacity` | Blend mode and opacity of the progress stroke. |
+| `--ma-m` | Part of the moiré's strip (with half of `--ma-g`). `.ma-grid` sets it; elsewhere it is `0px`. |
+| `--ma-g` | Offset of the failure marker into the gutter, and half of it part of the moiré's strip. `.ma-grid` sets it from `--ma-gutter` for everything inside it; outside a `.ma-grid` it falls back to `--ma-r4`. |
+| `--ma-live-text` | Progress colour; the hand-drawn stroke reads it when it paints. |
+| `--ma-a-text` | An overrun estimate, a held item's held step, and the word. |
+| `--ma-productive`, `--ma-productive-spatial` | How the fill moves. |
+| `--ma-expressive`, `--ma-expressive-effects` | How the fill's colour changes (an overrun, an approval). |
+| `--ma-r1` | Half of it is the gap between steps. |
 
 Also reads `--ma-h`, `--ma-lh`, `--ma-sans`, `--ma-mono`, `--ma-fg`, `--ma-fg-2`, `--ma-a-text`,
 `--ma-raised`, `--ma-rule`, `--ma-t2` and `--ma-glide`. The defaults of the placement tokens are
@@ -377,8 +420,11 @@ None beyond `LitElement`.
     <span slot="id">#7</span><span data-ma-door-label>feat/tokens</span>
     <span slot="sub">a1b2c3d</span><span slot="end">4 min</span>
   </ma-row>
-  <ma-row state="running" progress="40" mark>main</ma-row>
-  <ma-row state="failed" conflict="b">a</ma-row>
+  <ma-row state="running" progress-kind="steps" progress="2" total="5">deploy → eu-west</ma-row>
+  <ma-row state="running" progress-kind="estimate" progress="13" total="11">e2e (chrome)</ma-row>
+  <ma-row state="needs-you" progress-kind="held" progress="3" total="5">main → production</ma-row>
+  <ma-row state="running" progress-kind="count" progress="34" total="120" mark>fix/retry</ma-row>
+  <ma-row state="running" conflict="#4812 is also deploying to eu-west" moire-pattern="lines">feat/tokens</ma-row>
 </div>
 ```
 
@@ -571,23 +617,29 @@ None.
 
 ```ts
 export interface Strokes { b: string; l: string; r: string }
-export interface StrokeOptions { seed?: number; opacity?: number; surface?: string }
+export interface StrokeOptions { seed?: number; opacity?: number; surface?: string; tint?: number }
 export function strokes(hex: string, italic: boolean, options?: StrokeOptions): Strokes;
 export function hexOf(colour: string, fallback: string): string;
+export interface Paintable { paint(): void }
+export function watchTheme(p: Paintable): void;
+export function unwatchTheme(p: Paintable): void;
 ```
 
 `strokes()` returns the stroke's body (`b`), left end (`l`) and right end (`r`) as CSS `url()`
-images in `hex` (a `#rrggbb` colour) lightened toward white. The options:
+images in `hex` (a `#rrggbb` colour), lightened toward white by `tint`. The options:
 
 | Option | Default | Effect |
 | --- | --- | --- |
 | `seed` | `0` | A whole number. Each seed moves the edges and the streaks; `0` draws ma's own stroke, exactly as `strokes(hex, italic)` did before seeds. Deterministic. |
 | `opacity` | `1` | From 0 to 1: the colour is mixed toward `surface` by `1 - opacity`. |
 | `surface` | `#ffffff` | The colour under the stroke (`#rrggbb`); the streaks are drawn in it. |
+| `tint` | `.34` | From 0 to 1: how far the colour is lightened toward white first. The default is a highlighter's tint, for a stroke behind text; `0` draws the colour itself, for a stroke that stands alone and must reach 3:1 on the page. |
 
-Results are cached by colour, slant, seed, opacity and surface. `ma-row` uses it for its progress
-stroke (with its own CSS opacity). `hexOf()` turns any CSS colour into `#rrggbb` through a canvas,
-or returns `fallback`.
+Results are cached by colour, slant, seed, opacity, surface and tint. `ma-row` uses it for its
+hand-drawn progress (`tint: 0`, in `--ma-live-text`). `hexOf()` turns any CSS colour into
+`#rrggbb` through a canvas, or returns `fallback`. `watchTheme(p)` calls `p.paint()` whenever the
+page's theme changes (the system's colour scheme, or `class`, `data-ma-pair` or `style` on
+`<html>`), until `unwatchTheme(p)`; every mark and every `ma-row` with `mark` uses it.
 
 ### Example
 
@@ -651,65 +703,94 @@ None.
 
 ## ma-moire
 
-Two overlapping grids of dots, one in `--ma-live` and one in `--ma-a-light`. The second grid turns about a
-point far outside the frame and ends at one straight diagonal edge. `ma-row` uses it to show a
-conflict.
+Two things in conflict, as interference between two fine screens, one in `--ma-live` and one in
+`--ma-a-light`. `ma-row` uses it to show a conflict.
 
 - Class: `MaMoire`
 - Import: `ma/elements/ma-moire.js` (registers `ma-moire`), `ma/components/ma-moire.js` (class)
 
 The host is `position: absolute; inset: 0`, so it fills its nearest positioned ancestor, and is
-`pointer-events: none`. On connect it sets `aria-hidden="true"`.
+`pointer-events: none`. On connect it sets `aria-hidden="true"`: the meaning is in the text beside
+it (`ma-row`'s reason line). In forced colours it is not drawn.
 
-**Shared field.** Geometry is computed in a container's coordinates: when the element is in a shadow
-root, the shadow host's parent (for `ma-row`, the list); otherwise its `offsetParent`, else its
-parent. Every `ma-moire` under the same container draws the same field, so neighbouring instances
-show one continuous slice of it. A `ResizeObserver` on the container calls `place()`.
+**One field.** Geometry is in a container's coordinates: for an element in a shadow root, the
+shadow host's parent (for `ma-row`, the list); otherwise its `offsetParent`, else its parent.
+Every `ma-moire` under one container draws one field, spanning all of their boxes, with its top
+and bottom ends cut on a slant (`--ma-h`; the top rises and the bottom falls toward the right):
+open beside each instance, closed between them. A `ResizeObserver` on the container calls
+`place()`, and so does an instance joining or leaving.
 
-**Sweep.** One shared 100 ms timer turns every connected instance. The angle goes from 15° to 35°
-and back over `--ma-drift`; with `--ma-drift` at `0s` (reduced motion) it stays still.
+**Forms once, then holds.** When the first instance in a field connects, the second screen turns
+from on top of the first to its place (dots, lines) or shifts (rings), over `--ma-expressive` with
+`--ma-expressive-spatial`, redrawn every frame while it moves; then the field is still and nothing
+runs. Each instance fades in over `--ma-expressive` with `--ma-expressive-effects`. Under reduced
+motion `--ma-expressive` is `1ms`, so it is formed at once. Moving an instance in the page, or
+calling `place()`, does not form it again.
+
+**Safe form.** The values are in the exported `MOIRE`, in CSS px (about 1/40 of a degree at 60 cm):
+
+| | Value | At 60 cm |
+| --- | --- | --- |
+| `pitch`, the screens' period | `4` | about 9.9 cycles per degree |
+| `fringe`, the interference's period | `64` | about 0.62 cycles per degree |
+| `contrast`, the screens' peak where they coincide, against `--ma-bg` | `1.8` | |
+
+Both periods stay out of the 1.5–7 cycles per degree that make patterns uncomfortable. Dots and
+lines turn by `2·asin(pitch / (2·fringe))`, about 3.6°; rings' second centre moves down by
+`pitch·R / fringe`, with the centre `R` (three times the field's larger side) to the field's left.
+The field is drawn on a canvas per device pixel, from a profile cut at as many harmonics as the
+pixels hold, and the two screens add rather than multiply, so there is no detail finer than the
+device can show: a turned screen does not beat against the pixel grid at 1x, as a crisp 3px dot
+screen turned 4° does (about 2.8 cycles per degree). The tests measure it at 1x and 2x.
 
 ### Attributes and properties
 
-None public. The internal state `_g` holds a `MoireGeometry` (or `null` before the first
-`place()`).
+| Property | Attribute | Type | Default | Reflects | Meaning |
+| --- | --- | --- | --- | --- | --- |
+| `pattern` | `pattern` | `MaMoirePattern \| undefined`: `'dots' \| 'lines' \| 'rings'` | `undefined` (dots) | yes | The screens: dot screens, lines at `--ma-moire-angle`, or rings about a centre far to the field's left. |
+| `leaving` | `leaving` | `boolean \| undefined` | `undefined` | yes | The conflict has ended: fade out over `--ma-expressive`, then fire `ma-moire-gone`. Cleared before then, it fades back in. |
+| `geometry` | | read-only | `null` until placed | | Where it sits: its box (`x`, `y`, `w`, `h`) and the field's (`fx`, `fy`, `fw`, `fh`) in the container's coordinates, the cut's drop (`cut`), the turn's centre (`centre`) and how far the turn has got (`k`, 0 to 1). |
+| `formed` | | `Promise<void>`, read-only | | | Resolves once its field has formed. |
 
-### Slots, parts, events
+### Slots, parts
 
 None.
+
+### Events
+
+| Event | When |
+| --- | --- |
+| `ma-moire-gone` | The fade after `leaving` has finished. Not composed and does not bubble: it is for the element that holds it (`ma-row` removes it then). |
 
 ### Custom properties read
 
 | Property | Use | Default |
 | --- | --- | --- |
-| `--ma-moire-angle` | Direction of the diagonal edge, in degrees. | `60` |
-| `--ma-moire-reach` | Distance to the turning centre, in container widths. | `2.5` |
-| `--ma-drift` | One sweep there and back (`s` or `ms`). | `0` when unset or not a number |
-| `--ma-live`, `--ma-a-light` | Dot colours. | none |
+| `--ma-moire-angle` | Direction of the lines pattern, in degrees. | `60` |
+| `--ma-live`, `--ma-a-light` | The two screens' colours. | none |
+| `--ma-bg` | The page under it: the screens' strength is set against it. | none |
+| `--ma-h` | How far the cut ends slant. | |
+| `--ma-expressive`, `--ma-expressive-spatial`, `--ma-expressive-effects` | The turn and the fades. | |
 
 ### Methods
 
 | Method | Returns | Effect |
 | --- | --- | --- |
-| `place()` | `void` | Recomputes the geometry from the container's and the element's boxes, then calls `turn()`. Call it after the container's contents move. |
-| `turn(now: number)` | `void` | Sets the turning grid's angle for time `now` (milliseconds, as `performance.now()`). |
+| `place()` | `void` | Recomputes where it sits in its field, then draws. Call it after the container's contents move. |
+| `draw()` | `void` | Draws its slice of the field as it is now. |
 
 ### Other exports
 
 ```ts
-export interface MoireGeometry { ox: number; oy: number; w: number; h: number; cx: number; cy: number; cut: string; aw: number; ah: number }
+export type MaMoirePattern = 'dots' | 'lines' | 'rings';
+export const MOIRE: { readonly pitch: 4; readonly fringe: 64; readonly contrast: 1.8 };
 ```
-
-`ox`, `oy`: the element's offset in the container. `w`, `h`: the container's size. `aw`, `ah`:
-the element's own size; the dots are drawn over the element's box, so an instance placed outside
-its container (as `ma-row`'s `moire="beside"` is) still shows its slice of the field. `cx`, `cy`: the
-turning centre. `cut`: the polygon that clips the turning grid.
 
 ### Example
 
 ```html
 <div style="position: relative; height: 3rem">
-  <ma-moire></ma-moire>
+  <ma-moire pattern="lines"></ma-moire>
 </div>
 ```
 
@@ -1238,5 +1319,5 @@ The ticks as two SVG paths in a box 1000 wide and 1 tall, standing on its foot.
 ## See also
 
 - [Core](./core.md): `define()`, the controllers and rooms.
-- [Motion](../explanation/motion.md): settling, jolts and drift.
+- [Motion](../explanation/motion.md): settling, jolts and the conflict's moiré.
 - [Outcomes](../explanation/outcomes.md).

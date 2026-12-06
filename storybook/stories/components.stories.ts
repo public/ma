@@ -25,22 +25,50 @@ export const Status = () => frame(html`${[['needs-you', 'needs you'], ['failed',
 
 /** A list of runs on the page's columns: one running (its rule fills), one failed, one passed, one skipped. */
 export const Row = {
-  args: { state: 'running', progress: 40, conflict: '', moire: 'over', mark: false },
-  argTypes: { state: { control: 'select', options: ['running', 'needs-you', 'passed', 'failed', 'queued', 'skipped'] }, conflict: { control: 'select', options: ['', '#4812 is also deploying to eu-west'] }, moire: { control: 'select', options: ['over', 'beside', 'off'] }, progress: { control: { type: 'range', min: 0, max: 100 } } },
-  render: (a: { state: string; progress: number; conflict: string; moire: string; mark: boolean }) => html`<main class="ma-grid" style="padding-block: var(--ma-lh)"><div class="ma-sub" style="grid-column: 2 / -2">
-    <ma-row state=${a.state} .progress=${a.progress} ?mark=${a.mark} conflict=${a.conflict || nothing} moire=${a.moire}><span slot="id">#4813</span>feat/lit-tokens<span slot="sub">eu-west · started 2 min ago</span><span slot="end">0:45</span></ma-row>
+  args: { state: 'running', kind: '', progress: 40, total: 100, conflict: '', moire: 'beside', mark: false },
+  argTypes: { kind: { control: 'select', options: ['', 'count', 'steps', 'estimate', 'held'] }, total: { control: { type: 'number', min: 1 } }, state: { control: 'select', options: ['running', 'needs-you', 'passed', 'failed', 'queued', 'skipped'] }, conflict: { control: 'select', options: ['', '#4812 is also deploying to eu-west'] }, moire: { control: 'select', options: ['beside', 'off'] }, progress: { control: { type: 'range', min: 0, max: 100 } } },
+  render: (a: { state: string; kind: string; progress: number; total: number; conflict: string; moire: string; mark: boolean }) => html`<main class="ma-grid" style="padding-block: var(--ma-lh)"><div class="ma-sub" style="grid-column: 2 / -2">
+    <ma-row state=${a.state} progress-kind=${a.kind || nothing} .progress=${a.progress} .total=${a.total} ?mark=${a.mark} conflict=${a.conflict || nothing} moire=${a.moire}><span slot="id">#4813</span>feat/lit-tokens<span slot="sub">eu-west · started 2 min ago</span><span slot="end">0:45</span></ma-row>
     <ma-row state="failed"><span slot="id">#4811</span>fix/rhythm<span slot="sub">staging · exit 1: baseline drift 2px</span><span slot="end">0:41</span></ma-row>
     <ma-row state="passed"><span slot="id">#4812</span>main<span slot="sub">eu-west</span><span slot="end">3:12</span></ma-row>
     <ma-row state="skipped"><span slot="id">#4810</span>docs/typo<span slot="sub">no code changed</span><span slot="end">–</span></ma-row>
   </div></main>`,
 };
 
-/** Two runs in conflict, the moiré over the rows, beside them, and off: the reason shows in each. */
-export const RowConflict = () => html`<main class="ma-grid" style="padding-block: var(--ma-lh)">${(['over', 'beside', 'off'] as const).map(m => html`
-  <p class="ma-meta-line" style="grid-column: 2 / -2">moire="${m}"</p>
+/** Progress takes the form of what is known, always on the rule: a count, steps, an estimate (under
+ *  and over its usual time), held for a person (colour A only on the held step and its word), and a run once approved; the last row draws
+ *  its fill by hand, the one run a person is waiting on. */
+export const RowProgress = () => html`<main class="ma-grid" style="padding-block: var(--ma-lh)"><div class="ma-sub" style="grid-column: 2 / -2">
+  <ma-row state="running" progress-kind="count" progress="212" total="330"><span slot="id">#5521</span>test (linux)<span slot="sub">212 of 330 tests · runner-1</span><span slot="end">4:10</span></ma-row>
+  <ma-row state="running" progress-kind="steps" progress="2" total="5"><span slot="id">#5522</span>deploy → eu-west<span slot="sub">step 3 of 5: migrate</span><span slot="end">3:30</span></ma-row>
+  <ma-row state="running" progress-kind="estimate" progress="9" total="11"><span slot="id">#5523</span>e2e (chrome)<span slot="sub">usually 11 · 9 min so far</span><span slot="end">9:02</span></ma-row>
+  <ma-row state="running" progress-kind="estimate" progress="13" total="11"><span slot="id">#5520</span>e2e (firefox)<span slot="sub">usually 11 · 13 min so far</span><span slot="end">13:02</span></ma-row>
+  <ma-row state="needs-you" progress-kind="held" progress="3" total="5"><span slot="id">#5524</span>main → production<span slot="sub">waits for your approval before roll out</span><span slot="end">–</span></ma-row>
+  <ma-row state="running" progress-kind="steps" progress="3" total="5"><span slot="id">#5519</span>main → staging<span slot="sub">approved · step 4 of 5: roll out</span><span slot="end">5:12</span></ma-row>
+  <ma-row state="running" progress-kind="count" progress="34" total="120" mark><span slot="id">#5525</span>fix/retry · e2e<span slot="sub">re-run by sam, who is waiting on it · 34 of 120</span><span slot="end">2:02</span></ma-row>
+</div></main>`;
+
+/** Two runs deploying to one target, with a run between them that does not conflict: one field
+ *  beside both, its ends cut, forming once when the conflict starts (switch "conflict" off and on to
+ *  see it form and fade), in each pattern; then moire="off", where the reason still shows. */
+export const RowConflict = {
+  args: { conflict: true, pattern: 'dots' },
+  argTypes: { pattern: { control: 'select', options: ['dots', 'lines', 'rings'] } },
+  render: (a: { conflict: boolean; pattern: string }) => html`<main class="ma-grid" style="padding-block: var(--ma-lh)">${(['beside', 'off'] as const).map(m => html`
+    <p class="ma-meta-line" style="grid-column: 2 / -2">moire="${m}"${m === 'beside' ? html` moire-pattern="${a.pattern}"` : nothing}</p>
+    <div class="ma-sub" style="grid-column: 2 / -2; margin-bottom: var(--ma-lh)">
+      <ma-row state="running" progress="62" conflict=${a.conflict ? '#4812 is also deploying to eu-west' : nothing} moire=${m} moire-pattern=${a.pattern}><span slot="id">#4813</span>feat/lit-tokens<span slot="sub">→ eu-west · started 2 min ago</span><span slot="end">1:10</span></ma-row>
+      <ma-row state="running" progress="30"><span slot="id">#4814</span>docs/runners<span slot="sub">→ staging</span><span slot="end">0:40</span></ma-row>
+      <ma-row state="running" progress="80" conflict=${a.conflict ? '#4813 is also deploying to eu-west' : nothing} moire=${m} moire-pattern=${a.pattern}><span slot="id">#4812</span>main<span slot="sub">→ eu-west</span><span slot="end">4:02</span></ma-row>
+    </div>`)}</main>`,
+};
+
+/** The three patterns side by side, each beside its own pair of conflicting runs. */
+export const RowConflictPatterns = () => html`<main class="ma-grid" style="padding-block: var(--ma-lh)">${(['dots', 'lines', 'rings'] as const).map(p => html`
+  <p class="ma-meta-line" style="grid-column: 2 / -2">moire-pattern="${p}"</p>
   <div class="ma-sub" style="grid-column: 2 / -2; margin-bottom: var(--ma-lh)">
-    <ma-row state="running" progress="62" conflict="#4812 is also deploying to eu-west" moire=${m}><span slot="id">#4813</span>feat/lit-tokens<span slot="sub">eu-west · started 2 min ago</span><span slot="end">1:10</span></ma-row>
-    <ma-row state="needs-you" conflict="#4813 is also deploying to eu-west" moire=${m}><span slot="id">#4812</span>main<span slot="sub">waiting for an approval</span><span slot="end">4:02</span></ma-row>
+    <ma-row state="running" progress="62" conflict="#4812 is also deploying to eu-west" moire-pattern=${p}><span slot="id">#4813</span>feat/lit-tokens<span slot="sub">→ eu-west</span><span slot="end">1:10</span></ma-row>
+    <ma-row state="running" progress="80" conflict="#4813 is also deploying to eu-west" moire-pattern=${p}><span slot="id">#4812</span>main<span slot="sub">→ eu-west</span><span slot="end">4:02</span></ma-row>
   </div>`)}</main>`;
 
 /** An app styling the row's parts from outside, keeping the roles: a thicker bar, a stronger rule, no end column. */
@@ -72,8 +100,12 @@ export const Mix = {
   render: (a: { unsettled: boolean }) => html`<main class="ma-grid" style="padding-block: var(--ma-lh)"><ma-mix style="grid-column: 1 / -1; font: 300 var(--ma-r6)/calc(var(--ma-lh) * 3) var(--ma-serif)" ?unsettled=${a.unsettled}>Waiting for a runner</ma-mix></main>`,
 };
 
-/** Two things in conflict: the field moves only while the conflict lasts. */
-export const Moire = () => html`<div style="position: relative; height: 60vh"><ma-moire style="position: absolute; inset: 0"></ma-moire></div>`;
+/** Two things in conflict, on their own: the field forms once, then holds still. */
+export const Moire = {
+  args: { pattern: 'dots' },
+  argTypes: { pattern: { control: 'select', options: ['dots', 'lines', 'rings'] } },
+  render: (a: { pattern: string }) => html`<main class="ma-grid" style="padding-block: var(--ma-lh)"><div style="grid-column: 2 / 6; position: relative; height: calc(var(--ma-lh) * 6)"><ma-moire pattern=${a.pattern}></ma-moire></div></main>`,
+};
 
 export const RefAndNote = () => frame(html`<p style="max-width: 40rem">Logs are kept for 30 days<ma-ref for="n1"></ma-ref> after a run ends.</p><ma-note id="n1">Set for the whole service; a branch can only shorten it.</ma-note>`);
 

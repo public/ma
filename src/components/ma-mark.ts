@@ -20,6 +20,9 @@ export interface StrokeOptions {
   opacity?: number;
   /** the colour under the stroke, #rrggbb (default #ffffff); its streaks are drawn in it too */
   surface?: string;
+  /** how far the colour is lightened toward white first, from 0 to 1 (default .34, a highlighter's
+   *  tint behind text); 0 draws it in the colour itself, as a mark that stands alone needs */
+  tint?: number;
 }
 const cache = new Map<string, Strokes>();
 const channels = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
@@ -37,11 +40,11 @@ function wander(d: string, next: () => number): string {
 /* The stroke's three pieces (body, left and right ends) as CSS images, in a colour (#rrggbb)
    lightened toward white; ma-row draws progress with them too. Deterministic, and cached by every
    input, so a page of marks with different seeds draws each once. */
-export function strokes(hex: string, italic: boolean, { seed = 0, opacity = 1, surface = '#ffffff' }: StrokeOptions = {}): Strokes {
-  const key = [hex, italic, seed, opacity, surface].join('|');
+export function strokes(hex: string, italic: boolean, { seed = 0, opacity = 1, surface = '#ffffff', tint = .34 }: StrokeOptions = {}): Strokes {
+  const key = [hex, italic, seed, opacity, surface, tint].join('|');
   if (cache.has(key)) return cache.get(key)!;
-  const under = channels(surface), k = Math.max(0, Math.min(1, opacity));
-  const c = toHex(channels(hex).map((v, i) => Math.round(v * .66 + 255 * .34) * k + under[i] * (1 - k)));
+  const under = channels(surface), k = Math.max(0, Math.min(1, opacity)), w = Math.max(0, Math.min(1, tint));
+  const c = toHex(channels(hex).map((v, i) => Math.round(v * (1 - w) + 255 * w) * k + under[i] * (1 - k)));
   /* the streaks are gaps in the ink: the surface showing through */
   const streak = under.map(v => +(v / 255).toFixed(3));
   const filt = (n: number) => `<filter id='f' x='-10%' y='-25%' width='120%' height='150%'><feTurbulence type='fractalNoise' baseFrequency='0.006 0.3' numOctaves='2' seed='${n}' result='t'/><feDisplacementMap in='SourceGraphic' in2='t' scale='5' xChannelSelector='R' yChannelSelector='G' result='d'/><feTurbulence type='fractalNoise' baseFrequency='0.012 0.8' seed='${n + 5}' result='s'/><feColorMatrix in='s' values='0 0 0 0 ${streak[0]} 0 0 0 0 ${streak[1]} 0 0 0 0 ${streak[2]} 0 0 0 0.6 -0.24' result='w'/><feComposite in='w' in2='d' operator='atop'/></filter>`;
@@ -71,11 +74,16 @@ export function hexOf(colour: string, fallback: string): string {
   return /^#[0-9a-f]{6}$/i.test(v) ? v : fallback;
 }
 
-/* every connected mark, repainted when the page's theme changes: the system setting, or a class or
-   colour pair on <html>. A theme or pair set on part of a page needs paint() called there. */
-const marks = new Set<MaMark>();
+/* everything drawn with strokes() (each ma-mark, and ma-row's progress with [mark]), repainted when
+   the page's theme changes: the system setting, or a class or colour pair on <html>. A theme or pair
+   set on part of a page needs paint() called there. */
+export interface Paintable { paint(): void }
+const marks = new Set<Paintable>();
 let watching = false;
-function watchTheme() {
+/** repaint `p` whenever the page's theme changes, until unwatchTheme(p) */
+export function watchTheme(p: Paintable) { marks.add(p); listen(); }
+export function unwatchTheme(p: Paintable) { marks.delete(p); }
+function listen() {
   if (watching) return;
   watching = true;
   const repaint = () => requestAnimationFrame(() => marks.forEach(m => m.paint()));
@@ -98,8 +106,8 @@ export class MaMark extends LitElement {
   `;
   declare seed: number;
   constructor() { super(); this.seed = 0; }
-  connectedCallback() { super.connectedCallback(); marks.add(this); watchTheme(); requestAnimationFrame(() => this.paint()); }
-  disconnectedCallback() { super.disconnectedCallback(); marks.delete(this); }
+  connectedCallback() { super.connectedCallback(); watchTheme(this); requestAnimationFrame(() => this.paint()); }
+  disconnectedCallback() { super.disconnectedCallback(); unwatchTheme(this); }
   updated(changed: Map<string, unknown>) { if (changed.has('seed') && changed.get('seed') !== undefined) this.paint(); }
   /* repaints itself when the theme changes on <html> or in the system; call it after colour A, the
      surface or the mark's opacity change anywhere else (a theme class on part of the page) */

@@ -53,14 +53,20 @@ field's message line is always there, the message appears without moving anythin
 ### Conflict: moiré
 
 When two things conflict (two runs that would deploy to the same place, two changes to the same
-value), ma shows it with `<ma-moire>`: two overlapping dot patterns, one turning slowly about a
-point far outside the frame, cut off at a straight diagonal edge. It drifts only while the conflict
-lasts, over a long period (`--ma-drift`), and every instance in the same container shares one
-pattern and one clock, so several conflicting rows show one continuous field rather than several
-competing ones.
+value), ma shows it with `<ma-moire>`: two fine screens laid over each other, one in the live
+colour and one in colour A, beside the conflicting rows and never under their text. When the
+conflict starts, the second screen turns a few degrees (or, for rings, shifts a few pixels) and the
+interference forms, by the expressive tokens; then it holds still. When the conflict ends it fades
+out. Every instance in the same container draws one field, so two conflicting rows show one field
+beside both, its ends cut on a slant, rather than two competing ones.
 
-The slow drift says "this is unresolved" without demanding immediate action the way a flashing
-warning would. When the conflict ends, the pattern goes, and the screen is still again.
+The start of a movement is what draws the eye; continuing it adds little but distraction. So the
+moiré moves once, at the moment the conflict appears, and then stays as a quiet, still mark that
+the conflict is unresolved. It is kept in the form the evidence on uncomfortable patterns allows:
+faint (under 2:1 on the page), with both its fine screen (about 10 cycles per degree at 60 cm) and
+its fringes (about 0.6) away from the 1.5 to 7 cycles per degree that people find hardest to look
+at, and drawn from a profile no sharper than the device's pixels, so it does not beat against the
+pixel grid at 1x.
 
 ### Dwell before going inside
 
@@ -138,7 +144,7 @@ question.
 ## Durations from tokens
 
 Every duration and easing comes from a token: four durations (`--ma-t1` to `--ma-t4`), the time to
-move between pages (`--ma-through`), a running indicator's turn (`--ma-spin`), the moiré's drift,
+move between pages (`--ma-through`), a running indicator's turn (`--ma-spin`),
 dwell and leave times, the afterglow, two curves (`--ma-settle`, which overshoots slightly and comes
 back, and `--ma-glide`, which slows smoothly into place), and the frequency tokens above, which
 name which of these suits a movement. A component never writes a duration of its own.
@@ -150,8 +156,8 @@ time. Values are in [the token reference](../reference/tokens.md).
 ## Reduced motion, in one place
 
 ma handles `prefers-reduced-motion` in `tokens.css` and nowhere else. When it is set, every
-duration that moves something becomes almost instant and anything that loops (the running arc, the
-moiré's drift) stops. Components need no reduced-motion code of their own, because their durations
+duration that moves something becomes almost instant and anything that loops (the running arc)
+stops. Components need no reduced-motion code of their own, because their durations
 come from the tokens that change.
 
 One duration is kept: the afterglow. Reduced motion is about movement, and a fade in place moves

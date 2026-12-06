@@ -58,7 +58,6 @@
     --ma-through: .7s;                         /* moving between rooms */
     --ma-dim: brightness(.72) saturate(.85);   /* what is not where to look */
     --ma-spin: 1.2s;                           /* one turn of a running indicator */
-    --ma-drift: 24s;                           /* slow movement that lasts as long as a state does (moiré) */
     --ma-dwell: .5s; --ma-leave: .3s;          /* settle before going inside; grace before leaving */
 
     /* motion by how often a person meets it: the more often, the less it moves.
@@ -156,9 +155,9 @@
 
   /* the one place reduced motion is handled: every transition that moves something becomes
      (almost) instant (--ma-productive and --ma-expressive follow --ma-t1 and --ma-t3), and anything
-     that loops (spin, drift) stops, because a 0s loop does not move. --ma-afterglow stays: it is an
+     that loops (the running arc's spin) stops, because a 0s loop does not move. --ma-afterglow stays: it is an
      opacity-only fade, and the cue it carries would be lost at 1ms (see its comment above). */
   @media (prefers-reduced-motion: reduce) {
-    :root { --ma-t1: 1ms; --ma-t2: 1ms; --ma-t3: 1ms; --ma-t4: 1ms; --ma-through: 1ms; --ma-drift: 0s; --ma-spin: 0s; }
+    :root { --ma-t1: 1ms; --ma-t2: 1ms; --ma-t3: 1ms; --ma-t4: 1ms; --ma-through: 1ms; --ma-spin: 0s; }
   }
 }

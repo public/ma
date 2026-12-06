@@ -106,8 +106,8 @@ wrong place.
 ## Edges that imply something larger
 
 Patterns and textures in ma stop at a deliberate edge, slightly off the grid, rather than filling
-their box. The moiré that marks a conflict ends at one straight diagonal edge, and its pattern
-turns about a point far outside the frame; the grain behind a headline fades out above and below.
+their box. The moiré that marks a conflict is one field beside
+the conflicting rows, its top and bottom cut on a slant; the grain behind a headline fades out above and below.
 
 A pattern that fills its box exactly reads as decoration on that box. One that is cut off reads as
 part of something that continues beyond what you can see, which is what a screen onto a running

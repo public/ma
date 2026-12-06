@@ -2,45 +2,69 @@ import { LitElement, html, css, nothing } from 'lit';
 import type { PropertyValues } from 'lit';
 import '../elements/ma-status.js';
 import '../elements/ma-moire.js';
-import { strokes } from './ma-mark.js';
+import { strokes, hexOf, watchTheme, unwatchTheme } from './ma-mark.js';
 import type { MaState } from './ma-status.js';
+import type { MaMoirePattern } from './ma-moire.js';
+
+/** What a running item knows about how far it has got, and so the form its progress takes. */
+export type MaProgressKind = 'count' | 'steps' | 'estimate' | 'held';
 
 /**
  * <ma-row> — one item in a list, laid on the page's own columns (put rows in a subgrid
  * container spanning the 12 columns, e.g. <div class="ma-sub" style="grid-column:2/-2">).
- * Two baselines tall; a conflict adds one baseline per line of its reason (one, where it fits).
+ * Two baselines tall; a conflict adds one baseline for its reason, half of one per further line.
  *   [state] [id] [name / sub]                       [end]
- *           ─── rule; progress fills it (while running) ───
+ *           ─── rule; progress takes it over (while running) ───
  * A failure hangs a marker into the gutter: it breaks the grid because it is the thing to see.
+ * Progress is always on the rule, never under the name, so a person looks in one place for it;
+ * its form says what the item knows (progress-kind):
+ *   (none)    progress is a share, 0-100: the rule fills
+ *   count     progress of total things done (212 of 330 tests): the rule fills
+ *   steps     progress of total steps done: one segment per step, the step under way lit faintly
+ *   estimate  progress of total, where total is how long it usually takes: the rule's end means
+ *             "usually done here"; past it the fill turns colour A and the row says "overrun"
+ *   held      progress of total steps done, then held for a person: the done steps live, as a
+ *             running row's; only the held step, hollow, and the word "held" in colour A, the one
+ *             thing that needs someone. Shown whatever the state (a held item
+ *             is usually state="needs-you"); once approved, set progress-kind="steps" and
+ *             state="running" and the steps turn live.
  * @attr {"passed"|"failed"|"running"|"queued"|"needs-you"|"skipped"} state - drawn by ma-status; a skipped
  *   row's name is dimmed, as it never ran
- * @attr progress - 0-100 (clamped), shown while running: the row's rule fills
- * @attr mark - show progress as ma-mark's hand-drawn highlighter stroke behind the name instead,
- *   reaching as far as it has got (a deliberate organic moment repeated per running row: on a page
- *   of runs, progress is the thing to see)
- * @attr conflict - why it clashes with another item; shows moiré and the reason
- * @attr {"over"|"beside"|"off"} moire - where the conflict's moiré goes: over the whole row (the
- *   default), beside it in the gutter and margin to its left (clear of its text), or nowhere (the
- *   reason still shows)
+ * @attr {"count"|"steps"|"estimate"|"held"} progress-kind - the form progress takes (none: a share, 0-100)
+ * @attr progress - how far it has got: 0-100 with no kind; with a kind, in the kind's unit, of total
+ *   (clamped to 0..total, except an estimate, which may run past it)
+ * @attr total - the whole, with a kind: the things to do, the steps, or the usual duration (default 100)
+ * @attr mark - draw the rule's fill by hand: ma-mark's stroke, in the live colour, on the rule. An
+ *   organic moment: give it to one row at a time, the one a person is waiting on. Steps and held
+ *   keep their segments.
+ * @attr conflict - why it clashes with another item: shows the reason above the rule ("conflict" in
+ *   colour A, the reason in ink) and the moiré beside the row. Conflicting rows in one list share one
+ *   field. When it clears, the moiré fades before it goes.
+ * @attr {"beside"|"off"} moire - where the conflict's moiré goes: beside the row (the default), in
+ *   the gutter and margin to its right, clear of its text; or nowhere (the reason still shows)
+ * @attr {"dots"|"lines"|"rings"} moire-pattern - the moiré's screens (default dots)
  * @attr href - makes the row a link (add data-ma-door to carry it into the next room)
  * @slot - the name    @slot id    @slot sub    @slot end
  * @csspart state - the ma-status    @csspart id    @csspart name    @csspart sub    @csspart end
- * @csspart rule - the line under the row    @csspart progress - the bar (or, with mark, the stroke)
- * @csspart progress-fill - the bar's filled part    @csspart conflict - the reason line
+ * @csspart rule - the line under the row    @csspart progress - the progress on the rule (bar, segments or stroke)
+ * @csspart progress-fill - the bar's filled part    @csspart progress-step - each step's segment
+ * @csspart progress-word - "overrun" or "held", under the end    @csspart conflict - the reason line
+ * @csspart conflict-word - the word "conflict" in it
  * @csspart moire - the ma-moire
  * @cssprop --ma-row-id @cssprop --ma-row-main @cssprop --ma-row-end @cssprop --ma-row-wide - column placement
  */
 export class MaRow extends LitElement {
   static properties = {
-    state: { reflect: true }, progress: { type: Number }, mark: { type: Boolean, reflect: true }, conflict: { reflect: true },
-    moire: { reflect: true }, href: { reflect: true },
+    state: { reflect: true }, progress: { type: Number }, total: { type: Number }, progressKind: { attribute: 'progress-kind', reflect: true },
+    mark: { type: Boolean, reflect: true }, conflict: { reflect: true },
+    moire: { reflect: true }, moirePattern: { attribute: 'moire-pattern', reflect: true }, href: { reflect: true }, _leaving: { state: true },
   };
   static styles = css`
     :host {
       grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; position: relative;
-      grid-template-rows: calc(var(--ma-h) / 2) var(--ma-lh) var(--ma-h) calc(var(--ma-h) / 2);
-      /* the conflict line: whole baselines, as many as its reason needs */
-      grid-auto-rows: auto; align-items: baseline;
+      /* the name, the sub line, the conflict's reason (whole baselines, as many as it needs; none
+         without one), then the rule: the reason sits above the rule, inside the row it belongs to */
+      grid-template-rows: calc(var(--ma-h) / 2) var(--ma-lh) var(--ma-h) auto calc(var(--ma-h) / 2); align-items: baseline;
       color: var(--ma-fg);
       transition: background var(--ma-t2) var(--ma-glide);
     }
@@ -50,26 +74,46 @@ export class MaRow extends LitElement {
     .id { grid-column: var(--ma-row-id); grid-row: 2; min-width: 0; overflow: hidden; white-space: nowrap; font: 400 .8125rem / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); z-index: 1; }
     /* The rule runs from the content edge to the row's end, under the end text; the state mark
        hangs outside it, in the first column. */
-    .rule { grid-column: 2 / -1; grid-row: 4; align-self: end; height: 1px; background: var(--ma-rule); }
+    .rule { grid-column: 2 / -1; grid-row: 5; align-self: end; height: 1px; background: var(--ma-rule); }
     .name { grid-column: var(--ma-row-main); grid-row: 2; min-width: 0; font: 500 .9375rem / var(--ma-lh) var(--ma-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 1; }
     .sub { grid-column: var(--ma-row-main); grid-row: 3; min-width: 0; white-space: nowrap; overflow: clip; overflow-clip-margin: .25em; text-overflow: ellipsis; font: 400 .764rem / var(--ma-h) var(--ma-mono); color: var(--ma-fg-2); z-index: 1; }
     .end { grid-column: var(--ma-row-end); grid-row: 2; justify-self: end; font: 400 .8125rem / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); z-index: 1; }
-    /* While it runs, its progress is the rule: the rule fills from the content edge in the live
-       colour, so nothing is squeezed between the row's text and its rule. */
-    .bar { grid-column: 2 / -1; grid-row: 4; align-self: end; height: 4px; background: var(--ma-rule); position: relative; overflow: hidden; z-index: 1; }
-    :host([state="running"]) .rule { visibility: hidden; }
+    /* Progress is the rule: while it runs the rule fills from the content edge, so nothing is
+       squeezed between the row's text and its rule and nothing moves when the form changes. */
+    .bar { grid-column: 2 / -1; grid-row: 5; align-self: end; height: calc(var(--ma-h) / 3); background: var(--ma-rule); position: relative; overflow: hidden; z-index: 1; }
     :host([state="skipped"]) .name { color: var(--ma-fg-2); }
-    /* [mark]: progress as ma-mark's stroke, in the live colour, in the low band behind the name. */
-    .stroke { grid-column: var(--ma-row-main); grid-row: 2; align-self: stretch; justify-self: start; z-index: 0;
-      width: calc(var(--p, 0) * 100%); min-width: .6em; transition: width var(--ma-t2) var(--ma-glide);
+    .bar i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--p, 0)); background: var(--ma-live-text, var(--ma-live));
+      transition: transform var(--ma-productive) var(--ma-productive-spatial), background-color var(--ma-expressive) var(--ma-expressive-effects); }
+    /* estimate, past its usual time: the whole rule, in colour A */
+    .bar[data-over] i { background: var(--ma-a-text); }
+    /* steps: a segment per step, a gap of the page between them; done steps lit, the one under way
+       faintly, the rest the rule's colour */
+    .bar.steps { display: flex; gap: calc(var(--ma-r1) / 2); background: none; overflow: visible; }
+    .bar.steps i { position: static; flex: 1; transform: none; background: var(--ma-rule); }
+    .bar.steps i[data-s="done"] { background: var(--ma-live-text); }
+    .bar.steps i[data-s="now"] { background: color-mix(in srgb, var(--ma-live-text) 40%, var(--ma-bg)); }
+    /* held for a person: the done steps stay live; colour A only on the held step, hollow */
+    .bar.held i[data-s="now"] { background: none; box-shadow: inset 0 0 0 1px var(--ma-a-text); }
+    /* the word that goes with colour A on the rule, under the end, on the sub line */
+    .word { grid-column: var(--ma-row-end); grid-row: 3; justify-self: end; white-space: nowrap; font: 400 .764rem / var(--ma-h) var(--ma-mono); color: var(--ma-a-text); z-index: 1; }
+    /* [mark]: the fill drawn by hand, ma-mark's stroke in the live colour, on the rule */
+    .stroke { grid-column: 2 / -1; grid-row: 5; align-self: end; justify-self: start; height: calc(var(--ma-h) / 3); z-index: 1;
+      width: calc(var(--p, 0) * 100%); min-width: .6em; transition: width var(--ma-productive) var(--ma-productive-spatial);
       background-image: var(--mk-l), var(--mk-r), var(--mk-b); background-repeat: no-repeat;
-      background-size: .3em 46%, .3em 46%, calc(100% - .5em) 46%; background-position: 0 84%, 100% 84%, 50% 84%; mix-blend-mode: var(--ma-mark-blend, multiply); opacity: var(--ma-mark-opacity, 1); }
-    :host([mark][state="running"]) .rule { visibility: visible; }
-    .bar i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--p, 0)); background: var(--ma-live-text, var(--ma-live)); transition: transform var(--ma-t2) linear; }
-    .why { grid-column: var(--ma-row-wide); grid-row: 5; min-width: 0; overflow-wrap: anywhere; font: 400 .764rem / var(--ma-lh) var(--ma-mono); color: var(--ma-a-text); z-index: 1; }
-    /* [moire="beside"]: the moiré leaves the row's text and fills the gutter and margin to its left
-       (--ma-m and --ma-g come from .ma-grid), where the failure marker hangs too */
-    :host([moire="beside"]) ma-moire { inset: 0 auto 0 calc((var(--ma-m, 0px) + var(--ma-g, var(--ma-r4))) * -1); width: calc(var(--ma-m, 0px) + var(--ma-g, var(--ma-r4))); }
+      background-size: .3em 100%, .3em 100%, calc(100% - .5em) 100%; background-position: 0 0, 100% 0, 50% 0; }
+    @media (forced-colors: active) {
+      .bar, .bar i, .stroke { forced-color-adjust: none; }
+      .bar, .bar.steps i { background: GrayText; }
+      .bar i, .bar.steps i[data-s="done"], .stroke { background: CanvasText; }
+      .bar.steps i[data-s="now"] { background: none; box-shadow: inset 0 0 0 1px CanvasText; }
+    }
+    /* small text, so half-baseline lines (a wrapped reason is not double-spaced), and half a baseline
+       under it: one line takes a baseline, each more line half of one */
+    .why { grid-column: var(--ma-row-wide); grid-row: 4; min-width: 0; overflow-wrap: anywhere; font: 400 .764rem / var(--ma-h) var(--ma-mono); padding-bottom: var(--ma-h); color: var(--ma-fg); z-index: 1; }
+    .why b { font-weight: inherit; color: var(--ma-a-text); }
+    /* the moiré: beside the row, from the middle of the gutter to its right out to the page's edge
+       (--ma-g and --ma-m come from .ma-grid), so half a gutter keeps it clear of the end text */
+    ma-moire { inset: 0 calc((var(--ma-m, 0px) + var(--ma-g, var(--ma-r4))) * -1) 0 auto; width: calc(var(--ma-m, 0px) + var(--ma-g, var(--ma-r4)) / 2); }
     :host([state="failed"])::before {
       content: ""; position: absolute; left: calc(var(--ma-g, var(--ma-r4)) * -1); top: var(--ma-h); bottom: var(--ma-h);
       width: 3px; background: var(--ma-a-text);
@@ -77,36 +121,85 @@ export class MaRow extends LitElement {
   `;
   declare state: MaState;
   declare progress: number;
+  declare total: number | undefined;
+  declare progressKind: MaProgressKind | undefined;
   declare mark: boolean | undefined;
   declare conflict: string | undefined;
-  declare moire: 'over' | 'beside' | 'off' | undefined;
+  declare moire: 'beside' | 'off' | undefined;
+  declare moirePattern: MaMoirePattern | undefined;
+  /* the conflict has cleared and its moiré is fading */
+  declare _leaving: boolean;
   declare href: string | undefined;
-  constructor() { super(); this.state = 'queued'; this.progress = 0; this.addEventListener('click', this.#go); this.addEventListener('keydown', e => { if (e.key === 'Enter') this.#go(); }); }
+  constructor() { super(); this.state = 'queued'; this.progress = 0; this._leaving = false; this.addEventListener('click', this.#go); this.addEventListener('keydown', e => { if (e.key === 'Enter') this.#go(); }); }
+  disconnectedCallback() { super.disconnectedCallback(); unwatchTheme(this); }
+  /* a conflict that clears keeps its moiré until it has faded; one that comes back takes it back */
+  willUpdate() { this._leaving = !this.#moireShown() && (this._leaving || this.#drawn); }
+  #moireShown() { return !!this.conflict && this.moire !== 'off'; }
+  #drawn = false;
+  /* the reason last shown: it stays while the moiré fades, so the row closes up once, after */
+  #reason: string | undefined;
+  #gone = () => { this.#drawn = false; this._leaving = false; };
   updated(changed: PropertyValues<this>) {
     /* rows move when siblings come and go: re-place every conflict plane in this list */
     if (changed.has('conflict') || changed.has('moire')) requestAnimationFrame(() => this.parentElement?.querySelectorAll<MaRow>('ma-row[conflict]').forEach(r => r.renderRoot.querySelector('ma-moire')?.place()));
     if (this.href) { this.setAttribute('role', 'link'); this.tabIndex = 0; } else { this.removeAttribute('role'); this.removeAttribute('tabindex'); }
-    this.style.setProperty('--p', String(this.#progress() / 100));
-    if (this.mark && this.state === 'running' && !this.style.getPropertyValue('--mk-b')) {
-      const v = strokes(getComputedStyle(this).getPropertyValue('--ma-live').trim() || '#ffd23f', false);
-      for (const k of ['b', 'l', 'r'] as const) this.style.setProperty('--mk-' + k, v[k]);
-    }
+    this.style.setProperty('--p', String(this.#shown().f));
+    const stroke = this.renderRoot.querySelector('.stroke');
+    if (stroke) { watchTheme(this); if (this.#painted !== stroke.hasAttribute('data-over')) this.paint(); } else { unwatchTheme(this); this.#painted = undefined; }
   }
-  /* progress as shown and announced: a number from 0 to 100 */
-  #progress() { return Math.max(0, Math.min(100, Number(this.progress) || 0)); }
+  #painted: boolean | undefined;
+  /* the hand-drawn fill, in the live colour as text uses it (the dark form on light; colour A once
+     an estimate overruns), drawn in that colour rather than a highlighter's tint, so it stands at
+     3:1 on the page in either theme. Repainted when the page's theme changes. */
+  paint() {
+    const cs = getComputedStyle(this), over = !!this.renderRoot.querySelector('.stroke[data-over]');
+    this.#painted = over;
+    const v = strokes(hexOf(cs.getPropertyValue(over ? '--ma-a-text' : '--ma-live-text').trim(), over ? '#c2006f' : '#8a6200'), false,
+      { tint: 0, surface: hexOf(cs.getPropertyValue('--ma-bg').trim(), '#ffffff') });
+    for (const k of ['b', 'l', 'r'] as const) this.style.setProperty('--mk-' + k, v[k]);
+  }
+  /* progress as drawn and announced: how far (0..1 of the rule), its numbers, and its words */
+  #shown(): { f: number; now: number; max: number; text: string; over: boolean; step: number; steps: number } {
+    const kind = this.progressKind, raw = Number(this.progress) || 0;
+    if (!kind || !['count', 'steps', 'estimate', 'held'].includes(kind)) {
+      const now = Math.max(0, Math.min(100, raw));
+      return { f: now / 100, now, max: 100, text: '', over: false, step: 0, steps: 0 };
+    }
+    const max = Number(this.total) > 0 ? Number(this.total) : 100, now = Math.max(0, Math.min(max, raw)), n = (v: number) => +v.toFixed(2);
+    if (kind === 'estimate') {
+      const over = raw > max;
+      return { f: now / max, now: n(now), max, over, step: 0, steps: 0, text: over ? `overrun: ${n(raw)}, usually ${max}` : `${n(now)} of a usual ${max}` };
+    }
+    if (kind === 'count') return { f: now / max, now: n(now), max, over: false, step: 0, steps: 0, text: `${n(now)} of ${max}` };
+    /* steps and held: whole steps, at most 48 segments */
+    const steps = Math.min(48, Math.round(max)), step = Math.min(steps, Math.floor(now));
+    const text = kind === 'held' ? `held for a person before step ${Math.min(steps, step + 1)} of ${steps}`
+      : step >= steps ? `${steps} of ${steps} steps done` : `step ${step + 1} of ${steps}`;
+    return { f: step / steps, now: step, max: steps, over: false, step, steps, text };
+  }
   #go = () => { if (this.href) location.assign(this.href); };
   render() {
-    const p = this.#progress();
+    const kind = this.progressKind, held = kind === 'held', segmented = held || kind === 'steps';
+    const shown = this.state === 'running' || held, p = this.#shown();
+    const word = held ? 'held' : p.over ? 'overrun' : '';
+    this.#drawn = this.#moireShown() || this._leaving;
+    if (this.conflict) this.#reason = this.conflict; else if (!this._leaving) this.#reason = undefined;
+    const aria = (cls: string, body: unknown) => html`<span class=${cls} part="progress" role="progressbar" aria-label="progress"
+      aria-valuenow=${p.now} aria-valuemin="0" aria-valuemax=${p.max} aria-valuetext=${p.text || nothing} ?data-over=${p.over}>${body}</span>`;
     return html`
-      ${this.conflict && this.moire !== 'off' ? html`<ma-moire part="moire"></ma-moire>` : nothing}
+      ${this.#moireShown() || this._leaving ? html`<ma-moire part="moire" pattern=${this.moirePattern || nothing} ?leaving=${!this.#moireShown()} @ma-moire-gone=${this.#gone}></ma-moire>` : nothing}
       <ma-status part="state" state=${this.state}></ma-status>
       <span class="id" part="id"><slot name="id"></slot></span>
       <span class="name" part="name"><slot></slot></span>
       <span class="sub" part="sub"><slot name="sub"></slot></span>
       <span class="end" part="end"><slot name="end"></slot></span>
-      <span class="rule" part="rule" aria-hidden="true"></span>
-      ${this.state === 'running' && this.mark ? html`<span class="stroke" part="progress" role="progressbar" aria-valuenow=${p} aria-valuemin="0" aria-valuemax="100" aria-label="progress"></span>` : nothing}
-      ${this.state === 'running' && !this.mark ? html`<span class="bar" part="progress" role="progressbar" aria-valuenow=${p} aria-valuemin="0" aria-valuemax="100" aria-label="progress"><i part="progress-fill"></i></span>` : nothing}
-      ${this.conflict ? html`<span class="why" part="conflict">conflict: ${this.conflict}</span>` : nothing}`;
+      <span class="rule" part="rule" aria-hidden="true" ?hidden=${shown && (segmented || !this.mark)}></span>
+      ${!shown ? nothing
+        : segmented ? aria(`bar steps${held ? ' held' : ''}`, Array.from({ length: p.steps }, (_, k) =>
+            html`<i part="progress-step" data-s=${k < p.step ? 'done' : k === p.step ? 'now' : 'todo'}></i>`))
+        : this.mark ? aria('stroke', nothing)
+        : aria('bar', html`<i part="progress-fill"></i>`)}
+      ${shown && word ? html`<span class="word" part="progress-word" aria-hidden="true">${word}</span>` : nothing}
+      ${this.#reason ? html`<span class="why" part="conflict"><b part="conflict-word">conflict</b>: ${this.#reason}</span>` : nothing}`;
   }
 }

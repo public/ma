@@ -98,7 +98,8 @@ breakpoint, or a token used for a role it isn't (an act colour on information).
 10. **Motion only on events, and it means something.**
     - Unsettled things sit apart; settled things come together (`ma-mix`, `SettleController`).
     - A refusal jolts once and says why.
-    - Two things in conflict: moiré, moving only while the conflict lasts.
+    - Two things in conflict: moiré beside them, never under text, faint; it forms once when the
+      conflict starts, holds still, and fades when it ends.
     - Going inside something needs dwell (centred, still, and the cursor over it), never scroll
       position alone. What you leave behind is dimmed, not darkened.
     - Moving between places is moving between rooms: the corridor stays put, the room you leave

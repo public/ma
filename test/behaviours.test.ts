@@ -1,7 +1,6 @@
 import { fixture, html, expect } from '@open-wc/testing';
 import '../src/elements/ma-mix.js';
 import '../src/elements/ma-mark.js';
-import '../src/elements/ma-moire.js';
 import { Dwell } from '../src/core/dwell.js';
 import type { Timers } from '../src/core/dwell.js';
 import type { MaMix } from '../src/components/ma-mix.js';
@@ -47,27 +46,6 @@ describe('ma-mark', () => {
     await new Promise(r => requestAnimationFrame(r));
     expect(mark.style.getPropertyValue('--b')).to.match(/^url\("data:image\/svg\+xml,/);
     expect(mark.style.getPropertyValue('--l')).to.contain('L3%2086'); /* the italic left end */
-  });
-});
-
-describe('ma-moire', () => {
-  it('rows in one list draw one field: the same geometry in the list\'s coordinates', async () => {
-    await import('../src/elements/ma-row.js');
-    const list = await fixture(html`<div class="ma-sub" style="display:grid;grid-template-columns:repeat(12,1fr);width:1200px">
-      <ma-row state="running" conflict="b">a</ma-row><ma-row state="running" conflict="a">b</ma-row></div>`);
-    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const [m1, m2] = [...list.querySelectorAll('ma-row')].map(r => r.shadowRoot!.querySelector('ma-moire')!);
-    await m1.updateComplete; await m2.updateComplete;
-    expect(m1._g!.cut).to.equal(m2._g!.cut);
-    expect([m1._g!.cx, m1._g!.cy]).to.deep.equal([m2._g!.cx, m2._g!.cy]);
-    expect(m2._g!.oy - m1._g!.oy).to.be.closeTo(m1.getBoundingClientRect().height, 0.5);
-    expect(m1._g!.cx).to.be.below(0); /* the centre is outside the frame */
-  });
-  it('fills its parent and is hidden from assistive tech', async () => {
-    const p = await fixture(html`<div style="position:relative;width:200px;height:60px"><ma-moire></ma-moire></div>`);
-    const m = p.querySelector('ma-moire')!;
-    expect(m.getAttribute('aria-hidden')).to.equal('true');
-    expect(m.getBoundingClientRect().width).to.equal(200);
   });
 });
 
@@ -120,6 +98,6 @@ describe('rooms', () => {
 describe('reduced motion', () => {
   it('is handled in the tokens: one place', async () => {
     const css = await (await fetch('/src/styles/tokens.css')).text();
-    expect(css).to.match(/prefers-reduced-motion: reduce[\s\S]*--ma-t3: 1ms[\s\S]*--ma-drift: 0s/);
+    expect(css).to.match(/prefers-reduced-motion: reduce[\s\S]*--ma-t3: 1ms[\s\S]*--ma-spin: 0s/);
   });
 });

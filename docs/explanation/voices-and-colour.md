@@ -120,9 +120,10 @@ many soft touches stops meaning anything by them and becomes decoration. One tou
 otherwise precise screen, makes the page feel made by people and points at the thing it marks.
 
 "Once per page" is a reflex rule, not a floor: it can be broken with a reason specific to the page
-(see [outcomes](outcomes.md#floor-and-reflex)). ma itself contains one such reason. On a page of
-running jobs, `<ma-row mark>` draws progress as a hand-drawn stroke behind each running row's name,
-repeating the organic moment per row, because on that page progress is the thing to see.
+(see [outcomes](outcomes.md#floor-and-reflex)). `<ma-row mark>` keeps to it: it draws one row's
+progress by hand, on the row's rule where every other row's progress is, and it is meant for one
+row at a time, the run a person is waiting on. Drawn on every running row, it would stop pointing
+at anything.
 
 ## Colour layers, only on display type
 
