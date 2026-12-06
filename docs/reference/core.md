@@ -1,7 +1,7 @@
 # Core
 
 This page lists the modules in `ma/core/`: `define()`, `SettleController`, `Dwell` and
-`DwellController`, rooms, the shared `base` style and the noise mask. Each entry gives the
+`DwellController`, rooms, the shared `base` style, the noise mask and the event-time helpers. Each entry gives the
 TypeScript signature, parameters, return value, side effects and an example. Components use these
 modules, and an app's own components can use them too.
 
@@ -13,6 +13,7 @@ modules, and an app's own components can use them too.
 | `ma/core/rooms.js` | `transition`, `doorFor`, `lend`, `directionFrom`, `Direction` (type) |
 | `ma/core/shared.js` | `base` |
 | `ma/core/noise.js` | `coverage` |
+| `ma/core/events.js` | `timeOf`, `spanOf`, `given`, `TimedEvent` (type) |
 
 ## define
 
@@ -379,6 +380,28 @@ uneven coverage. Different seeds give different patterns. `ma-mix` uses seeds 3 
 ```js
 import { coverage } from 'ma/core/noise.js';
 el.style.mask = coverage(5);
+```
+
+## events
+
+Events in time, as `<ma-history>` and `<ma-tick-rule>` take them.
+
+```ts
+interface TimedEvent { time: number | string | Date; state?: string }
+function timeOf(t: number | string | Date): number
+function spanOf(events: readonly TimedEvent[]): { from: number; to: number } | null
+function given(v: number | string | Date | undefined): number | undefined
+```
+
+- `timeOf()` turns a time into ms since the epoch: a number as it is, a numeric string as a number,
+  an ISO date or a `Date` through `Date`.
+- `spanOf()` gives the earliest and latest event times, or `null` for no events. It loops, so it
+  takes any number of events.
+- `given()` is `timeOf()` for an optional attribute: `undefined` when it is unset or empty.
+
+```js
+import { spanOf } from 'ma/core/events.js';
+spanOf([{ time: '2026-12-01T10:00Z' }, { time: 1764583200000 }]);   // { from: …, to: … }
 ```
 
 ## See also

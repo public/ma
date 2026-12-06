@@ -47,6 +47,8 @@ the property is written back to its attribute.
 | `ma-rail` | `MaRail` | `ma/elements/ma-rail.js` | `ma/components/ma-rail.js` |
 | `ma-band` | `MaBand` | `ma/elements/ma-band.js` | `ma/components/ma-band.js` |
 | `ma-term` | `MaTerm` | `ma/elements/ma-term.js` | `ma/components/ma-term.js` |
+| `ma-history` | `MaHistory` | `ma/elements/ma-history.js` | `ma/components/ma-history.js` |
+| `ma-tick-rule` | `MaTickRule` | `ma/elements/ma-tick-rule.js` | `ma/components/ma-tick-rule.js` |
 
 ## ma-button
 
@@ -1048,6 +1050,189 @@ export type MaTermState = 'active' | 'expired' | 'stopped';
 ```html
 <ma-term state="stopped" verb="revoked" by="dana" start="2026-11-02" stop="2026-12-04" end="2026-12-12"></ma-term>
 <ma-term state="expired" start="2026-09-01" end="2026-12-01"></ma-term>
+```
+
+## ma-history
+
+A heading with its history drawn behind it: a dot per event, a column per period (a day by
+default), the newest at the right. A period's failures sit at the foot of its column in colour A,
+so a bad day is a column of colour, a busy one is tall and a quiet weekend is a gap. The field
+starts where the history starts, or off the window's left edge when the history is longer than the
+room, and ends at an angled cut at the host's inline end: the end of the last period, normally now.
+Place the host on the columns where "now" should fall.
+
+- Class: `MaHistory`
+- Import: `ma/elements/ma-history.js` (registers `ma-history`), `ma/components/ma-history.js` (class)
+
+**Placement.** Read from tokens, so the component has no breakpoint of its own. On phones the
+field is a one-line band under the heading (`--ma-history-space` leaves one `--ma-lh` for it); on
+wide screens it sits behind the heading, reaching half a line above it, and adds no height. Either
+way the host's height is the heading's plus a whole number of half-baselines.
+
+**Quiet by design.** The dots are drawn at low contrast (30% and 50% colour mixes), so the heading
+stays what is read: text over the densest dots keeps 4.5:1 in both themes. The field is
+`aria-hidden` and under 3:1 on purpose; it is never the only place the data is said. Put the
+numbers in text beside the heading (a count, the worst period).
+
+**The band on phones** is one line tall, so on a busy history the busy periods all reach its top:
+it shows where the failures were and the rhythm of busy and quiet periods, not how busy each was.
+
+**Drawing.** SVG, two paths (events and failures). Columns, rows and dots are worked out in whole
+device pixels, and the drawing is moved by the fraction of a pixel that puts the host's end and top on device
+pixels, so each event is a separate dot at 1x as at 2x. The same data always draws the same
+field. It is drawn once per change of data, and again only when the
+band's height or the device pixel ratio changes, never on a timer. Data shows at once when nothing was drawn
+before (on load, or data that arrives after the first render); a change of data over a drawn field
+fades the new field in over the old (`--ma-productive`, `--ma-productive-effects`, opacity only). A column taller than the band is cut by the band's top,
+and the newest columns by the cut, which leans back from the foot. Failures are drawn first, from
+the foot, so a cut column loses its other events before its failures.
+
+### Attributes and properties
+
+| Property | Attribute | Type | Default | Reflects | Meaning |
+| --- | --- | --- | --- | --- | --- |
+| `events` | | `HistoryEvent[]` | `[]` | no | One `{ time, state }` per event. `state: 'failed'` is drawn in colour A; any other state, or none, as an event. |
+| `periods` | | `HistoryPeriod[] \| undefined` | `undefined` | no | Instead of `events`: `{ count, failed }` per period, oldest first, the last ending at `to`. Wins over `events` when set. |
+| `to` | `to` | `number \| string \| Date \| undefined` | the newest event | no | The end of the last period: ms since the epoch (a number or numeric string), an ISO date, or a `Date`. Pass the end of today (local midnight) for a column per calendar day. |
+| `period` | `period` | `number` | `86400000` | no | Length of a column, in ms. |
+| `history` | | `HistoryPeriod[]` | | read-only | The data as periods, oldest first. |
+
+### Slots
+
+| Slot | Content |
+| --- | --- |
+| (default) | The heading, usually an `ma-headline`. |
+
+### CSS parts
+
+| Part | Element |
+| --- | --- |
+| `field` | The layer the history is drawn in. |
+
+### Events
+
+None.
+
+### Custom properties read
+
+| Property | Use | Default |
+| --- | --- | --- |
+| `--ma-history-inset` | `inset` of the field (placement token). | `calc(var(--ma-h) * -1) 0 0 0` |
+| `--ma-history-space` | `padding-bottom` left for a band under the heading (placement token). | `0px` |
+| `--ma-history-pitch` | Distance between columns, rounded to whole device pixels. | `calc(var(--ma-r1) / 2)` |
+| `--ma-history-angle` | Lean of the cut from upright, in degrees. | `22` |
+| `--ma-history-ok` | Fill of an event. | `color-mix(in srgb, var(--ma-b-text) 30%, transparent)` |
+| `--ma-history-failed` | Fill of a failure. | `color-mix(in srgb, var(--ma-a-text) 50%, transparent)` |
+
+Also reads `--ma-productive` and `--ma-productive-effects` for the fade. In forced colours events
+are `GrayText` and failures `CanvasText`.
+
+### Methods
+
+| Method | Returns | Effect |
+| --- | --- | --- |
+| `draw(fade: boolean)` | `void` | Draws the field from the current data; with `fade`, into the hidden layer, which then fades in over the shown one. Called for you; call it only after changing a token it reads by script (`--ma-history-pitch`, `--ma-history-angle`). |
+
+### Other exports
+
+```ts
+export type HistoryEvent = TimedEvent;   // from ma/core/events.js
+export { timeOf };                      // re-exported from ma/core/events.js
+export interface HistoryPeriod { count: number; failed: number }
+export interface HistoryGeometry { height: number; pitch: number; slant: number; dpr?: number }
+export interface HistoryPaths { ok: string; failed: string; width: number; height: number; cut: string }
+export function periodsOf(events: readonly HistoryEvent[], to: number, period?: number): HistoryPeriod[]
+export function historyPaths(periods: readonly HistoryPeriod[], g: HistoryGeometry): HistoryPaths
+```
+
+`periodsOf()` counts events into periods ending at `to`, oldest first; an event exactly on a
+boundary belongs to the earlier period, and events after `to` are left out. `historyPaths()` is the
+drawing as pure data: the SVG path of events and of failures, the field's width (columns times
+pitch plus the cut's run), its height (the band's, down to whole device pixels) and the cut's
+polygon.
+
+### Example
+
+```html
+<ma-history id="runs" to="2026-12-07T00:00:00"><ma-headline size="2">Runs</ma-headline></ma-history>
+<p class="ma-meta-line">7,100 runs since 12 March · Tuesday 1 Dec: 14 of 41 failed</p>
+<script type="module">
+  document.querySelector('#runs').events = runs.map(r => ({ time: r.finishedAt, state: r.state }));
+</script>
+```
+
+## ma-tick-rule
+
+A section rule whose ticks are real events, each at the time it happened between `from` and `to`:
+a busy week is dense, a quiet weekend bare. A failure's tick stands taller and is in colour A
+(map a rolled-back deploy to `failed`). Under the rule the two ends of the time axis are labelled
+in the machine voice; they are slots, so the app formats its own dates.
+
+- Class: `MaTickRule`
+- Import: `ma/elements/ma-tick-rule.js` (registers `ma-tick-rule`), `ma/components/ma-tick-rule.js` (class)
+
+Two baselines tall: the ticks on the first, standing on the rule (`--ma-rule`, 1px); the labels on
+the second. Ticks are SVG strokes, 1px for an event (0.6 of the line tall) and 2px for a failure (0.95),
+drawn with `shape-rendering: crispEdges` so they land on device pixels and keep their width at any
+size. Events closer together than a pixel share a tick, so a count belongs in the text beside it. They are graphics at 3:1 or more in
+both themes, and `aria-hidden`: say what they show in text nearby. Data shows at once when no ticks were
+drawn before; a change of data over drawn ticks fades the new ones in over the old
+(`--ma-productive`).
+
+### Attributes and properties
+
+| Property | Attribute | Type | Default | Reflects | Meaning |
+| --- | --- | --- | --- | --- | --- |
+| `events` | | `TimedEvent[]` | `[]` | no | One `{ time, state }` per event; `state: 'failed'` draws taller, in colour A. Events outside `from`–`to` are left out. |
+| `from` | `from` | `number \| string \| Date \| undefined` | the oldest event | no | Start of the axis: ms since the epoch, an ISO date or a `Date`. |
+| `to` | `to` | `number \| string \| Date \| undefined` | the newest event | no | End of the axis. |
+
+### Slots
+
+| Slot | Content |
+| --- | --- |
+| `start` | The label at the start of the axis. |
+| `end` | The label at its end. |
+
+### CSS parts
+
+| Part | Element |
+| --- | --- |
+| `ticks` | The line of ticks, with the rule under them. |
+| `axis` | The line of labels. |
+
+### Events, methods
+
+None.
+
+### Custom properties read
+
+| Property | Use | Default |
+| --- | --- | --- |
+| `--ma-tick-rule-ok` | Stroke of an event's tick. | `var(--ma-fg-2)` |
+| `--ma-tick-rule-failed` | Stroke of a failure's tick. | `var(--ma-a-text)` |
+
+Also reads `--ma-lh`, `--ma-r3`, `--ma-b2`, `--ma-mono`, `--ma-fg-2`, `--ma-rule`, and
+`--ma-productive` with `--ma-productive-effects` for the fade. In forced colours ticks are
+`CanvasText`, failures `Highlight` and the rule `GrayText`.
+
+### Other exports
+
+```ts
+export interface TickPaths { ok: string; failed: string }
+export function tickPaths(events: readonly TimedEvent[], from: number, to: number): TickPaths
+```
+
+The ticks as two SVG paths in a box 1000 wide and 1 tall, standing on its foot.
+
+### Example
+
+```html
+<h3>Deploys</h3>
+<ma-tick-rule id="deploys" from="2026-11-23" to="2026-12-07">
+  <span slot="start">23 Nov</span><span slot="end">6 Dec</span>
+</ma-tick-rule>
+<p class="ma-meta-line">25 in the last 14 days · 2 rolled back on Tuesday</p>
 ```
 
 ## See also

@@ -221,6 +221,8 @@ Components have no breakpoints of their own; they read these tokens.
 | `--ma-row-main` | `4 / 10` | `3 / 10` | `<ma-row>` | `grid-column` of the name, the sub line and the progress stroke. |
 | `--ma-row-end` | `10 / 13` | | `<ma-row>` | `grid-column` of the end slot. |
 | `--ma-row-wide` | `4 / -1` | `3 / -1` | `<ma-row>` | `grid-column` of the conflict line. |
+| `--ma-history-inset` | `calc(100% - var(--ma-lh)) 0 0 0` | `calc(var(--ma-h) * -1) 0 0 0` | `<ma-history>` | `inset` of the history field: a one-line band under the heading, or behind the heading reaching half a line above it. |
+| `--ma-history-space` | `var(--ma-lh)` | `0px` | `<ma-history>` | Room left under the heading for the band (`padding-bottom`). |
 
 ## Sheet
 
@@ -254,6 +256,12 @@ Tokens read only by components, with no value in `tokens.css`. The default is th
 |---|---|---|---|
 | `--ma-moire-angle` | `60` (degrees) | `<ma-moire>` | Direction of the diagonal edge. |
 | `--ma-moire-reach` | `2.5` (container widths) | `<ma-moire>` | How far away the turning centre is. |
+| `--ma-history-pitch` | `calc(var(--ma-r1) / 2)` | `<ma-history>` | Distance between the field's columns (rounded to whole device pixels). |
+| `--ma-history-angle` | `22` (degrees) | `<ma-history>` | Lean of the cut at "now", from upright. |
+| `--ma-history-ok` | `color-mix(in srgb, var(--ma-b-text) 30%, transparent)` | `<ma-history>` | Colour of an event that did not fail. |
+| `--ma-history-failed` | `color-mix(in srgb, var(--ma-a-text) 50%, transparent)` | `<ma-history>` | Colour of a failure. |
+| `--ma-tick-rule-ok` | `var(--ma-fg-2)` | `<ma-tick-rule>` | Colour of an event's tick. |
+| `--ma-tick-rule-failed` | `var(--ma-a-text)` | `<ma-tick-rule>` | Colour of a failure's tick. |
 | `--ma-rail-rows` | `16` (baselines) | `<ma-rail>` | How much of the content is in view. |
 | `--ma-rail-width` | `var(--ma-r6)` | `<ma-rail>` | The rail's width. |
 
@@ -265,6 +273,7 @@ component's source documents with `@cssprop`; the others it reads without docume
 | `<ma-band>` | | `--ma-productive`, `--ma-productive-spatial`, `--ma-productive-effects`, `--ma-expressive`, `--ma-expressive-spatial`, `--ma-expressive-effects`, `--ma-b-text`, `--ma-live-text`, `--ma-a-text`, `--ma-fg`, `--ma-fg-2`, `--ma-r1`, `--ma-h`, `--ma-lh`, `--ma-sans`, `--ma-mono` |
 | `<ma-button>` | `--ma-control`, `--ma-disabled-bg`, `--ma-disabled-fg`, `--ma-disabled-edge` | `--ma-h`, `--ma-r2`, `--ma-r4`, `--ma-sans`, `--ma-act-bg`, `--ma-act-fg`, `--ma-act-hover`, `--ma-fg`, `--ma-b`, `--ma-t1`, `--ma-t2`, `--ma-glide` |
 | `<ma-field>` | | `--ma-control`, `--ma-h`, `--ma-lh`, `--ma-r3`, `--ma-sans`, `--ma-mono`, `--ma-fg`, `--ma-fg-2`, `--ma-raised`, `--ma-rule`, `--ma-a-text`, `--ma-t2`, `--ma-t4`, `--ma-glide`, `--ma-settle` |
+| `<ma-history>` | `--ma-history-inset`, `--ma-history-space`, `--ma-history-pitch`, `--ma-history-angle`, `--ma-history-ok`, `--ma-history-failed` | `--ma-h`, `--ma-lh`, `--ma-r1`, `--ma-b-text`, `--ma-a-text`, `--ma-productive`, `--ma-productive-effects` |
 | `<ma-headline>` | `--ma-display-1-size`, `--ma-display-1-lines`, `--ma-display-2-size`, `--ma-display-2-lines`, `--ma-break-column` | `--ma-lh`, `--ma-serif` |
 | `<ma-mark>` | `--ma-a`, `--ma-mark-opacity`, `--ma-bg`, `--ma-mark-blend` | `--ma-a` (fallback `#ff48b0`), `--ma-bg` (fallback `#ffffff`) and `--ma-mark-opacity` (fallback `1`) are read by script when the stroke is drawn, again when the theme changes on `<html>` or in the system; call `paint()` after they change elsewhere; `--ma-mark-blend` (fallback `multiply`) |
 | `<ma-meta>` | | `--ma-h`, `--ma-lh`, `--ma-r3`, `--ma-mono`, `--ma-fg-2`, `--ma-rule` |
@@ -273,6 +282,7 @@ component's source documents with `@cssprop`; the others it reads without docume
 | `<ma-rail>` | `--ma-rail-rows`, `--ma-rail-width` | `--ma-h`, `--ma-lh`, `--ma-control`, `--ma-r1`, `--ma-r2`, `--ma-r3`, `--ma-r6`, `--ma-sans`, `--ma-mono`, `--ma-fg`, `--ma-fg-2`, `--ma-bg`, `--ma-rule`, `--ma-a-text`, `--ma-focus`, `--ma-afterglow`, `--ma-productive-effects` |
 | `<ma-ref>`, `<ma-note>` | | `--ma-lh`, `--ma-r2`, `--ma-r3`, `--ma-sans`, `--ma-fg`, `--ma-fg-2`, `--ma-b`, `--ma-b-text`, `--ma-focus`, `--ma-t2`, `--ma-glide` |
 | `<ma-row>` | `--ma-row-id`, `--ma-row-main`, `--ma-row-end`, `--ma-row-wide` | `--ma-h`, `--ma-lh`, `--ma-r4`, `--ma-sans`, `--ma-mono`, `--ma-fg`, `--ma-fg-2`, `--ma-raised`, `--ma-rule`, `--ma-a-text`, `--ma-live`, `--ma-live-text`, `--ma-mark-blend`, `--ma-mark-opacity`, `--ma-t2`, `--ma-glide`, `--ma-g` (fallback `--ma-r4`), `--ma-m` (fallback `0px`; `moire="beside"`) |
+| `<ma-tick-rule>` | `--ma-tick-rule-ok`, `--ma-tick-rule-failed` | `--ma-lh`, `--ma-r3`, `--ma-b2`, `--ma-mono`, `--ma-fg-2`, `--ma-rule`, `--ma-a-text`, `--ma-productive`, `--ma-productive-effects` |
 | `<ma-term>` | | `--ma-fg`, `--ma-fg-2`, `--ma-b-text`, `--ma-lh`, `--ma-r3`, `--ma-sans`, `--ma-mono` |
 | `<ma-status>` | | `--ma-spin`, `--ma-fg-2`, `--ma-bg`, `--ma-a-text`, `--ma-b-text`, `--ma-live`, `--ma-live-text` |
 | `base` fragment (`core/shared.js`) | | `--ma-r1`, `--ma-r3`, `--ma-focus` |
@@ -299,7 +309,7 @@ Set and read inside ma. They are not configuration; overriding them is not suppo
 
 | Condition | Where | Changes |
 |---|---|---|
-| `min-width: 56rem` | `tokens.css` | The one breakpoint for tokens: `--ma-margin`, `--ma-gutter`, `--ma-display-*`, `--ma-break-column`, `--ma-row-id`, `--ma-row-main`, `--ma-row-wide`, `--ma-sheet-*`, `--ma-nav-*` (see the Wide columns above). |
+| `min-width: 56rem` | `tokens.css` | The one breakpoint for tokens: `--ma-margin`, `--ma-gutter`, `--ma-display-*`, `--ma-break-column`, `--ma-row-id`, `--ma-row-main`, `--ma-row-wide`, `--ma-history-*`, `--ma-sheet-*`, `--ma-nav-*` (see the Wide columns above). |
 | `min-width: 64rem` | `base.css` | `html { font-size: 112.5% }`: every rem-based value, and so the whole scale, grows by an eighth. |
 | `pointer: coarse` | `tokens.css` | `--ma-control: 4`, `--ma-chip: calc(var(--ma-h) * 4)`. |
 | `prefers-color-scheme: dark` | `tokens.css` | Dark surface values on `:root:not(.ma-light)`. |

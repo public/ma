@@ -9,6 +9,8 @@ import './ma-mix.js';
 import './ma-mark.js';
 import './ma-moire.js';
 import './ma-ref.js';
+import './ma-history.js';
+import './ma-tick-rule.js';
 import './ma-band.js';
 import './ma-term.js';
 import './ma-rail.js';

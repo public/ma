@@ -77,6 +77,66 @@ export const Moire = () => html`<div style="position: relative; height: 60vh"><m
 
 export const RefAndNote = () => frame(html`<p style="max-width: 40rem">Logs are kept for 30 days<ma-ref for="n1"></ma-ref> after a run ends.</p><ma-note id="n1">Set for the whole service; a branch can only shorten it.</ma-note>`);
 
+/* A CI service's history, the same on every load: a seeded generator and a fixed "now" (midnight
+   ending Sunday 6 December). Work hours are busy, nights and weekends quiet; Tuesday 1 December
+   went bad. */
+const NOW = new Date(2026, 11, 7).getTime(), HOUR = 3_600_000, DAY = 24 * HOUR;
+function ciRuns(days: number, badDay: number | null) {
+  const r = seeded(7), runs: { time: number; state: string }[] = [];
+  for (let d = days - 1; d >= 0; d--) for (let h = 0; h < 24; h++) {
+    if (d === 0 && h > 14) continue;
+    const weekend = d % 7 === 0 || d % 7 === 1, work = h >= 9 && h <= 18;
+    const rate = weekend ? (work ? .9 : .1) : work ? 3.4 : h >= 7 && h <= 21 ? 1 : .08;
+    const p = d === badDay ? (h >= 10 && h <= 16 ? .55 : .15) : .035;
+    for (let n = Math.floor(rate * (.4 + r() * 1.4)); n > 0; n--) runs.push({ time: NOW - (d + 1) * DAY + h * HOUR + r() * HOUR, state: r() < p ? 'failed' : 'passed' });
+  }
+  return runs;
+}
+function ciDeploys(badDay: number | null) {
+  const r = seeded(11), out: { time: number; state: string }[] = [];
+  for (let d = 13; d >= 1; d--) { if (d % 7 === 0 || d % 7 === 1) continue; for (let i = 0, k = d === badDay ? 3 : 1 + Math.floor(r() * 3.2); i < k; i++) out.push({ time: NOW - (d + 1) * DAY + (d === badDay ? 10 + i * 4 : 10 + r() * 8) * HOUR, state: d === badDay && i < 2 ? 'failed' : 'passed' }); }
+  out.push({ time: NOW - DAY + 11.5 * HOUR, state: 'passed' });   // a Sunday hotfix this morning
+  return out;
+}
+const summary = (runs: { time: number; state: string }[]) => {
+  const today = runs.filter(x => x.time > NOW - DAY), failed = (xs: typeof runs) => xs.filter(x => x.state === 'failed').length;
+  const tue = runs.filter(x => x.time > NOW - 6 * DAY && x.time <= NOW - 5 * DAY);
+  return `${runs.length.toLocaleString('en')} runs since 12 March · ${failed(today)} of ${today.length} failed today · Tuesday 1 Dec: ${failed(tue)} of ${tue.length} failed`;
+};
+const detailsCss = html`<style>
+  .details { grid-column: 2 / -2; display: grid; row-gap: calc(var(--ma-lh) * 2); padding-block: var(--ma-lh); }
+  .details > section { display: grid; }
+  .details h3 { margin: 0; font: 600 1rem / var(--ma-lh) var(--ma-sans); }
+  @media (min-width: 56rem) { .details { grid-column: 2 / 10; } }
+</style>`;
+
+/** Every run since March behind the page's heading: a column a day, failures at the foot in colour A, cut at now; a band under the heading on phones. bad-day redraws with Tuesday 1 December failing (the new field fades in). */
+export const History = {
+  args: { badDay: true },
+  render: (a: { badDay: boolean }) => { const runs = ciRuns(269, a.badDay ? 5 : null); return html`${detailsCss}<main class="ma-grid"><div class="details"><section>
+    <ma-history .events=${runs} to=${String(NOW)}><ma-headline size="2">Runs</ma-headline></ma-history>
+    <p class="ma-meta-line">${summary(runs)}</p>
+  </section></div></main>`; },
+};
+
+/** A section rule ticked at each deploy of the last two weeks: a quiet weekend is bare, the two rolled back on Tuesday stand taller in colour A. */
+export const TickRule = {
+  args: { badDay: true },
+  render: (a: { badDay: boolean }) => { const deploys = ciDeploys(a.badDay ? 5 : null); return html`${detailsCss}<main class="ma-grid"><div class="details"><section>
+    <h3>Deploys</h3>
+    <ma-tick-rule .events=${deploys} from=${String(NOW - 14 * DAY)} to=${String(NOW)}><span slot="start">23 Nov</span><span slot="end">6 Dec</span></ma-tick-rule>
+    <p class="ma-meta-line">${deploys.length} in the last 14 days · none on weekends but this morning's hotfix${a.badDay ? ' · 2 rolled back on Tuesday' : ''}</p>
+  </section></div></main>`; },
+};
+
+/** The two together on a page, as an app would place them: the history under the page's heading, the rule under a section's. */
+export const DataDetails = () => { const runs = ciRuns(269, 5), deploys = ciDeploys(5); return html`${detailsCss}<main class="ma-grid"><div class="details">
+  <section><ma-history .events=${runs} to=${String(NOW)}><ma-headline size="2">Runs</ma-headline></ma-history>
+    <p class="ma-meta-line">${summary(runs)}</p></section>
+  <section><h3>Deploys</h3>
+    <ma-tick-rule .events=${deploys} from=${String(NOW - 14 * DAY)} to=${String(NOW)}><span slot="start">23 Nov</span><span slot="end">6 Dec</span></ma-tick-rule>
+    <p class="ma-meta-line">${deploys.length} in the last 14 days · 2 rolled back on Tuesday</p></section>
+</div></main>`; };
 /* ---- ma-rail: a CI run's test log, 412 lines, generated the same way every time ---- */
 type RailMark = import('../../src/components/ma-rail.js').MaRailMark;
 const seeded = (seed: number) => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
