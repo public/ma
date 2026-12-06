@@ -42,6 +42,7 @@ the property is written back to its attribute.
 | `ma-headline` | `MaHeadline` | `ma/elements/ma-headline.js` | `ma/components/ma-headline.js` |
 | `ma-mix` | `MaMix` | `ma/elements/ma-mix.js` | `ma/components/ma-mix.js` |
 | `ma-mark` | `MaMark` | `ma/elements/ma-mark.js` | `ma/components/ma-mark.js` |
+| `ma-coachmark` | `MaCoachmark` | `ma/elements/ma-coachmark.js` | `ma/components/ma-coachmark.js` |
 | `ma-ref`, `ma-note` | `MaRef`, `MaNote` | `ma/elements/ma-ref.js` | `ma/components/ma-ref.js` |
 | `ma-moire` | `MaMoire` | `ma/elements/ma-moire.js` | `ma/components/ma-moire.js` |
 | `ma-rail` | `MaRail` | `ma/elements/ma-rail.js` | `ma/components/ma-rail.js` |
@@ -699,6 +700,132 @@ None.
 ```html
 <p>Rows lay themselves on the subgrid.<ma-ref for="n1">1</ma-ref></p>
 <ma-note id="n1" n="1">Any container with class ma-sub.</ma-note>
+```
+
+## ma-coachmark
+
+A mark drawn by hand on something a person did or must check: a tick, a loop, a strike or an
+underline, fitted to what it marks. Each mark is one to five pen strokes from ma's stroke engine
+([`ma/core/hand.js`](./core.md#hand)), in one person's hand (`person`) and varied by the item
+(`seed`), so a record always shows the same mark, one person's marks share a hand, and no two
+records match. It is drawn once, on an event, at the pen's own speed, and then stays still.
+
+- Class: `MaCoachmark`
+- Import: `ma/elements/ma-coachmark.js` (registers `ma-coachmark`), `ma/components/ma-coachmark.js` (class)
+
+It is a separate element from [`ma-mark`](#ma-mark), the highlighter band behind text: that one is
+an inline background drawn from a numeric seed and used by `ma-row`'s progress, this one is an
+overlay fitted to another box, with a reveal and a dependency (perfect-freehand) that rows should
+not load.
+
+**The words carry the meaning.** The mark's `<svg>` is `aria-hidden` and takes no pointer, so the
+meaning must be in text beside it ("approved by sam at 13:20", "revoked", "check before you
+allow", "new · first failure"). Wrapped content stays readable and reachable: only the mark is
+hidden, and the host still takes clicks on what it wraps.
+
+**Where it goes.**
+
+| Shape | What it fits | Placement |
+| --- | --- | --- |
+| `loop` | The whole value: the text's extent, all its lines, plus padding. Never crosses it. | Wrap the value: `<ma-coachmark shape="loop">users.legacy_email</ma-coachmark>`. Leave a half-baseline above and below (the facts list's `padding-block: var(--ma-h)` does). |
+| `strike` | Each line of the text, through its middle, a little past both ends; the text stays readable. One stroke per line, up to five lines. | Wrap the text. |
+| `under` | The target's box: the whole width, along its bottom edge, a little past both ends. | Wrap the text, or put it empty beside what it underlines and name it with `for`. In a row, underline the words that say why, not the whole row: `<ma-row>…<span slot="sub" id="t4-why">new · first failure</span><ma-coachmark shape="under" for="t4-why"></ma-coachmark></ma-row>` (it sits over the row, so the sub cell's clipping does not cut it). |
+| `tick` | A square as tall as the target, less three-eighths of `--ma-h` above and below. | In the line, where it is put: it makes room for itself (the tick's width, about 1.15 times its height) and takes no content. In a row, `<ma-coachmark slot="end" shape="tick">`: as tall as the row. Give the end column room for it. |
+
+The target, in order: the `target` property (an element, or a box relative to the coachmark's own
+top-left corner); the element whose id is `for`; the coachmark itself when it wraps content; else
+its parent element. An empty `loop`, `strike` or `under` takes no room: it is absolutely
+positioned, so it sits over the nearest positioned ancestor (an `<ma-row>` is one) and is not
+clipped by a row's name or sub cell. Its geometry is measured from its own box and the target's,
+so it may be anywhere in the same positioned container as its target.
+
+**Drawn once, on an event.** On connect the mark appears finished, with no reveal (a page that
+loads shows what was already done). It is revealed when its event happens: when `draw()` is called,
+or when `shape`, `seed`, `person` or `path` changes after the first fit. An app that adds a mark
+for an event that has just happened calls `draw()` right after inserting it, and the reveal starts
+from nothing. The reveal follows the model's own clock, re-outlining the pen's path up to each
+frame's time, so a stroke starts fast, a tick pauses at its vertex and each stroke tails off;
+one second of the model's time lasts `--ma-t4`. Under reduced motion `tokens.css` collapses
+`--ma-t4`, and the finished mark shows at once. When the reveal ends the mark is a static path and
+`ma-drawn` fires. A resize, a font load or a change of `target`, `for` or `tone` refits the still
+mark to the new geometry and never draws it again.
+
+**How often.** ma does not ration coachmarks. Whether a page shows at most one at a time (ma's
+once-per-page rule for organic moments), or one per event (a tick on every approval in a list), is
+an open question, kept open on purpose until there is evidence; an app decides, with a reason. See
+[the one organic moment](../explanation/voices-and-colour.md#the-one-organic-moment).
+
+### Attributes and properties
+
+| Property | Attribute | Type | Default | Reflects | Meaning |
+| --- | --- | --- | --- | --- | --- |
+| `shape` | `shape` | `'tick' \| 'loop' \| 'strike' \| 'under'` | `'tick'` | yes | Which mark. |
+| `person` | `person` | `string` | `''` | yes | Whose hand: any id. The same id always gives the same way of moving (speed, sharpness, overlap, curvature, slant, overshoot, pressure). |
+| `seed` | `seed` | `string` | `''` | yes | The item's id: the same id, the same mark. Give each item its own. |
+| `tone` | `tone` | `'person' \| 'check' \| undefined` | `undefined` | yes | `person`: colour B, a person did this. `check`: colour A, check this. Unset: `person` for `tick` and `strike`, `check` for `loop` and `under`. |
+| `for` | `for` | `string \| undefined` | `undefined` | yes | The id of the element to mark (looked up in the coachmark's root), when it does not wrap its content. |
+| `target` | (none) | `Element \| Box \| null` | `null` | no | The element to mark, or a box `{ x, y, width, height }` in CSS pixels relative to the coachmark's top-left corner. Overrides `for`. |
+| `path` | (none) | `PathPoint[] \| null` | `null` | no | A path from elsewhere (a learned model's, a recorded gesture's) drawn in place of the model: `[x, y, t?, p?]` with `x` and `y` as shares of the fitted box, `t` in seconds (default 120 points a second) and `p` an optional pressure from 0 to 1. |
+
+### Slots
+
+| Slot | Content |
+| --- | --- |
+| (default) | What a `loop`, `strike` or `under` marks. A `tick` renders no slot. |
+
+### Parts
+
+| Part | Element |
+| --- | --- |
+| `ink` | The `<svg>` the mark is drawn in: one filled `<path>` per stroke group (one per struck line). |
+
+### Events
+
+| Event | Detail | When |
+| --- | --- | --- |
+| `ma-drawn` | none | A reveal has finished and the mark is still. Bubbles and is composed. Not fired for the still mark drawn on connect or on a refit. |
+
+### Custom properties read
+
+| Property | Use |
+| --- | --- |
+| `--ma-b-text` | The ink for `tone="person"`. |
+| `--ma-a-text` | The ink for `tone="check"`. |
+| `--ma-h` | The half-baseline: the mark's padding, gaps and weight scale with it (the widest line is about a quarter of it; never under 1.5px). |
+| `--ma-t4` | The pen's clock: one second of the model's time. Reduced motion makes it instant. |
+
+In forced-colours mode the ink is `CanvasText`, whatever the tone.
+
+### Methods
+
+| Method | Returns | Effect |
+| --- | --- | --- |
+| `draw()` | `Promise<void>` | Reveals the mark now, from nothing, at the pen's speed; resolves when it is still (at once under reduced motion). Calling it again restarts the reveal. |
+
+### Example
+
+```html
+<dl class="ma-facts">
+  <dt>Migration</dt>
+  <dd style="padding-block: var(--ma-h)">
+    <ma-coachmark shape="loop" seed="r-5521">drops users.legacy_email</ma-coachmark>
+    check before you allow
+  </dd>
+</dl>
+<div class="ma-sub" style="grid-column: 2 / -2">
+  <ma-row state="passed"><span slot="id">#417</span>web · main
+    <span slot="sub">approved by sam at 13:20 → production</span>
+    <ma-coachmark slot="end" shape="tick" person="sam" seed="dep-417"></ma-coachmark></ma-row>
+</div>
+<p>Token <ma-coachmark shape="strike" person="kim" seed="tok-rt-7f3a">tok-rt-7f3a</ma-coachmark> revoked by kim</p>
+```
+
+```js
+// when sam approves #419: the row says so in words, and the tick is drawn once
+const tick = Object.assign(document.createElement('ma-coachmark'), { shape: 'tick', person: 'sam', seed: 'dep-419' });
+tick.slot = 'end';
+row.append(tick);
+tick.draw();
 ```
 
 ## ma-moire

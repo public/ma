@@ -112,8 +112,8 @@ tinted.
 
 The structure of an ma screen is exact: the grid, flat colour, the machine voice, squircles. Into
 that, a page allows one organic touch: a band of grain behind a headline (`<ma-headline organic>`),
-uneven colour coverage (`<ma-mix organic>`), or a hand-drawn highlighter stroke (`<ma-mark>`). It
-goes once per page, at the thing that matters most.
+uneven colour coverage (`<ma-mix organic>`), a hand-drawn highlighter stroke (`<ma-mark>`), or a
+coachmark (`<ma-coachmark>`, below). It goes once per page, at the thing that matters most.
 
 The reason is that a screen made only of exact parts can feel indifferent, while a screen with
 many soft touches stops meaning anything by them and becomes decoration. One touch, framed by an
@@ -124,6 +124,30 @@ otherwise precise screen, makes the page feel made by people and points at the t
 progress by hand, on the row's rule where every other row's progress is, and it is meant for one
 row at a time, the run a person is waiting on. Drawn on every running row, it would stop pointing
 at anything.
+
+### Coachmarks: hand-drawn means a person did this
+
+`<ma-coachmark>` draws a tick, a loop, a strike or an underline by hand, fitted to what it marks: a
+tick the height of a row a person approved, a loop round the one value to check, a strike through
+something revoked, a line under the one new failure. Its rule is that **hand-drawn means a person
+did this, or must**; what the system computed stays geometric (a status shape, a chip). Colour
+follows the role: B for what a person did, A for what needs checking.
+
+The marks are made to look fluent rather than rough. Uniform "sketchy" jitter has been found to
+read as uncertainty, which a tick on an approval must not suggest, so ma's marks come from a model
+of how a hand moves rather than from moved points: a few overlapping strokes, each starting fast and
+tailing off, with one person's way of moving as their hand and each item varying it a little. The
+same record always shows the same mark, and no two records match. The mark is drawn once, when its
+event happens, at the speed a pen moves, and then stays still. It never carries the meaning on its
+own: the words beside it do.
+
+How often a page may show one is **an open question**. ma's once-per-page rule says one organic
+moment per page; the coachmarks were designed around once per event (a tick on every approval in a
+list of deploys). Which holds is left open on purpose until there is evidence, and ma does not
+enforce either: an app chooses, and records its reason as for any reflex rule. The research note
+behind the marks (research 04, stroke humanisation) lists the empirical questions still to test:
+real durations for these gestures, whether a fluent tick changes trust in an approval, and when
+repetition turns the marks into decoration.
 
 ## Colour layers, only on display type
 

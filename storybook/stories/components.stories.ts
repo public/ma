@@ -109,6 +109,93 @@ export const Moire = {
 
 export const RefAndNote = () => frame(html`<p style="max-width: 40rem">Logs are kept for 30 days<ma-ref for="n1"></ma-ref> after a run ends.</p><ma-note id="n1">Set for the whole service; a branch can only shorten it.</ma-note>`);
 
+/* ── coachmarks: marks drawn by hand, on what a person did or must check ── */
+const sec = (title: string, body: TemplateResult) => html`<section class="ma-sub" style="grid-column: 2 / -2; display: grid; grid-template-columns: subgrid; row-gap: var(--ma-h); align-content: start">
+  <h3 style="grid-column: 1 / -1; margin: 0; font: 600 .875rem / var(--ma-lh) var(--ma-sans)">${title}</h3>${body}</section>`;
+/* a person's approval says who and when in words, and the tick stands in the end column */
+const deploys = (ticks: boolean) => html`<div class="ma-sub" style="grid-column: 1 / -1" data-deploys>
+  <ma-row state="needs-you" id="dep-419"><span slot="id">#419</span>api · main<span slot="sub">→ production · waits for a person</span><span slot="end">–</span></ma-row>
+  <ma-row state="passed"><span slot="id">#418</span>api · main<span slot="sub">→ staging · by policy staging-auto</span><span slot="end">13:51</span></ma-row>
+  <ma-row state="passed"><span slot="id">#417</span>web · main<span slot="sub">approved by sam at 13:20 → production</span>${ticks ? html`<ma-coachmark slot="end" shape="tick" person="sam" seed="dep-417"></ma-coachmark>` : html`<span slot="end">13:20</span>`}</ma-row>
+  <ma-row state="passed"><span slot="id">#416</span>docs · main<span slot="sub">approved by kim at 12:58 → production</span>${ticks ? html`<ma-coachmark slot="end" shape="tick" person="kim" seed="dep-416"></ma-coachmark>` : html`<span slot="end">12:58</span>`}</ma-row>
+</div>`;
+const request = (loop: boolean) => html`<div style="grid-column: 1 / -1">
+  <p class="ma-meta-line" style="margin: 0"><span>request r-5521</span><span>from deploy-bot</span><span>2 min ago</span></p>
+  <dl class="ma-facts">
+    <dt>Branch</dt><dd>main</dd><dt>Commit</dt><dd class="ma-exact">4e1d0c3</dd>
+    <dt style="padding-block: var(--ma-h)">Migration</dt><dd style="padding-block: var(--ma-h)">${loop ? html`<ma-coachmark shape="loop" person="ola" seed="r-5521">drops users.legacy_email</ma-coachmark>` : 'drops users.legacy_email'} <span style="margin-inline-start: var(--ma-r3); white-space: nowrap; color: var(--ma-a-text); font: 500 .764rem / var(--ma-lh) var(--ma-sans)">check before you allow</span></dd>
+    <dt>Rollback</dt><dd>automatic, 10 min</dd>
+  </dl></div>`;
+const token = (strike: boolean) => html`<p style="grid-column: 1 / -1; margin: 0">Token ${strike ? html`<ma-coachmark shape="strike" person="kim" seed="tok-rt-7f3a"><span class="ma-exact" style="font: 400 .8125rem / var(--ma-lh) var(--ma-mono)">tok-rt-7f3a</span></ma-coachmark>` : html`<span style="font: 400 .8125rem / var(--ma-lh) var(--ma-mono)">tok-rt-7f3a</span>`} <span style="color: var(--ma-fg-2)">${strike ? 'revoked by kim at 12:40' : 'active, for runner-3'}</span></p>`;
+const tests = (under: boolean) => html`<div class="ma-sub" style="grid-column: 1 / -1" data-tests>
+  <ma-row state="failed"><span slot="id">e2e</span>checkout_retries_once<span slot="sub">flaky · failed 6 of the last 20</span><span slot="end">runner-3</span></ma-row>
+  <ma-row state="passed"><span slot="id">unit</span>parse_branch_names<span slot="sub">passed</span><span slot="end">runner-1</span></ma-row>
+  ${under
+    ? html`<ma-row state="failed"><span slot="id">unit</span>migrate_drops_legacy<span slot="sub" id="t-4-why">new · first failure, on #2210</span><span slot="end">runner-2</span><ma-coachmark shape="under" for="t-4-why" seed="t-4"></ma-coachmark></ma-row>`
+    : html`<ma-row state="running" progress="70"><span slot="id">unit</span>migrate_drops_legacy<span slot="sub">running</span><span slot="end">runner-2</span></ma-row>`}
+</div>`;
+
+/** The four coachmarks where they belong: a loop round the one value to check (colour A), ticks the height of a row on deploys a person approved (colour B), a strike through a revoked token, and a line under the one new failure. The words carry the meaning; the marks are aria-hidden. */
+export const Coachmarks = () => html`<main class="ma-grid" style="padding-block: var(--ma-lh); row-gap: calc(var(--ma-lh) * 2)">
+  ${sec('Deploy api #419 to production?', request(true))}
+  ${sec('Deploys', deploys(true))}
+  ${sec('Tokens', token(true))}
+  ${sec('Run #2210 · tests', tests(true))}
+</main>`;
+
+/** Three people, each with one way of moving, over several items each: every mark is the same on every load, no two alike, and one person's marks share a hand. */
+export const CoachmarkHands = () => {
+  const people = ['sam', 'kim', 'ola'], items = ['4810', '4811', '4812', '4813', '4814'];
+  const set = (gap: string, body: unknown) => html`<div style="grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: ${gap} var(--ma-r5); font: 400 .8125rem / var(--ma-lh) var(--ma-mono)">${body}</div>`;
+  return html`<main class="ma-grid" style="padding-block: var(--ma-lh); row-gap: var(--ma-lh)">${people.map(p => html`
+    <section class="ma-sub" style="grid-column: 2 / -2; row-gap: var(--ma-lh)">
+      <h3 style="grid-column: 1 / -1; margin: 0; font: 600 .875rem / var(--ma-lh) var(--ma-sans)">${p}</h3>
+      ${set('0px', items.map(i => html`<span style="height: calc(var(--ma-lh) * 2); display: inline-flex; align-items: center; gap: var(--ma-h)">#${i}<ma-coachmark shape="tick" person=${p} seed=${'run-' + i}></ma-coachmark></span>`))}
+      ${set('var(--ma-lh)', items.map(i => html`<span style="padding: var(--ma-h) var(--ma-h) 0"><ma-coachmark shape="loop" tone="check" person=${p} seed=${'run-' + i}>#${i}</ma-coachmark></span>`))}
+      ${set('var(--ma-h)', items.map(i => html`<ma-coachmark shape="strike" person=${p} seed=${'run-' + i}>tok-${i}</ma-coachmark>`))}
+      ${set('var(--ma-h)', items.map(i => html`<ma-coachmark shape="under" person=${p} seed=${'run-' + i}>runner-${i.slice(-1)}</ma-coachmark>`))}
+    </section>`)}</main>`;
+};
+
+/** The reveal: each button is the event a mark records, and the mark is drawn once, at the pen's speed, then stays still (under reduced motion it appears at once). Reset puts the screen back. */
+export const CoachmarkReveal = () => {
+  const root = () => document.querySelector<HTMLElement>('[data-reveal]')!;
+  const act = (what: 'approve' | 'revoke' | 'fail' | 'ask') => {
+    const r = root();
+    if (what === 'approve') {
+      const row = r.querySelector<HTMLElement & { state: string }>('#dep-419')!;
+      row.state = 'passed'; row.querySelector('[slot=sub]')!.textContent = 'approved by ola just now → production';
+      const m = document.createElement('ma-coachmark'); Object.assign(m, { shape: 'tick', person: 'ola', seed: 'dep-419' }); m.slot = 'end';
+      row.querySelector('[slot=end]')!.replaceWith(m); m.draw();
+    }
+    if (what === 'revoke') {
+      const p = r.querySelector('[data-token]')!, v = p.querySelector('[data-value]')!;
+      const m = document.createElement('ma-coachmark'); Object.assign(m, { shape: 'strike', person: 'kim', seed: 'tok-rt-7f3a' });
+      v.replaceWith(m); m.append(v); p.querySelector('[data-say]')!.textContent = 'revoked by kim just now'; m.draw();
+    }
+    if (what === 'fail') {
+      const row = r.querySelector<HTMLElement & { state: string }>('[data-tests] ma-row:last-child')!;
+      row.state = 'failed'; const why = row.querySelector('[slot=sub]')!; why.textContent = 'new · first failure, on #2210'; why.id = 't-4-why';
+      const m = document.createElement('ma-coachmark'); Object.assign(m, { shape: 'under', seed: 't-4', for: 't-4-why' }); row.append(m); m.draw();
+    }
+    if (what === 'ask') r.querySelector<HTMLElementTagNameMap['ma-coachmark']>('ma-coachmark[shape=loop]')?.draw();
+  };
+  const reset = () => location.reload();
+  return html`<main class="ma-grid" style="padding-block: var(--ma-lh); row-gap: calc(var(--ma-lh) * 2)" data-reveal>
+    <div style="grid-column: 2 / -2; display: flex; flex-wrap: wrap; gap: var(--ma-h)">
+      <ma-button variant="quiet" @click=${() => act('ask')}>request r-5521 arrives</ma-button>
+      <ma-button variant="quiet" @click=${() => act('approve')}>ola approves #419</ma-button>
+      <ma-button variant="quiet" @click=${() => act('revoke')}>kim revokes a token</ma-button>
+      <ma-button variant="quiet" @click=${() => act('fail')}>run #2210 finishes</ma-button>
+      <ma-button variant="quiet" @click=${reset}>reset</ma-button>
+    </div>
+    ${sec('Deploy api #419 to production?', request(true))}
+    ${sec('Deploys', deploys(true))}
+    ${sec('Tokens', html`<p style="grid-column: 1 / -1; margin: 0" data-token>Token <span data-value style="font: 400 .8125rem / var(--ma-lh) var(--ma-mono)">tok-rt-7f3a</span> <span data-say style="color: var(--ma-fg-2)">active, for runner-3</span></p>`)}
+    ${sec('Run #2210 · tests', tests(false))}
+  </main>`;
+};
+
 /* A CI service's history, the same on every load: a seeded generator and a fixed "now" (midnight
    ending Sunday 6 December). Work hours are busy, nights and weekends quiet; Tuesday 1 December
    went bad. */

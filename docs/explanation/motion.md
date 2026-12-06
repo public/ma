@@ -68,6 +68,15 @@ its fringes (about 0.6) away from the 1.5 to 7 cycles per degree that people fin
 at, and drawn from a profile no sharper than the device's pixels, so it does not beat against the
 pixel grid at 1x.
 
+### A mark drawn by hand, once
+
+When a person approves, revokes or must check something, `<ma-coachmark>` can draw its tick, strike,
+loop or underline. It is drawn once, when that happens, at the speed a pen moves: the timing comes
+from the stroke model itself (each stroke starts fast and tails off, a tick pauses at its vertex),
+not from an easing curve, and one second of the model's time is `--ma-t4`. Then it stays still: a
+page that loads later shows the finished mark, and a resize refits it without drawing it again.
+Under reduced motion the finished mark appears at once.
+
 ### Dwell before going inside
 
 Some views have an "inside": a section that takes over when the person has really entered it, with

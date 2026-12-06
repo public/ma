@@ -160,7 +160,7 @@ scrollbars match.
 | `--ma-t1` | `.236s` | `1ms` | Shortest duration: a button's press. |
 | `--ma-t2` | `.382s` | `1ms` | Hover, focus and state changes. |
 | `--ma-t3` | `.618s` | `1ms` | The sheet and its backdrop, `<ma-mix>` layers. |
-| `--ma-t4` | `1s` | `1ms` | The jolt (`.ma-jolt`, `<ma-field>`). |
+| `--ma-t4` | `1s` | `1ms` | The jolt (`.ma-jolt`, `<ma-field>`); the pen's clock in `<ma-coachmark>` (one second of its stroke model's time). |
 | `--ma-through` | `.7s` | `1ms` | Moving between rooms (`rooms.css`). |
 | `--ma-dim` | `brightness(.72) saturate(.85)` | | `filter` on a room as it leaves and as the next one enters. |
 | `--ma-spin` | `1.2s` | `0s` | One turn of the running indicator (`<ma-status state="running">`). |
@@ -274,6 +274,7 @@ component's source documents with `@cssprop`; the others it reads without docume
 | `<ma-history>` | `--ma-history-inset`, `--ma-history-space`, `--ma-history-pitch`, `--ma-history-angle`, `--ma-history-ok`, `--ma-history-failed` | `--ma-h`, `--ma-lh`, `--ma-r1`, `--ma-b-text`, `--ma-a-text`, `--ma-productive`, `--ma-productive-effects` |
 | `<ma-headline>` | `--ma-display-1-size`, `--ma-display-1-lines`, `--ma-display-2-size`, `--ma-display-2-lines`, `--ma-break-column` | `--ma-lh`, `--ma-serif` |
 | `<ma-mark>` | `--ma-a`, `--ma-mark-opacity`, `--ma-bg`, `--ma-mark-blend` | `--ma-a` (fallback `#ff48b0`), `--ma-bg` (fallback `#ffffff`) and `--ma-mark-opacity` (fallback `1`) are read by script when the stroke is drawn, again when the theme changes on `<html>` or in the system; call `paint()` after they change elsewhere; `--ma-mark-blend` (fallback `multiply`) |
+| `<ma-coachmark>` | `--ma-b-text`, `--ma-a-text`, `--ma-h`, `--ma-t4` | `--ma-h` and `--ma-t4` are read by script (through a probe element) when the mark is fitted and revealed |
 | `<ma-meta>` | | `--ma-h`, `--ma-lh`, `--ma-r3`, `--ma-mono`, `--ma-fg-2`, `--ma-rule` |
 | `<ma-mix>` | | `--ma-a`, `--ma-b`, `--ma-mix-layers`, `--ma-mix-src`, `--ma-t3`, `--ma-settle`, `--ma-off` |
 | `<ma-moire>` | `--ma-moire-angle` | `--ma-live`, `--ma-a-light`, `--ma-bg`, `--ma-h`, `--ma-expressive`, `--ma-expressive-spatial`, `--ma-expressive-effects` |

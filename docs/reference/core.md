@@ -1,7 +1,7 @@
 # Core
 
 This page lists the modules in `ma/core/`: `define()`, `SettleController`, `Dwell` and
-`DwellController`, rooms, the shared `base` style, the noise mask and the event-time helpers. Each entry gives the
+`DwellController`, rooms, the shared `base` style, the noise mask, the event-time helpers and the stroke engine. Each entry gives the
 TypeScript signature, parameters, return value, side effects and an example. Components use these
 modules, and an app's own components can use them too.
 
@@ -14,6 +14,7 @@ modules, and an app's own components can use them too.
 | `ma/core/shared.js` | `base` |
 | `ma/core/noise.js` | `coverage` |
 | `ma/core/events.js` | `timeOf`, `spanOf`, `given`, `TimedEvent` (type) |
+| `ma/core/hand.js` | `mark`, `trace`, `handOf`, `fromPath`, `pressures`, `ink`, `tickWidth`, `hash`, `prng`, `erf`, `MIN_WIDTH`, and the types `Shape`, `Box`, `Fit`, `Lognormal`, `Sample`, `Trace`, `Hand`, `PathPoint`, `InkOptions` |
 
 ## define
 
@@ -462,6 +463,89 @@ uneven coverage. Different seeds give different patterns. `ma-mix` uses seeds 3 
 ```js
 import { coverage } from 'ma/core/noise.js';
 el.style.mask = coverage(5);
+```
+
+## hand
+
+ma's stroke engine, which [`ma-coachmark`](./components.md#ma-coachmark) draws with. Plain
+TypeScript, no Lit; it depends on [perfect-freehand](https://github.com/steveruizok/perfect-freehand)
+(MIT) for the outline.
+
+A mark is one to five pen strokes in the sigma-lognormal form of Plamondon's kinematic theory, as
+Berio, Leymarie and Plamondon use it for drawing. Stroke *i* aims from one virtual target to the
+next, laid on the target's box. Its speed is a lognormal in time and its direction turns along a
+circular arc:
+
+```text
+w(t)  = ½ (1 + erf((ln(t − t0) − μ) / (σ √2)))      the share of the stroke done
+φ(t)  = θ + δ · w(t)                                 the direction now
+v(t)  = D / (σ √(2π) (t − t0)) · exp(−(ln(t − t0) − μ)² / (2σ²))
+p(t)  = p0 + Σ (D/δ) · (sin φ − sin θ, cos θ − cos φ)    (D · w · (cos θ, sin θ) as δ → 0)
+```
+
+The position is in closed form, so nothing is integrated or smoothed. A stroke between two targets
+a chord *L* apart at angle *α* has `D = L · (δ/2) / sin(δ/2)` and `θ = α − δ/2`, so once every
+stroke is done the pen is exactly on the last target; overlapping strokes (each starts before the
+last has stopped) round the corners between. Longer strokes take longer, but much less than in
+proportion (`μ` grows with `0.3 · ln L`).
+
+| Set by the person (`handOf(person)`) | Set by the item (`seed`) |
+| --- | --- |
+| Speed (`mu`) and sharpness (`sigma`) of every stroke | The exact targets, within small offsets |
+| Overlap between strokes (`gap`): smooth or angular joins | Each stroke's start time and delay, within the person's range |
+| Curvature (`bow`) and slant | A loop's start angle, closure and radius drift |
+| Overshoot, lead-ins and flicks | The small arc and rise of a strike or underline |
+| A tick's proportions; a loop's strokes, direction and squareness | |
+| Pressure ramps and weight | |
+
+The four marks, fitted to a `Fit` (`{ box, unit }`, where `unit` is `--ma-h` in pixels):
+
+- **tick**: a short stroke down and a long one up, sometimes with a lead-in or a flick, drawn at a
+  unit size and scaled whole (never stretched) into a square as tall as the box, at its start.
+- **loop**: three to five strokes round a unit circle, each an exact arc, starting at an angle from
+  the item and ending 15–40° past the start; laid on a superellipse that clears the box's corners,
+  drifting outward so the end passes outside the start. The stretch slows the pen on the tight ends
+  and speeds it along the long sides, as a hand does (the two-thirds power law), so the speed is
+  measured again from the mapped positions.
+- **strike** and **under**: one stroke (two on a long line) across the text's middle, or along the
+  box's bottom edge, a little past both ends. The model reaches its last target only as time runs
+  out, so the end is corrected onto it by a shear that grows smoothly over the last stretch.
+
+Each mark is checked against a keep-out (a loop must not cross the box, a strike must stay in its
+line, an underline must stay under the text). A mark that fails is drawn again from the next
+variation of the item (`item#1`, `item#2`…, and for a loop a little wider), so the result is still
+the same every time. Nothing calls `Math.random`.
+
+### Functions
+
+```ts
+function mark(shape: Shape, fit: Fit, person: string, item: string): Trace;
+function trace(strokes: Lognormal[], start?: [number, number], dt?: number): Trace;   // dt default 1/240 s
+function handOf(person: string): Hand;
+function fromPath(path: PathPoint[], fit: Fit): Trace;
+function pressures(tr: Trace, hand?: Pick<Hand, 'rampIn' | 'rampOut'>): number[];
+function ink(tr: Trace, options: InkOptions, upto?: number): string;
+function tickWidth(height: number, unit: number): number;
+function hash(s: string): number;           // FNV-1a
+function prng(seed: number): () => number;  // mulberry32, warmed up
+function erf(x: number): number;
+const MIN_WIDTH = 1.5;
+```
+
+| Function | Returns |
+| --- | --- |
+| `mark` | The pen's path for a shape in a box: `{ points: { x, y, t, v }[], duration }`, sampled every 1/240 s, with position in CSS pixels, time in seconds and speed in pixels a second. The same inputs always give the same trace. |
+| `trace` | The path of a list of strokes from a start point, in closed form. |
+| `handOf` | The hand a person seed fixes. |
+| `fromPath` | A trace from an outside path (a learned model's, a recorded gesture's): `[x, y, t?, p?]` with `x` and `y` as shares of the box and `t` in seconds (default 120 points a second). Speed is measured from the positions; `p`, where given, is used as the pressure. |
+| `pressures` | A pressure from 0 to 1 at each sample: slow is heavy, fast is light, rising as the pen lands and falling as it lifts (`rampIn`, `rampOut`, as shares of the mark's time). A sample's own `p` wins. |
+| `ink` | The mark as an SVG path `d`: perfect-freehand's outline of the samples up to `upto` seconds (default all), with the pressures above, `simulatePressure: false`, `streamline: 0` and no taper (the tapers are in the pressures). `width` is the widest the line gets; it is never narrower than `min` or `MIN_WIDTH`. An unfinished prefix leaves its end open, as a pen still moving. Returns `''` for fewer than two samples. |
+| `tickWidth` | How wide a tick in a box this tall is, so a host can make room for it. |
+
+```js
+import { mark, ink } from 'ma/core/hand.js';
+const tr = mark('loop', { box: { x: 0, y: 0, width: 160, height: 26 }, unit: 13 }, 'sam', 'r-5521');
+path.setAttribute('d', ink(tr, { width: 3 }));
 ```
 
 ## events

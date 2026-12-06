@@ -7,6 +7,7 @@ import './ma-meta.js';
 import './ma-headline.js';
 import './ma-mix.js';
 import './ma-mark.js';
+import './ma-coachmark.js';
 import './ma-moire.js';
 import './ma-ref.js';
 import './ma-history.js';
