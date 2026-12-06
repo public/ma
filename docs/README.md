@@ -51,6 +51,7 @@ Research notes:
 - [Timing and verification decide whether assistance helps](explanation/research/02-contextual-ui-assistance.md): contextual UI assistance from Lumière to agent approvals, and what it means for ma (2026-12-06).
 - [What an app needs before it can assist in context](explanation/research/03-contextual-assistance-architecture.md): a design note on the pieces (context, signals, policy, places, source), and where each lives: ma, a separate assistance package, or the app (2026-12-06).
 - [Generate ma's coachmarks from sigma-lognormal strokes](explanation/research/04-stroke-humanisation.md): making hand-drawn marks feel human, from ABCurves to motor-control models, and a design for ma's stroke engine (2026-12-06).
+- [Match ma's ink effects to the scale of each mark](explanation/research/05-pen-and-ink.md): pen marks, the highlighter band, large marks on display type and the ink-in-water field, each with what's worth simulating and what to avoid (2026-12-06).
 
 ## Examples
 
