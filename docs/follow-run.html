@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en" data-ma-depth="2">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run · follow · ma</title>
+<link rel="stylesheet" href="../src/ma.css">
+<link rel="stylesheet" href="../src/styles/rooms.css">
+<link rel="stylesheet" href="docs.css">
+<script type="importmap">{"imports":{"lit":"../node_modules/lit/index.js","lit/":"../node_modules/lit/","lit-html":"../node_modules/lit-html/lit-html.js","lit-html/":"../node_modules/lit-html/","lit-element/":"../node_modules/lit-element/","@lit/reactive-element":"../node_modules/@lit/reactive-element/reactive-element.js","@lit/reactive-element/":"../node_modules/@lit/reactive-element/"}}</script>
+<script type="module" src="docs.js" blocking="render"></script>
+</head>
+<body class="ma-light" data-level="run">
+<header class="corridor" data-ma-corridor><b><a href="../">ma</a></b><nav><a href="index.html">docs</a><a href="rooms.html">examples</a><a href="reading.html">reading</a><a href="runs.html">runs</a><a href="configure.html">configure</a><a href="parts.html">parts</a><a href="marks.html">marks</a><a href="../storybook/">storybook</a></nav><span><button id="pair">colour pair</button> <button id="structure">structure</button></span></header>
+<main class="ma-grid follow-page">
+  <nav class="trail" id="trail" aria-label="where you are"></nav>
+  <ma-headline size="2" data-ma-title id="title"></ma-headline>
+  <p class="eyebrow" id="meta"></p>
+  <div class="list ma-sub" id="items"></div>
+</main>
+<script type="module" src="follow.page.js" blocking="render"></script>
+</body>
+</html>

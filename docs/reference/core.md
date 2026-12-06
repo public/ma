@@ -10,7 +10,7 @@ modules, and an app's own components can use them too.
 | `ma/core/define.js` | `define` |
 | `ma/core/settle.js` | `SettleController`, `SettleHost` (type) |
 | `ma/core/dwell.js` | `Dwell`, `DwellController`, `Timers`, `DwellOptions`, `DwellHost`, `DwellControllerOptions` (types) |
-| `ma/core/rooms.js` | `transition`, `doorFor`, `lend`, `directionFrom`, `Direction` (type) |
+| `ma/core/rooms.js` | `transition`, `doorFor`, `lend`, `directionFrom`, `follow`, `followed`, `through`, `trail`, `Direction` (type) |
 | `ma/core/shared.js` | `base` |
 | `ma/core/noise.js` | `coverage` |
 | `ma/core/events.js` | `timeOf`, `spanOf`, `given`, `TimedEvent` (type) |
@@ -262,6 +262,9 @@ without them. See [Move between pages](../how-to/move-between-pages.md).
 | `data-ma-door-label` | inside a door | The part of the door that becomes the next page's title. Without one, the door element itself. |
 | `data-ma-corridor` | any element | Read by `rooms.css`, not by the script: named `ma-corridor`, it does not animate. |
 | `data-ma-door-from` | `<html>` | Written by the script after a navigation that started from a door: the pathname and search of the page the navigation came from. |
+| `data-ma-follow="<key>"` | any item | Something you can follow. Give the same key to the same thing at every depth: a failed run in the list, the job where it failed, the line of its log that says why. |
+| `data-ma-followed` | one item | Written by the script on the item with the key you followed (see [follow](#follow)). `rooms.css` draws the marker beside it. |
+| `aria-current="true"` | the followed item | Written by the script with `data-ma-followed`, unless the item already has an `aria-current`; taken away again when the marker moves on. |
 
 ### Direction
 
@@ -274,6 +277,80 @@ Returns `'deeper'` when `to > from`, `'back'` when `to < from`, and `'across'` w
 Across documents, `from` is the depth of the page left and `to` the depth of the page arriving; the
 result is added to the view transition's types. `transition()` does not compute a direction: the
 caller passes it as `type`.
+
+### Following
+
+Going deeper from an item, a marker in the margin moves to the same thing in the next view, and
+back to the item you went through when you return. The script keeps a trail: for each depth, the
+key of the item you went through there. An item is gone through by a primary click, or Enter, on a
+link inside it (an `<a href>`, a door, an element with `role="link"`, or the item itself, such as
+an `<ma-row href>`): its key is stored for the current depth, the trail below that depth is
+forgotten, and the item is marked at once, so the marker starts from it when the room changes.
+Clicks with a modifier key or another button are ignored. Going back (the back button, a trail
+link outside any item) leaves the trail as it is.
+
+In each view, the marker goes to the first item whose key is, in order: the key you went through
+at this depth (you are coming back), then the keys you went through at shallower depths, nearest
+first (you are going deeper, and the view has the same thing). With no match there is no marker.
+The trail is kept in `sessionStorage` under `ma-follow`, so it lasts for the tab's session and
+across documents.
+
+Keyboard focus follows: when the navigation was made by keyboard, the followed item is focused when
+it is marked (or its first focusable descendant; an item that cannot take focus gets
+`tabindex="-1"`, so no tab stop is added). After a pointer navigation focus is not moved. The
+module listens for `keydown`, `pointerdown` and `click` on `window` in the capture phase, and
+uses one more `sessionStorage` key, `ma-follow-keyed`, to carry a keyboard navigation to the next
+document.
+
+Items inside a shadow root are not seen by the automatic calls, which look in `document`: keep
+followable items in light DOM, or call `follow(root)` with the shadow root (see
+[CSS: the follow marker](css.md#the-follow-marker)).
+
+### follow
+
+```ts
+function follow(root: ParentNode = document, at: number = depth()): HTMLElement | null;
+```
+
+Marks the item in `root` that the view at depth `at` shows as followed: sets `data-ma-followed` and
+`aria-current="true"` on it, takes them off any other item in `root`, and returns it, or `null`
+when no item matches (any marks are then taken off). At most one item is marked. If the page was
+reached by keyboard and nothing has been focused since, it focuses the item. The module calls it on
+import, on `DOMContentLoaded`, on `pagereveal`, on a page restored from the back-forward cache, and
+in `transition()`. Call it yourself after a view draws its items outside those moments.
+
+```js
+import { follow } from 'ma/core/rooms.js';
+renderJobs(run);   // your own rendering
+follow();
+```
+
+### followed
+
+```ts
+function followed(at: number = depth()): string[];
+```
+
+The keys a view at depth `at` looks for, in the order `follow()` tries them.
+
+### through
+
+```ts
+function through(item: Element | string, at: number = depth()): string | null;
+```
+
+Records going through `item` at depth `at`: its key (the `data-ma-follow` of the item or its
+nearest ancestor with one, or the string itself) is stored at `at`, and the trail below `at` is
+dropped. Returns the key, or `null` (recording nothing) when the element has no key. The module
+calls it on clicks; call it when your app moves deeper some other way.
+
+### trail
+
+```ts
+function trail(): (string | null)[];
+```
+
+The stored trail: index `n` is the key gone through at depth `n`, or `null`.
 
 ### transition
 
@@ -291,6 +368,11 @@ Runs `update` inside a same-document view transition, for single-page apps.
 | `update` | none | Changes the page. It is awaited, so it may return a promise that resolves once the DOM has changed. |
 | `options.type` | `'across'` | The view transition type: `'deeper'`, `'back'`, `'across'` or any other string `rooms.css` or the app styles. |
 | `options.door` | none | A door element. It is lent the title's name (`lend()`) for the old snapshot; the name is given back before `update` runs. |
+
+After `update` it marks the followed item (`follow()`); when `update` left `data-ma-depth` as it
+was, a `'deeper'` transition raises it by one and a `'back'` transition lowers it by one (not
+below `0`), so the trail matches the view. If the transition was started by keyboard, the followed
+item is focused once it has finished.
 
 Returns a promise that resolves when the transition has finished. A failed or skipped transition
 does not reject. Without `document.startViewTransition`, it awaits `update()` and returns.
@@ -338,7 +420,7 @@ supports `onpagereveal`. It dispatches no events of its own. It uses two `sessio
 | Event | What the module does |
 | --- | --- |
 | `pageswap` (page left) | Stores the page's depth in `ma-depth`. If the destination URL has a door on this page, lends it the title name and stores `ma-door = in`. Otherwise, if the destination is the page recorded in `data-ma-door-from`, names this page's title `ma-title` and stores `ma-door = out`. |
-| `pagereveal` (page arriving) | Adds `directionFrom(stored depth, this depth)` to the transition's types (with no stored depth, `across`). When `ma-door` is `in` (the navigation started from a door): sets `data-ma-door-from` on `<html>` to the previous page's pathname and search, and names this page's title `ma-title`. When `ma-door` is `out` (navigating back to the page that holds the door): lends the name to the door whose `href` matches the previous page. Clears the names when the transition finishes. |
+| `pagereveal` (page arriving) | Marks the followed item (`follow()`). Adds `directionFrom(stored depth, this depth)` to the transition's types (with no stored depth, `across`). When `ma-door` is `in` (the navigation started from a door): sets `data-ma-door-from` on `<html>` to the previous page's pathname and search, and names this page's title `ma-title`. When `ma-door` is `out` (navigating back to the page that holds the door): lends the name to the door whose `href` matches the previous page. Clears the names when the transition finishes. |
 
 Between pages with no door involved, no element is named `ma-title`, so titles do not morph.
 

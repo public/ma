@@ -93,6 +93,11 @@ bar and navigation, which stays put when the page changes. A **door** is a link 
 - Through a door, the door's label moves to become the next page's title (`data-ma-title`); going
   back out the same way, the title returns to the door. What they chose visibly carries through to
   where it took them.
+- Going deeper from an item, a marker in the margin (a band of dots beside it) moves to the same
+  thing in the next room, and back to the item they went through when they return. It moves with
+  the room, over the same time, and does not overshoot, because going in and out of things is
+  frequent. Under reduced motion it is simply there. The person never has to search for what they
+  followed.
 
 Titles move only through doors. Between ordinary pages, the whole page changes and no title moves,
 because a morph between two unrelated titles (a long headline into a short word) reads as a glitch.

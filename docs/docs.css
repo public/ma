@@ -98,3 +98,14 @@ ma-headline { margin-top: var(--ma-lh); }
   .doc > h1 { grid-column: 1 / 11; }
   .doc > pre, .doc > table { grid-column: 4 / -1; }
 }
+
+/* follow: three levels of runs, a run's jobs and a job's log */
+.trail { font: 400 .8125rem / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); }
+.trail a { color: var(--ma-fg); text-decoration-color: var(--ma-rule); text-underline-offset: .2em; }
+.trail a:hover { text-decoration-color: currentColor; }
+.follow-page .list { margin-top: var(--ma-lh); }
+.lines { padding-top: var(--ma-h); }
+.lines p { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; font: 400 .8125rem / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); }
+.lines .ln { grid-column: var(--ma-row-id); }
+.lines .tx { grid-column: var(--ma-row-wide); min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.lines p[data-state="failed"] { color: var(--ma-a-text); }

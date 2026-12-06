@@ -421,12 +421,57 @@ moves the title. Browsers without view transitions navigate as usual.
 | `data-ma-door-label` | inside a door | `core/rooms.js` | The part of the door that carries over. Without it, the whole door does. |
 | `data-ma-door-from` | `<html>` | `core/rooms.js` | Set by script on arrival through a door: the page it came from. Not for authors. |
 | `data-ma-corridor` | any element | `rooms.css` | Stays in place during a transition (transition name `ma-corridor`, not animated). |
+| `data-ma-follow` | any item | `core/rooms.js` | Something you can follow, with its key. See [Core: following](core.md#following). |
+| `data-ma-followed` | one item | `rooms.css` | Set by script on the item you followed: draws the marker beside it. |
 
 ```html
 <html data-ma-depth="1">
 <header data-ma-corridor>…</header>
 <ma-headline data-ma-title>Runs</ma-headline>
 <a data-ma-door href="run.html"><span data-ma-door-label>Run 4812</span> passed</a>
+```
+
+### The follow marker
+
+`[data-ma-followed]::after` draws the marker: one baseline (`--ma-lh`) of dots in colour B, from
+the page's edge to one dot (`--ma-r1`) short of where a failure's bar hangs, a gutter
+(`--ma-g`, else `--ma-gutter`) left of the item. So beside a failed `ma-row`, the row's own bar caps
+the dots, and nothing is drawn behind the bar, the state shape or the text. The dots are
+`color-mix(in srgb, var(--ma-b-text) 72%, transparent)` (at least 3:1 on the page in both themes),
+`--ma-r1` apart across and `--ma-h / 2` apart down, laid from the end nearest the item so a whole
+column meets the gap. Leftward it reaches back a margin and a gutter (`--ma-m` and `--ma-g` from
+`.ma-grid`, else `--ma-margin` and `--ma-gutter`): from an item on the section edge, to the page's
+edge, which is the window's unless the page has a `--ma-measure`. Its transition name is
+`ma-follow`. In forced colours the dots are `CanvasText`.
+
+| Selector | Styles |
+|---|---|
+| `[data-ma-followed]::after` | The marker, absolutely positioned: `top: var(--ma-follow-top, 0px)`, `height: var(--ma-lh)`, `left: calc((var(--ma-m, var(--ma-margin)) + var(--ma-g, var(--ma-gutter))) * -1)`, `right: calc(100% + var(--ma-g, var(--ma-gutter)) + var(--ma-r1))`. |
+| `:where([data-ma-followed]:not(ma-row))` | `position: relative`, so the marker is placed against the item. Zero specificity: an item's own position wins. |
+| `:where(ma-row)` | `--ma-follow-top: var(--ma-h)`: on a row, the marker sits on the row's middle, where its bar is. |
+| `:where([data-ma-followed])` | `--ma-follow-ink`: the dots' colour. |
+| `ma-row[conflict][moire="beside"][data-ma-followed]::after` | `display: none`: a row whose conflict moiré fills the same margin keeps the moiré, the more urgent signal; `aria-current` still says it is followed. |
+
+| Custom property | Default | Meaning |
+|---|---|---|
+| `--ma-follow-top` | `0px`; `var(--ma-h)` on `ma-row` | How far below the item's top the marker starts: its first line. Keep it a whole number of `--ma-h`. |
+| `--ma-follow-ink` | `color-mix(in srgb, var(--ma-b-text) 72%, transparent)` | The dots' colour. Keep it at 3:1 or more on the page. |
+
+The marker is only as wide as the margin less one dot: on a phone at ma's default scale, about one
+and a half dot columns. It lives in the margin by design; a page that wants more of it widens
+`--ma-margin`.
+
+`rooms.css` is a document stylesheet, so it draws the marker only on items in the document's own
+tree, not inside a component's shadow root. Keep followable items in light DOM (slotted content
+is), or adopt these rules into the shadow root and call `follow(this.renderRoot)` after it renders.
+
+The item's `::after` is the marker's, so an item that draws its own `::after` needs an element
+inside it, or around it, to carry `data-ma-follow` instead.
+
+```html
+<ma-row state="failed" href="run.html?id=4182" data-ma-door data-ma-follow="4182">
+  <span slot="id" data-ma-door-label>#4182</span>feat/invoice-currency
+</ma-row>
 ```
 
 ### View transition rules
@@ -441,6 +486,7 @@ moves the title. Browsers without view transitions navigate as usual.
 | `::view-transition-old(ma-title)`, `::view-transition-new(ma-title)` | Full height, `object-fit: contain`. |
 | `::view-transition-group(ma-corridor)`, `::view-transition-new(ma-corridor)` | Not animated. |
 | `::view-transition-old(ma-corridor)` | Hidden. |
+| `::view-transition-group(ma-follow)` | Moves over `--ma-through` with `--ma-productive-spatial`, so the marker arrives as the room does and never overshoots. With a marker in only one of the two rooms, it fades with the room. Under reduced motion it is simply there. |
 
 ## Keyframes
 
@@ -462,7 +508,8 @@ moves the title. Browsers without view transitions navigate as usual.
 | `data-ma-break` | present | any element, under `data-ma-structure` |
 | `data-ma-pair` | `b` | any element ([Tokens](tokens.md#data-ma-pair)) |
 | `data-ma-corridor` | present | any element (`rooms.css`) |
-| `data-ma-depth`, `data-ma-title`, `data-ma-door`, `data-ma-door-label`, `data-ma-door-from` | see [Rooms](#attributes) | read by `core/rooms.js`, not by CSS |
+| `data-ma-depth`, `data-ma-title`, `data-ma-door`, `data-ma-door-label`, `data-ma-door-from`, `data-ma-follow` | see [Rooms](#attributes) | read by `core/rooms.js`, not by CSS |
+| `data-ma-followed` | present | any element (`rooms.css`): the follow marker |
 | `aria-invalid` | `true` | `input`, `select`, `textarea` |
 | `aria-current` | any | `nav.ma-nav a` |
 | `aria-pressed`, `aria-checked` | `true` | `button.ma-filter` |

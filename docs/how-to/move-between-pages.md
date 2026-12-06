@@ -1,8 +1,9 @@
 # Move between pages
 
 Give your pages ma's page transitions: the page you leave dims and fades, the next comes up,
-rising when you go deeper and settling when you go back; a header you mark stays still; and the
-label of the link you followed becomes the next page's title. At the end this works between
+rising when you go deeper and settling when you go back; a header you mark stays still; the
+label of the link you followed becomes the next page's title; and a marker in the margin stays on
+what you followed, from one page to the next and back. At the end this works between
 separate HTML documents, and inside a single-page app on navigation.
 
 The attributes and functions are in the [core reference](../reference/core.md#rooms); what each
@@ -67,6 +68,51 @@ movement means is in [motion](../explanation/motion.md#moving-between-pages).
    the label. Titles move only through these links: between other pages the whole page changes and
    titles don't move.
 
+## Keep a marker on what you followed
+
+Going deeper from an item (a run, then its failed job, then the line of its log that says why), a
+marker in the margin moves to the same thing in the next page, and back to the item you went
+through when you return.
+
+1. **Give each item you can follow a key** with `data-ma-follow`. The same thing gets the same key
+   on every page; in a page that shows the parts of what you opened, the part that continues it
+   (the job where the run failed) gets the run's key.
+
+   ```html
+   <!-- runs.html (depth 1) -->
+   <ma-row state="failed" href="run.html?id=4182" data-ma-door data-ma-follow="4182">…</ma-row>
+   <!-- run.html?id=4182 (depth 2): the failed job continues the run -->
+   <ma-row state="passed" href="job.html?id=4182&job=build" data-ma-follow="4182/build">build</ma-row>
+   <ma-row state="failed" href="job.html?id=4182&job=migrate" data-ma-follow="4182">migrate</ma-row>
+   <!-- job.html (depth 3): the line that says why -->
+   <p data-ma-follow="4182">error: lock timeout after 600 s on table invoices</p>
+   ```
+
+   Nothing else is needed: going through an item (clicking a link in it, or pressing Enter on it)
+   remembers its key, and each page marks the item with the key you followed. Coming back, the
+   item you went through is marked, whichever way you came back.
+2. **If a script draws the items**, make it render-blocking and call `follow()` once they are
+   drawn, so they are there when the page comes up and the marker can move to them. Make the
+   script that imports `ma/core/rooms.js` render-blocking too.
+
+   ```html
+   <script type="module" src="app.js" blocking="render"></script>
+   ```
+
+   ```js
+   import { follow } from 'ma/core/rooms.js';
+   drawJobs();
+   follow();
+   ```
+
+3. **Keep the item's `::after` free**: the marker is drawn there. On anything other than an
+   `ma-row`, the marker starts at the item's top; set `--ma-follow-top` (a whole number of
+   `--ma-h`) if its first line is lower.
+
+The marker is drawn, and hidden from assistive technology; the followed item gets
+`aria-current="true"` instead. Say where the person is in words too: a trail of the pages above
+this one, for example. When the person moves by keyboard, focus goes to the followed item.
+
 ## In a single-page app
 
 Use `transition()` when the app changes view on navigation: going into an item, coming back out,
@@ -119,6 +165,11 @@ switching places. Never use it for a data refresh, a filter or a sort.
    `showRun` and `showList` are your own functions that render the view. If they render
    asynchronously, make `update` async and await them before calling `to()`.
 
+4. **To keep a marker on what you followed**, give items keys with `data-ma-follow` as for separate
+   pages. `transition()` marks the followed item after `update`, and moves `data-ma-depth` one step
+   for `'deeper'` and `'back'` unless `update` set it. Clicking a link in an item remembers its
+   key; if your app goes deeper some other way, call `through(item)` before `transition()`.
+
 ## Check it worked
 
 1. Follow a link marked `data-ma-door`. The page you leave dims and fades, the next rises a little
@@ -127,5 +178,8 @@ switching places. Never use it for a data refresh, a filter or a sort.
 3. To watch slowly, open DevTools, **More tools**, **Animations**, and set the speed to 10%.
 4. In the console of a page you reached through such a link,
    `document.documentElement.dataset.maDoorFrom` is the path you came from.
-5. With **Emulate CSS media feature prefers-reduced-motion** set to `reduce` (DevTools,
-   **Rendering**), the change is immediate.
+5. Open an item with `data-ma-follow`, then go back. The dots in the margin move to the same thing
+   on the next page, if it has one, and back to the item you opened. On a failed row they end one
+   dot short of its bar.
+6. With **Emulate CSS media feature prefers-reduced-motion** set to `reduce` (DevTools,
+   **Rendering**), the change is immediate, and the marker is simply there.
