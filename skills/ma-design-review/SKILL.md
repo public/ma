@@ -105,8 +105,10 @@ breakpoint, or a token used for a role it isn't (an act colour on information).
       dims, the next comes up out of the dim; deeper rises, back settles; a door's label becomes the
       next room's title. Cross-document view transitions for separate pages; `transition()` (same
       document) for a single-page app on navigation only, never on a data refresh.
-    - Durations and easings come from tokens only; reduced motion is handled in `tokens.css` and
-      nowhere else.
+    - Durations and easings come from tokens only, picked by how often the movement is met:
+      `--ma-productive` with the productive curves for frequent ones, `--ma-expressive` for rare
+      ones. Spatial curves may overshoot; effects curves (opacity, colour) never do. Reduced motion
+      is handled in `tokens.css` and nowhere else; it keeps only `--ma-afterglow`, an opacity fade.
 11. **Overprint only on display type** (the display sizes), on light surfaces. Small text is solid.
 12. **No metaphors on screen.** Don't dress the design as print, optics, paper or film, or explain
     it that way: describe behaviour, and what it does for the person.
@@ -164,8 +166,10 @@ Do all of these on the real screen, not on the code alone.
    it, how often a person meets it, and why it moves. How often decides: something met a hundred
    times a day (opening a row, switching a tab, filtering) moves little or not at all; keyboard
    actions never animate; rare events (a refusal, a first approval, entering a new room) can carry
-   more. None start on load or on a timer unless something is really happening; loops only while
-   it is. When you change motion, give a Before / After / Why table.
+   more. Frequent rows use the productive tokens, rare ones the expressive tokens; a row that
+   overshoots must be spatial and expressive. None start on load or on a timer unless something is
+   really happening; loops only while it is. When you change motion, give a Before / After / Why
+   table.
 10. **Controls.** One control style per job. Filters are chips (`--ma-chip`), selected = filled;
    counts in the machine voice after the word, not badges. Segmented choices are the same chips,
    not a bordered strip.

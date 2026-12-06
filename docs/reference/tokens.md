@@ -136,10 +136,13 @@ or `ma-dark` forces one, on the page or on any part of it; `base.css` also sets 
 | `--ma-b-text` | `var(--ma-b-ink)` | `var(--ma-b-light)` | Colour B for text and marks on the current surface. |
 | `--ma-live-text` | `var(--ma-live-ink)` | `var(--ma-live)` | Live for text and marks on the current surface. |
 | `--ma-focus` | `var(--ma-a)` | `var(--ma-a-light)` | Focus ring colour. |
+| `--ma-disabled-bg` | `var(--ma-raised)` | `var(--ma-raised)` | Fill of a disabled button and filter. |
+| `--ma-disabled-fg` | `var(--ma-fg-2)` | `var(--ma-fg-2)` | Words of a disabled control: at least 4.5:1 on `--ma-disabled-bg` and on the page. |
+| `--ma-disabled-edge` | `var(--ma-fg-2)` | `var(--ma-fg-2)` | Outline of a disabled button, filter, checkbox or radio (at least 3:1 on the page), and the fill of a checked one. |
 | `--ma-mix-layers` | `block` | `none` | `display` of the two colour layers in `<ma-mix>`: shown on light, hidden on dark. |
 | `--ma-mix-src` | `transparent` | `currentColor` | Colour of the source text in `<ma-mix>`: hidden under the layers on light, plain text on dark. |
 | `--ma-mark-blend` | `multiply` | `normal` | `mix-blend-mode` of the hand-drawn stroke (`<ma-mark>`, the progress stroke of `<ma-row mark>`). |
-| `--ma-mark-opacity` | `1` | `.38` | Opacity of the progress stroke of `<ma-row mark>`. |
+| `--ma-mark-opacity` | `1` | `.38` | Strength of the hand-drawn stroke: `<ma-mark>` mixes its colour toward `--ma-bg` by the rest; the progress stroke of `<ma-row mark>` takes it as its opacity. |
 
 Each surface block also sets `color-scheme` (`light` or `dark`), so the browser's own controls and
 scrollbars match.
@@ -165,10 +168,43 @@ scrollbars match.
 | `--ma-dwell` | `.5s` | | How long scrolling must stop before `Dwell` counts an element as inside. |
 | `--ma-leave` | `.3s` | | How long `Dwell` waits before counting an element as left. |
 
+### Motion by frequency
+
+How often a person meets a movement decides which tokens it takes (see
+[Motion](../explanation/motion.md#how-often-decides-how-much)). **Productive** motion is for what
+happens many times a day: filtering, opening a row, switching a view, a hover. **Expressive** motion
+is for rare moments worth noticing: a refusal, a first approval, something settling, a sheet
+opening. **Spatial** curves move things (position, size, rotation) and may overshoot; **effects**
+curves change opacity and colour and never overshoot.
+
+| Token | Default | Reduced motion | Use it for |
+|---|---|---|---|
+| `--ma-productive` | `var(--ma-t1)` (.236s) | `1ms` (follows `--ma-t1`) | Frequent movements and changes. |
+| `--ma-expressive` | `var(--ma-t3)` (.618s) | `1ms` (follows `--ma-t3`) | Rare moments. |
+| `--ma-productive-spatial` | `var(--ma-glide)` | | Moving something often met: no overshoot. |
+| `--ma-productive-effects` | `cubic-bezier(.2, 0, 0, 1)` | | Opacity or colour of something often met. |
+| `--ma-expressive-spatial` | `var(--ma-settle)` | | Moving something at a rare moment: overshoots a little and comes to rest. |
+| `--ma-expressive-effects` | `cubic-bezier(.3, 0, .1, 1)` | | Opacity or colour at a rare moment. |
+| `--ma-afterglow` | `3s` | `3s` (kept) | How long a just-changed thing stays lit as it fades out, so someone who looks back sees what changed. Opacity only. |
+
+```css
+.row-detail { transition: grid-template-rows var(--ma-productive) var(--ma-productive-spatial); }
+.approved { animation: glow var(--ma-afterglow) var(--ma-productive-effects); }
+@keyframes glow { from { background: var(--ma-raised); } }
+```
+
+`--ma-productive` and `--ma-expressive` are declared on `:root` from `--ma-t1` and `--ma-t3`, so
+setting `--ma-t1` on part of a page does not change `--ma-productive` there; set the frequency token
+itself.
+
+### Reduced motion
+
 Under `prefers-reduced-motion: reduce`, `:root` sets `--ma-t1` to `--ma-t4` and `--ma-through` to
-`1ms`, and `--ma-spin` and `--ma-drift` to `0s`, which stops anything that loops. The curves,
-`--ma-dim`, `--ma-dwell` and `--ma-leave` do not change. This is the only place ma handles reduced
-motion.
+`1ms` (and with them `--ma-productive` and `--ma-expressive`), and `--ma-spin` and `--ma-drift` to
+`0s`, which stops anything that loops. The curves, `--ma-dim`, `--ma-dwell`, `--ma-leave` and
+`--ma-afterglow` do not change. The afterglow is kept on purpose: it fades opacity and moves
+nothing, and at `1ms` its cue would be gone before anyone saw it. Use it only for opacity. This is
+the only place ma handles reduced motion.
 
 ## Placement and size
 
@@ -224,16 +260,16 @@ component's source documents with `@cssprop`; the others it reads without docume
 
 | Component or module | `@cssprop` | Also reads |
 |---|---|---|
-| `<ma-button>` | `--ma-control` | `--ma-h`, `--ma-r2`, `--ma-r4`, `--ma-sans`, `--ma-act-bg`, `--ma-act-fg`, `--ma-act-hover`, `--ma-fg`, `--ma-b`, `--ma-t1`, `--ma-t2`, `--ma-glide` |
+| `<ma-button>` | `--ma-control`, `--ma-disabled-bg`, `--ma-disabled-fg`, `--ma-disabled-edge` | `--ma-h`, `--ma-r2`, `--ma-r4`, `--ma-sans`, `--ma-act-bg`, `--ma-act-fg`, `--ma-act-hover`, `--ma-fg`, `--ma-b`, `--ma-t1`, `--ma-t2`, `--ma-glide` |
 | `<ma-field>` | | `--ma-control`, `--ma-h`, `--ma-lh`, `--ma-r3`, `--ma-sans`, `--ma-mono`, `--ma-fg`, `--ma-fg-2`, `--ma-raised`, `--ma-rule`, `--ma-a-text`, `--ma-t2`, `--ma-t4`, `--ma-glide`, `--ma-settle` |
 | `<ma-headline>` | `--ma-display-1-size`, `--ma-display-1-lines`, `--ma-display-2-size`, `--ma-display-2-lines`, `--ma-break-column` | `--ma-lh`, `--ma-serif` |
-| `<ma-mark>` | | `--ma-a` (read once by script to draw the stroke; fallback `#ff48b0`; call `paint()` after it changes), `--ma-mark-blend` (fallback `multiply`) |
+| `<ma-mark>` | `--ma-a`, `--ma-mark-opacity`, `--ma-bg`, `--ma-mark-blend` | `--ma-a` (fallback `#ff48b0`), `--ma-bg` (fallback `#ffffff`) and `--ma-mark-opacity` (fallback `1`) are read by script when the stroke is drawn, again when the theme changes on `<html>` or in the system; call `paint()` after they change elsewhere; `--ma-mark-blend` (fallback `multiply`) |
 | `<ma-meta>` | | `--ma-h`, `--ma-lh`, `--ma-r3`, `--ma-mono`, `--ma-fg-2`, `--ma-rule` |
 | `<ma-mix>` | | `--ma-a`, `--ma-b`, `--ma-mix-layers`, `--ma-mix-src`, `--ma-t3`, `--ma-settle`, `--ma-off` |
 | `<ma-moire>` | `--ma-moire-angle`, `--ma-moire-reach` | `--ma-drift`, `--ma-live`, `--ma-a-light` |
 | `<ma-ref>`, `<ma-note>` | | `--ma-lh`, `--ma-r2`, `--ma-r3`, `--ma-sans`, `--ma-fg`, `--ma-fg-2`, `--ma-b`, `--ma-b-text`, `--ma-focus`, `--ma-t2`, `--ma-glide` |
-| `<ma-row>` | `--ma-row-id`, `--ma-row-main`, `--ma-row-end`, `--ma-row-wide` | `--ma-h`, `--ma-lh`, `--ma-r4`, `--ma-sans`, `--ma-mono`, `--ma-fg`, `--ma-fg-2`, `--ma-raised`, `--ma-rule`, `--ma-a-text`, `--ma-live`, `--ma-live-text`, `--ma-mark-blend`, `--ma-mark-opacity`, `--ma-t2`, `--ma-glide`, `--ma-g` (fallback `--ma-r4`) |
-| `<ma-status>` | | `--ma-spin`, `--ma-fg-2`, `--ma-a-text`, `--ma-b-text`, `--ma-live`, `--ma-live-text` |
+| `<ma-row>` | `--ma-row-id`, `--ma-row-main`, `--ma-row-end`, `--ma-row-wide` | `--ma-h`, `--ma-lh`, `--ma-r4`, `--ma-sans`, `--ma-mono`, `--ma-fg`, `--ma-fg-2`, `--ma-raised`, `--ma-rule`, `--ma-a-text`, `--ma-live`, `--ma-live-text`, `--ma-mark-blend`, `--ma-mark-opacity`, `--ma-t2`, `--ma-glide`, `--ma-g` (fallback `--ma-r4`), `--ma-m` (fallback `0px`; `moire="beside"`) |
+| `<ma-status>` | | `--ma-spin`, `--ma-fg-2`, `--ma-bg`, `--ma-a-text`, `--ma-b-text`, `--ma-live`, `--ma-live-text` |
 | `base` fragment (`core/shared.js`) | | `--ma-r1`, `--ma-r3`, `--ma-focus` |
 | `Dwell` (`core/dwell.js`) | | `--ma-dwell` (fallback 500ms), `--ma-leave` (fallback 300ms) |
 
@@ -243,7 +279,7 @@ Set and read inside ma. They are not configuration; overriding them is not suppo
 
 | Property | Set by | Read by | Holds |
 |---|---|---|---|
-| `--ma-m` | `.ma-grid` (`var(--ma-margin)`) | `.ma-grid`, the structure overlay | The grid's margin. |
+| `--ma-m` | `.ma-grid` (`var(--ma-margin)`) | `.ma-grid`, the structure overlay, `<ma-row moire="beside">` | The grid's margin. |
 | `--ma-g` | `.ma-grid` (`var(--ma-gutter)`) | `.ma-grid`, the structure overlay, `<ma-row>` | The grid's gutter. |
 | `--ma-tone` | `.ma-stat[data-tone]` | `.ma-stat` | The tone's text colour (`--ma-a-text`, `--ma-live-text` or `--ma-b-text`). |
 | `--ma-off` | `<ma-mix>` (`0px`; `3px` with `unsettled`), `SettleController` | `<ma-mix>` | How far apart the two colour layers sit. |
@@ -259,7 +295,7 @@ Set and read inside ma. They are not configuration; overriding them is not suppo
 | `min-width: 64rem` | `base.css` | `html { font-size: 112.5% }`: every rem-based value, and so the whole scale, grows by an eighth. |
 | `pointer: coarse` | `tokens.css` | `--ma-control: 4`, `--ma-chip: calc(var(--ma-h) * 4)`. |
 | `prefers-color-scheme: dark` | `tokens.css` | Dark surface values on `:root:not(.ma-light)`. |
-| `prefers-reduced-motion: reduce` | `tokens.css` | Durations to `1ms`; `--ma-spin` and `--ma-drift` to `0s`. |
+| `prefers-reduced-motion: reduce` | `tokens.css` | Durations to `1ms` (`--ma-afterglow` kept); `--ma-spin` and `--ma-drift` to `0s`. |
 
 The breakpoint and pointer rules set values on `:root` only; setting the same tokens on an element
 overrides them for its subtree.

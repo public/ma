@@ -5,6 +5,7 @@ import { base } from '../core/shared.js';
  * <ma-button> — something you can act on. Squircle, --ma-control half-baselines tall (three, or
  * four where the pointer is a finger).
  * @cssprop --ma-control
+ * @cssprop --ma-disabled-bg @cssprop --ma-disabled-fg @cssprop --ma-disabled-edge - how it looks disabled
  * @attr {"quiet"} variant
  * @attr {"button"|"submit"|"reset"} type
  * @attr disabled
@@ -27,11 +28,12 @@ export class MaButton extends LitElement {
       background: var(--ma-act-bg); color: var(--ma-act-fg);
       transition: background var(--ma-t2) var(--ma-glide), color var(--ma-t2), transform var(--ma-t1) var(--ma-glide);
     }
-    button:hover { background: var(--ma-act-hover); }
-    button:active { transform: scale(.97); }
+    button:hover:not(:disabled) { background: var(--ma-act-hover); }
+    button:active:not(:disabled) { transform: scale(.97); }
     :host([variant="quiet"]) button { background: transparent; color: var(--ma-fg); box-shadow: inset 0 0 0 1.5px var(--ma-fg); }
-    :host([variant="quiet"]) button:hover { background: color-mix(in srgb, var(--ma-b) 14%, transparent); }
-    :host([disabled]) button { opacity: .45; cursor: not-allowed; }
+    :host([variant="quiet"]) button:hover:not(:disabled) { background: color-mix(in srgb, var(--ma-b) 14%, transparent); }
+    /* disabled, filled or quiet: no wash; a 3:1 edge and a 4.5:1 label, from tokens */
+    :host([disabled]) button { background: var(--ma-disabled-bg); color: var(--ma-disabled-fg); box-shadow: inset 0 0 0 1.5px var(--ma-disabled-edge); cursor: not-allowed; }
   `];
 
   declare variant: 'quiet' | undefined;

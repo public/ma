@@ -1,7 +1,7 @@
 import { expect } from '@open-wc/testing';
 import { emulateMedia } from '@web/test-runner-commands';
 
-const ROLES = ['--ma-bg', '--ma-fg', '--ma-fg-2', '--ma-rule', '--ma-raised', '--ma-a-text', '--ma-b-text', '--ma-focus', '--ma-mix-layers', '--ma-mix-src'];
+const ROLES = ['--ma-bg', '--ma-fg', '--ma-fg-2', '--ma-rule', '--ma-raised', '--ma-a-text', '--ma-b-text', '--ma-focus', '--ma-mix-layers', '--ma-mix-src', '--ma-mark-opacity', '--ma-disabled-bg', '--ma-disabled-fg', '--ma-disabled-edge'];
 const roles = (el: Element) => ROLES.map(r => getComputedStyle(el).getPropertyValue(r).trim());
 const mount = (cls: string) => { const d = document.createElement('div'); d.className = cls; document.body.append(d); return d; };
 

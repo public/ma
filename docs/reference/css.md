@@ -116,7 +116,7 @@ accessibility and ids stay. Heights come from `--ma-control`.
 |---|---|
 | `button`, `input`, `select`, `textarea` | Inherit font and colour; no margin. |
 | the same, `:focus-visible` | A 2px `--ma-focus` outline, offset 3px. |
-| the same, `:disabled` | `opacity: .45`; `cursor: not-allowed`. |
+| the same, `:disabled` | Text in `--ma-disabled-fg`; `cursor: not-allowed`. No opacity: the words stay at least 4.5:1 on what they sit on. Inputs, selects and textareas keep their fill and outline. |
 
 ### Buttons
 
@@ -129,6 +129,12 @@ accessibility and ids stay. Heights come from `--ma-control`.
 |---|---|
 | `.ma-quiet` | Outlined: transparent with a 1.5px `--ma-fg` inset outline; hover tints it with colour B. |
 | `.ma-link` | Looks like a link: no background, `--ma-b-text`, underlined, no padding, auto height, weight 500. |
+
+A disabled `button` (or a `.ma-btn` with `aria-disabled="true"`), filled or quiet, is drawn the
+same way: `--ma-disabled-bg`, a 1.5px `--ma-disabled-edge` inset outline, label in
+`--ma-disabled-fg`, no hover and no press. The default tokens keep the outline at least 3:1 on the
+page and the label at least 4.5:1 on the fill, on light and dark. A disabled `.ma-link` keeps no
+fill or outline, only the `--ma-disabled-fg` label.
 
 No button variant takes colour A.
 
@@ -187,7 +193,8 @@ outline. The class `ma-jolt` on any element shakes it sideways once (`ma-jolt` k
 (filled `--ma-fg` with a tick when checked), a radio as a circle (a dot when checked).
 
 A `label` with a checkbox or radio as a direct child is a control tall, inline-flex, sans 400 at
-.9375rem, so the whole line is the target.
+.9375rem, so the whole line is the target. Disabled, the box's outline (and a checked box's fill or a
+radio's dot) is `--ma-disabled-edge`, and the label's words are `--ma-disabled-fg`.
 
 ```html
 <label><input type="checkbox" name="notify"> Notify me</label>
@@ -385,8 +392,9 @@ One style for every filter and every choice of one (a time range).
 | Selector | Styles |
 |---|---|
 | `.ma-filters` | A wrapping row, half a baseline apart vertically. Consecutive `.ma-filters` rows are half a baseline apart. |
-| `button.ma-filter` | `--ma-chip` tall, sans 500 at .8125rem, a 1px `--ma-rule` outline, corners `--ma-r1`. Hover fills it with `--ma-raised`. |
+| `button.ma-filter` | `--ma-chip` tall, sans 500 at .8125rem, a 1px `--ma-rule` outline, corners `--ma-r1`. Hover fills an unselected chip with `--ma-raised`; a selected chip keeps its fill under the pointer. |
 | `button.ma-filter[aria-pressed="true"]`, `button.ma-filter[aria-checked="true"]` | Selected: `--ma-bg` on `--ma-fg`, no outline. |
+| `button.ma-filter:disabled` | `--ma-disabled-fg` on `--ma-disabled-bg` with a 1px `--ma-disabled-edge` outline; selected and disabled, `--ma-disabled-bg` on `--ma-disabled-edge`. Its count is at full opacity. |
 | `.ma-n` | A count after the word: mono 400 at .764rem, 70% opacity, tabular numbers. |
 
 ```html

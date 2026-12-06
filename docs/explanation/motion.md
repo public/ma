@@ -110,6 +110,22 @@ actions never animate. Rare events, such as a refusal, a first approval or enter
 page, can carry more movement, because they happen seldom enough to be worth noticing.
 
 This is why a row's hover is only a background change, while a refusal is allowed a visible jolt.
+
+ma's tokens name the two ends. **Productive** motion (`--ma-productive`, with
+`--ma-productive-spatial` and `--ma-productive-effects`) is short and never overshoots: it is met too
+often to bounce, and anything met a hundred times a day that bounces soon feels slow. **Expressive**
+motion (`--ma-expressive`, with `--ma-expressive-spatial` and `--ma-expressive-effects`) is longer,
+and its spatial curve may overshoot a little and come to rest, because the moment is rare enough to
+be worth that.
+
+Across both, what moves decides the curve. A **spatial** change moves something (its position, size
+or rotation) and may overshoot, as a physical thing coming to rest does. An **effects** change
+alters opacity or colour and never overshoots: a colour that goes past its value and back reads as
+a flicker, not as arrival.
+
+The **afterglow** (`--ma-afterglow`) is the one long duration: something that just changed stays
+lit and fades out over a few seconds, so a person who looks back sees what changed without having
+watched it happen. It only fades, and never moves anything.
 When reviewing motion, list each animation with the event that
 starts it, how often a person meets it, and why it moves; the frequency usually settles the
 question.
@@ -118,9 +134,9 @@ question.
 
 Every duration and easing comes from a token: four durations (`--ma-t1` to `--ma-t4`), the time to
 move between pages (`--ma-through`), a running indicator's turn (`--ma-spin`), the moiré's drift,
-dwell and leave times, and two curves (`--ma-settle`, which overshoots slightly and comes back,
-and `--ma-glide`, which slows smoothly into place). A component never writes a duration of its
-own.
+dwell and leave times, the afterglow, two curves (`--ma-settle`, which overshoots slightly and comes
+back, and `--ma-glide`, which slows smoothly into place), and the frequency tokens above, which
+name which of these suits a movement. A component never writes a duration of its own.
 
 Keeping them in tokens means the pace of an app can be changed in one place, and it means motion
 across ma's parts and an app's own parts is consistent: things that mean the same take the same
@@ -129,9 +145,14 @@ time. Values are in [the token reference](../reference/tokens.md).
 ## Reduced motion, in one place
 
 ma handles `prefers-reduced-motion` in `tokens.css` and nowhere else. When it is set, every
-duration becomes almost instant and anything that loops (the running arc, the moiré's drift)
-stops. Components need no reduced-motion code of their own, because their durations come from the
-tokens that change.
+duration that moves something becomes almost instant and anything that loops (the running arc, the
+moiré's drift) stops. Components need no reduced-motion code of their own, because their durations
+come from the tokens that change.
+
+One duration is kept: the afterglow. Reduced motion is about movement, and a fade in place moves
+nothing; collapsing it to an instant would take away the cue that something changed, which is what a
+person who asked for less movement still needs. So the afterglow must only ever fade opacity: using
+it for movement would bring back exactly what the setting asked to remove.
 
 The alternative, each component checking the preference itself, is easy to forget in one place,
 and a single forgotten animation is enough to make a screen uncomfortable for someone who asked for

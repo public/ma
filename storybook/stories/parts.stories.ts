@@ -67,6 +67,14 @@ export const Stats = () => frame(html`
 /** Filters are chips; selected is filled; counts in the machine voice after the word. */
 export const Filters = () => frame(html`
   <div class="ma-filters" role="radiogroup" aria-label="Time"><button class="ma-filter" role="radio" aria-checked="false">1 h</button><button class="ma-filter" role="radio" aria-checked="false">24 h</button><button class="ma-filter" role="radio" aria-checked="true">All</button></div>
-  <div class="ma-filters" style="margin-top: var(--ma-lh)"><button class="ma-filter" aria-pressed="true">Failed <span class="ma-n">3</span></button><button class="ma-filter" aria-pressed="false">Passed <span class="ma-n">32</span></button><button class="ma-filter" aria-pressed="false">Cancelled <span class="ma-n">6</span></button></div>`);
+  <div class="ma-filters" style="margin-top: var(--ma-lh)"><button class="ma-filter" aria-pressed="true">Failed <span class="ma-n">3</span></button><button class="ma-filter" aria-pressed="false">Passed <span class="ma-n">32</span></button><button class="ma-filter" aria-pressed="false">Cancelled <span class="ma-n">6</span></button></div>
+  <div class="ma-filters" style="margin-top: var(--ma-lh)"><button class="ma-filter" aria-pressed="true" disabled>Runner ci-vm-2 <span class="ma-n">0</span></button><button class="ma-filter" aria-pressed="false" disabled>Runner ci-vm-3 <span class="ma-n">0</span></button></div>`);
+
+/** Disabled controls: no wash. Each keeps a 3:1 edge and a 4.5:1 label, in light and dark; a selected filter stays filled. */
+export const Disabled = () => frame(html`
+  <div style="display: flex; gap: var(--ma-h); flex-wrap: wrap"><button>Rerun</button><button disabled>Rerun</button><button class="ma-quiet">Cancel</button><button class="ma-quiet" disabled>Cancel</button><button class="ma-link" disabled>Show all</button></div>
+  <div style="display: flex; gap: var(--ma-h); flex-wrap: wrap; margin-top: var(--ma-lh)"><ma-button disabled>Deploy</ma-button><ma-button variant="quiet" disabled>Skip</ma-button></div>
+  <div style="display: grid; justify-items: start; margin-top: var(--ma-lh)"><label><input type="checkbox" checked disabled> Keep the logs</label><label><input type="radio" checked disabled> Only the failed jobs</label>
+    <label class="ma-label">Branch<input value="main" disabled></label></div>`);
 
 export const Details = () => frame(html`<details class="ma-details"><summary>Details</summary><p>run 4812 · image ci-base:2026.11 · started 39 min ago</p></details>`);

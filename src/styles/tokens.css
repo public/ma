@@ -6,7 +6,8 @@
    gap, padding and control height is a whole number of --ma-h.
    Surfaces: roles keep their names and change their values: light or dark as the system is set,
    .ma-light or .ma-dark to force one.
-   Motion: durations live here only. Reduced motion collapses them in this one place. */
+   Motion: durations live here only. Reduced motion is handled in this one place: it collapses every
+   duration that moves something, and keeps the afterglow, which only fades. */
 
 @layer ma.tokens {
   :root {
@@ -57,6 +58,23 @@
     --ma-drift: 24s;                           /* slow movement that lasts as long as a state does (moiré) */
     --ma-dwell: .5s; --ma-leave: .3s;          /* settle before going inside; grace before leaving */
 
+    /* motion by how often a person meets it: the more often, the less it moves.
+       Productive: what happens many times a day (filtering, opening a row, switching a view): short.
+       Expressive: rare moments worth noticing (a refusal, a first approval, something settling): longer.
+       Spatial curves move things (position, size) and may overshoot; effects curves change opacity
+       and colour and never overshoot, since a colour past its value and back reads as a flicker.
+       The durations follow --ma-t1 and --ma-t3, so reduced motion collapses them with the rest. */
+    --ma-productive: var(--ma-t1);
+    --ma-expressive: var(--ma-t3);
+    --ma-productive-spatial: var(--ma-glide);              /* no overshoot: seen too often to bounce */
+    --ma-productive-effects: cubic-bezier(.2, 0, 0, 1);
+    --ma-expressive-spatial: var(--ma-settle);             /* overshoots a little and comes to rest */
+    --ma-expressive-effects: cubic-bezier(.3, 0, .1, 1);
+    /* afterglow: how long a just-changed thing stays lit as it fades out, so someone who looks back
+       sees what changed. Opacity only, never movement. Reduced motion deliberately keeps it: a fade
+       does not move anything, and collapsing it would remove the cue before anyone could see it. */
+    --ma-afterglow: 3s;
+
   }
 
   /* the scale, derived from the two knobs. Custom properties are computed where they are declared,
@@ -102,6 +120,7 @@
     --ma-a-text: var(--ma-a-ink); --ma-b-text: var(--ma-b-ink); --ma-live-text: var(--ma-live-ink); --ma-focus: var(--ma-a);
     --ma-mix-layers: block; --ma-mix-src: transparent;   /* colour layers show on light */
     --ma-mark-blend: multiply; --ma-mark-opacity: 1;      /* the hand-drawn stroke: inked into a light page */
+    --ma-disabled-bg: var(--ma-raised); --ma-disabled-fg: var(--ma-fg-2); --ma-disabled-edge: var(--ma-fg-2);   /* a control you can't use yet: 3:1 edge, 4.5:1 label */
     color-scheme: light;
   }
   .ma-dark {
@@ -110,6 +129,7 @@
     --ma-a-text: var(--ma-a-light); --ma-b-text: var(--ma-b-light); --ma-live-text: var(--ma-live); --ma-focus: var(--ma-a-light);
     --ma-mix-layers: none; --ma-mix-src: currentColor;   /* plain text on dark */
     --ma-mark-blend: normal; --ma-mark-opacity: .38;      /* on dark, laid over, faint, so light text reads */
+    --ma-disabled-bg: var(--ma-raised); --ma-disabled-fg: var(--ma-fg-2); --ma-disabled-edge: var(--ma-fg-2);   /* a control you can't use yet: 3:1 edge, 4.5:1 label */
     color-scheme: dark;
   }
   @media (prefers-color-scheme: dark) {
@@ -119,6 +139,7 @@
       --ma-a-text: var(--ma-a-light); --ma-b-text: var(--ma-b-light); --ma-live-text: var(--ma-live); --ma-focus: var(--ma-a-light);
       --ma-mix-layers: none; --ma-mix-src: currentColor;   /* plain text on dark */
     --ma-mark-blend: normal; --ma-mark-opacity: .38;      /* on dark, laid over, faint, so light text reads */
+    --ma-disabled-bg: var(--ma-raised); --ma-disabled-fg: var(--ma-fg-2); --ma-disabled-edge: var(--ma-fg-2);   /* a control you can't use yet: 3:1 edge, 4.5:1 label */
       color-scheme: dark;
     }
   }
@@ -129,8 +150,10 @@
     --ma-b: #00838a; --ma-b-ink: #006a70; --ma-b-light: #4fd1c5;
   }
 
-  /* the one place reduced motion is handled: every transition becomes (almost) instant, and
-     anything that loops (spin, drift) stops, because a 0s loop does not move */
+  /* the one place reduced motion is handled: every transition that moves something becomes
+     (almost) instant (--ma-productive and --ma-expressive follow --ma-t1 and --ma-t3), and anything
+     that loops (spin, drift) stops, because a 0s loop does not move. --ma-afterglow stays: it is an
+     opacity-only fade, and the cue it carries would be lost at 1ms (see its comment above). */
   @media (prefers-reduced-motion: reduce) {
     :root { --ma-t1: 1ms; --ma-t2: 1ms; --ma-t3: 1ms; --ma-t4: 1ms; --ma-through: 1ms; --ma-drift: 0s; --ma-spin: 0s; }
   }

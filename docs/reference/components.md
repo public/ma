@@ -64,7 +64,7 @@ adds no entry to the submitted form data.
 | --- | --- | --- | --- | --- | --- |
 | `variant` | `variant` | `'quiet' \| undefined` | `undefined` | yes | `quiet`: transparent, with an outline in `--ma-fg`. Unset: filled. |
 | `type` | `type` | `'button' \| 'submit' \| 'reset'` | `'button'` | yes | What a click does to the owning form. |
-| `disabled` | `disabled` | `boolean` | `false` | yes | Disables the native button, dims it and ignores clicks. |
+| `disabled` | `disabled` | `boolean` | `false` | yes | Disables the native button and ignores clicks. Filled or quiet, it is drawn as a disabled button: `--ma-disabled-bg`, a 1.5px `--ma-disabled-edge` outline and a `--ma-disabled-fg` label, with no hover or press. |
 
 ### Slots
 
@@ -89,6 +89,7 @@ None of its own. The native `<button>` fires `click`, which is composed and reac
 | `--ma-control` | Height, in half-baselines (`--ma-h`). |
 | `--ma-act-bg`, `--ma-act-fg`, `--ma-act-hover` | Filled background, text and hover background. |
 | `--ma-fg`, `--ma-b` | Quiet variant: text and outline; hover tint. |
+| `--ma-disabled-bg`, `--ma-disabled-fg`, `--ma-disabled-edge` | Disabled: fill, label and outline. |
 
 Also reads `--ma-h`, `--ma-r1`, `--ma-r2`, `--ma-r3`, `--ma-r4`, `--ma-sans`, `--ma-t1`, `--ma-t2`,
 `--ma-glide` and `--ma-focus`.
@@ -210,30 +211,46 @@ The state of something, as a shape; colour repeats it.
 - Class: `MaStatus`
 - Import: `ma/elements/ma-status.js` (registers `ma-status`), `ma/components/ma-status.js` (class)
 
-| State | Shape | Colour |
-| --- | --- | --- |
-| `passed` | Filled circle | `--ma-b-text` |
-| `failed` | Triangle | `--ma-a-text` |
-| `running` | An arc that turns once per `--ma-spin` | `--ma-live-text`, else `--ma-live` |
-| `queued` | Empty circle | `--ma-fg-2` |
+The shapes follow ma's vocabulary: a squircle means act on it, a circle settled, a triangle a
+problem, an arc still happening.
 
-After each update the host gets `role="img"` and `aria-label` set to `label`, or to the state when
-`label` is empty.
+| State | Shape | Colour | Says |
+| --- | --- | --- | --- |
+| `needs-you` | Filled squircle (`corner-shape: squircle`; a rounded square where that is not supported) | `--ma-a-text` | Someone has to act on it. |
+| `passed` | Filled circle | `--ma-b-text` | Settled, and it worked. |
+| `failed` | Triangle | `--ma-a-text` | A problem. |
+| `running` | An arc that turns once per `--ma-spin` | `--ma-live-text`, else `--ma-live` | Still happening. |
+| `queued` | Empty circle, 1.5px | `--ma-fg-2` | Waiting to run. |
+| `skipped` | Empty circle, 1.5px, crossed through | `--ma-fg-2` mixed 72% toward `--ma-bg` (dimmed, still at least 3:1 on the surface) | It never ran. Not a problem, so no problem colour. |
+
+The shape is one em square. Give it its state's word close by (a label, the row's text), as every
+state in ma has a word as well as a shape: `queued` and `skipped` are both quiet rings.
+
+After each update the host gets `role="img"` and `aria-label` set to `label`, or, when `label` is
+empty, to the state in words (`needs-you` is announced as "needs you").
 
 ### Attributes and properties
 
 | Property | Attribute | Type | Default | Reflects | Meaning |
 | --- | --- | --- | --- | --- | --- |
-| `state` | `state` | `'passed' \| 'failed' \| 'running' \| 'queued'` | `'queued'` | yes | The state shown. |
+| `state` | `state` | `MaState`: `'passed' \| 'failed' \| 'running' \| 'queued' \| 'needs-you' \| 'skipped'` | `'queued'` | yes | The state shown. |
 | `label` | `label` | `string \| undefined` | `undefined` | no | What assistive technology announces. |
 
 ### Slots, parts, events, methods
 
 None.
 
+### Other exports
+
+`ma/components/ma-status.js` also exports the type of the state:
+
+```ts
+export type MaState = 'passed' | 'failed' | 'running' | 'queued' | 'needs-you' | 'skipped';
+```
+
 ### Custom properties read
 
-`--ma-a-text`, `--ma-b-text`, `--ma-fg-2`, `--ma-live`, `--ma-live-text`, `--ma-spin`. The shape is
+`--ma-a-text`, `--ma-b-text`, `--ma-bg`, `--ma-fg-2`, `--ma-live`, `--ma-live-text`, `--ma-spin`. The shape is
 `1em` square, so it follows the surrounding font size.
 
 ### Example
@@ -245,7 +262,8 @@ None.
 ## ma-row
 
 One item in a list, laid on the page's own columns. A row is two baselines tall; a conflict adds
-one. A failed row draws a marker in the gutter to its left.
+one baseline per line of its reason (one, where the reason fits on a line). A failed row draws a
+marker in the gutter to its left.
 
 - Class: `MaRow`
 - Import: `ma/elements/ma-row.js` (registers `ma-row`), `ma/components/ma-row.js` (class)
@@ -257,29 +275,41 @@ shadow root uses both.
 **Layout.** The host spans `grid-column: 1 / -1` with `grid-template-columns: subgrid`, so put rows
 in a subgrid container that spans the twelve columns, for example
 `<div class="ma-sub" style="grid-column: 2 / -2">` (see [CSS](./css.md#layout)). The status shape
-sits in the container's first column; the rule runs from column 2 to the second-to-last column.
+sits in the container's first column; the rule runs from column 2 to the last column, so it ends
+under the end of the `end` slot.
 
 **Link.** With `href` set, the host gets `role="link"` and `tabindex="0"`; a click or Enter calls
 `location.assign(href)`. Without `href` both attributes are removed. Add `data-ma-door` to the row
 to carry its label into the next page's title (see [rooms](./core.md#rooms)).
 
-**Progress.** While `state` is `running`, the row shows progress (clamped to 0–100) as a bar that
-fills the rule in `--ma-live-text`. With `mark` set it instead draws `ma-mark`'s stroke, in
-`--ma-live`, behind the name, as wide as the progress. Both carry `role="progressbar"` with
-`aria-valuenow`, `aria-valuemin="0"` and `aria-valuemax="100"`.
+**Progress.** While `state` is `running`, the row shows progress as a bar that fills the rule in
+`--ma-live-text`. With `mark` set it instead draws `ma-mark`'s stroke, in `--ma-live`, behind the
+name, as wide as the progress. Both carry `role="progressbar"` with `aria-valuenow` (the progress
+clamped to 0–100, as drawn), `aria-valuemin="0"` and `aria-valuemax="100"`.
 
-**Conflict.** With `conflict` set, the row draws an [`ma-moire`](#ma-moire) over itself and a line
-"conflict: `<conflict>`" in a third baseline. When `conflict` changes, every `ma-row[conflict]` in
-the same parent calls `place()` on its moiré on the next frame.
+**Conflict.** With `conflict` set, the row draws an [`ma-moire`](#ma-moire) and a line
+"conflict: `<conflict>`" under the row, in `--ma-row-wide`. The line wraps onto whole baselines,
+so a long reason on a narrow screen makes the row taller rather than run into the next one.
+`moire` says where the moiré goes:
+
+| `moire` | The moiré |
+| --- | --- |
+| absent or `over` | Over the whole row, under its text (the default). |
+| `beside` | Beside the row, in the gutter and margin to its left (`--ma-g` plus `--ma-m`, which `.ma-grid` sets; outside one, `--ma-r4`), clear of its text. The failure marker hangs in the same strip. |
+| `off` | None. The reason line still shows. |
+
+When `conflict` or `moire` changes, every `ma-row[conflict]` in the same parent calls `place()` on
+its moiré on the next frame.
 
 ### Attributes and properties
 
 | Property | Attribute | Type | Default | Reflects | Meaning |
 | --- | --- | --- | --- | --- | --- |
-| `state` | `state` | `'passed' \| 'failed' \| 'running' \| 'queued'` | `'queued'` | yes | Passed to the row's `ma-status`; `running` shows progress, `failed` the gutter marker. |
-| `progress` | `progress` | `number` | `0` | no | 0–100, shown while running. |
+| `state` | `state` | `MaState` (see [ma-status](#ma-status)) | `'queued'` | yes | Passed to the row's `ma-status`; `running` shows progress, `failed` the gutter marker, `skipped` dims the name to `--ma-fg-2`. |
+| `progress` | `progress` | `number` | `0` | no | 0–100, shown while running; values outside are clamped. |
 | `mark` | `mark` | `boolean \| undefined` | `undefined` | yes | Show progress as a highlighter stroke behind the name instead of a bar. |
 | `conflict` | `conflict` | `string \| undefined` | `undefined` | yes | Why this item clashes with another; shows the moiré and the reason. |
+| `moire` | `moire` | `'over' \| 'beside' \| 'off' \| undefined` | `undefined` (over) | yes | Where the conflict's moiré goes (see Conflict above). |
 | `href` | `href` | `string \| undefined` | `undefined` | yes | Makes the row a link. |
 
 ### Slots
@@ -293,7 +323,21 @@ the same parent calls `place()` on its moiré on the next frame.
 
 ### CSS parts
 
-None.
+Style them from outside with `ma-row::part(<name>)`. The columns clip their text (`overflow`), so a
+part that should reach out of its column needs `overflow: visible`.
+
+| Part | Element |
+| --- | --- |
+| `state` | The row's `ma-status`. |
+| `id`, `name`, `sub`, `end` | The columns holding the `id`, default, `sub` and `end` slots. |
+| `rule` | The 1px line under the row. |
+| `progress` | While running: the bar, or with `mark` the stroke. |
+| `progress-fill` | The bar's filled part (not drawn with `mark`). |
+| `conflict` | The "conflict: …" line. |
+| `moire` | The `ma-moire`, when it is drawn. |
+
+The failure marker is the host's `::before`; style it as `ma-row[state="failed"]::before`.
+
 
 ### Events
 
@@ -307,7 +351,8 @@ None of its own.
 | `--ma-row-main` | Columns of the name, the `sub` slot and the progress stroke. |
 | `--ma-row-end` | Columns of the `end` slot. |
 | `--ma-row-wide` | Columns of the conflict line. |
-| `--ma-g` | Offset of the failure marker into the gutter. `.ma-grid` sets it from `--ma-gutter` for everything inside it; outside a `.ma-grid` it falls back to `--ma-r4`. |
+| `--ma-m` | With `moire="beside"`, part of the moiré's width (with `--ma-g`). `.ma-grid` sets it; elsewhere it is `0px`. |
+| `--ma-g` | Offset of the failure marker into the gutter, and with `moire="beside"` part of the moiré's width. `.ma-grid` sets it from `--ma-gutter` for everything inside it; outside a `.ma-grid` it falls back to `--ma-r4`. |
 | `--ma-live`, `--ma-live-text` | Progress colour. `--ma-live` is read once, when the stroke is first drawn. |
 | `--ma-mark-blend`, `--ma-mark-opacity` | Blend mode and opacity of the progress stroke. |
 
@@ -468,20 +513,26 @@ None.
 
 ## ma-mark
 
-An irregular highlighter stroke behind text, in colour A lightened toward white and opaque, so
-overlapping pieces do not darken. The ends slant when the computed font style is italic.
+An irregular highlighter stroke behind text, in colour A lightened toward white. Its strength is
+`--ma-mark-opacity`: the colour is mixed toward the surface (`--ma-bg`) rather than made
+see-through, so the stroke's pieces stay opaque and do not darken where they overlap. On dark
+(`--ma-mark-opacity: .38`) that keeps the band faint enough for light text to read over it at 4.5:1;
+on light it is at full strength. The stroke's streaks are drawn in the surface colour. The ends
+slant when the computed font style is italic.
 
 - Class: `MaMark`
 - Import: `ma/elements/ma-mark.js` (registers `ma-mark`), `ma/components/ma-mark.js` (class)
 
 On connect it calls `paint()` on the next animation frame. `paint()` reads `--ma-a` (falling back
-to `#ff48b0`) and the font style, and sets the inline properties `--b`, `--l` and `--r` on the host
-to the stroke's body and end images.
+to `#ff48b0`), `--ma-bg` (falling back to `#ffffff`), `--ma-mark-opacity` (falling back to `1`),
+the font style and `seed`, and sets the inline properties `--b`, `--l` and `--r` on the host to the
+stroke's body and end images. Colours may be in any CSS form; `paint()` turns them into `#rrggbb`.
 
 ### Attributes and properties
 
 | Property | Attribute | Type | Default | Reflects | Meaning |
 | --- | --- | --- | --- | --- | --- |
+| `seed` | `seed` | `number` | `0` | yes | A whole number that gives this mark its own edges and streaks; the same seed always draws the same stroke. Changing it repaints. |
 | (none) | `bare` | boolean attribute | absent | n/a | Same box, no stroke. `ma-mix` sets it on its copies. Styled only; there is no property. |
 
 ### Slots
@@ -499,13 +550,15 @@ None.
 | Property | Use |
 | --- | --- |
 | `--ma-a` | Stroke colour, read by `paint()`. |
+| `--ma-mark-opacity` | Stroke strength, read by `paint()`: how far the colour stays from the surface. |
+| `--ma-bg` | The surface the colour is mixed toward and the streaks are drawn in, read by `paint()`. On another surface, set `--ma-bg` there. |
 | `--ma-mark-blend` | Blend mode of the stroke; falls back to `multiply`. |
 
 ### Methods
 
 | Method | Returns | Effect |
 | --- | --- | --- |
-| `paint()` | `void` | Redraws the stroke from the current `--ma-a` and font style. Call it after colour A changes. |
+| `paint()` | `void` | Redraws the stroke from the current `--ma-a`, `--ma-bg`, `--ma-mark-opacity`, font style and `seed`. Every connected mark calls it when the system's colour scheme changes or when `class`, `data-ma-pair` or `style` changes on `<html>`. Call it yourself after a theme class or colour pair changes on part of the page. |
 
 ### Other exports
 
@@ -513,12 +566,23 @@ None.
 
 ```ts
 export interface Strokes { b: string; l: string; r: string }
-export function strokes(hex: string, italic: boolean): Strokes;
+export interface StrokeOptions { seed?: number; opacity?: number; surface?: string }
+export function strokes(hex: string, italic: boolean, options?: StrokeOptions): Strokes;
+export function hexOf(colour: string, fallback: string): string;
 ```
 
 `strokes()` returns the stroke's body (`b`), left end (`l`) and right end (`r`) as CSS `url()`
-images in `hex` (a `#rrggbb` colour) lightened toward white. Results are cached per colour and
-slant. `ma-row` uses it for its progress stroke.
+images in `hex` (a `#rrggbb` colour) lightened toward white. The options:
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `seed` | `0` | A whole number. Each seed moves the edges and the streaks; `0` draws ma's own stroke, exactly as `strokes(hex, italic)` did before seeds. Deterministic. |
+| `opacity` | `1` | From 0 to 1: the colour is mixed toward `surface` by `1 - opacity`. |
+| `surface` | `#ffffff` | The colour under the stroke (`#rrggbb`); the streaks are drawn in it. |
+
+Results are cached by colour, slant, seed, opacity and surface. `ma-row` uses it for its progress
+stroke (with its own CSS opacity). `hexOf()` turns any CSS colour into `#rrggbb` through a canvas,
+or returns `fallback`.
 
 ### Example
 
@@ -628,10 +692,12 @@ None.
 ### Other exports
 
 ```ts
-export interface MoireGeometry { ox: number; oy: number; w: number; h: number; cx: number; cy: number; cut: string }
+export interface MoireGeometry { ox: number; oy: number; w: number; h: number; cx: number; cy: number; cut: string; aw: number; ah: number }
 ```
 
-`ox`, `oy`: the element's offset in the container. `w`, `h`: the container's size. `cx`, `cy`: the
+`ox`, `oy`: the element's offset in the container. `w`, `h`: the container's size. `aw`, `ah`:
+the element's own size; the dots are drawn over the element's box, so an instance placed outside
+its container (as `ma-row`'s `moire="beside"` is) still shows its slice of the field. `cx`, `cy`: the
 turning centre. `cut`: the polygon that clips the turning grid.
 
 ### Example

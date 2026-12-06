@@ -24,7 +24,7 @@ function watch(m: MaMoire) { live.add(m); timer ??= setInterval(tick, 100); }
 function unwatch(m: MaMoire) { live.delete(m); if (!live.size) { clearInterval(timer!); timer = null; } }
 const seconds = (v: string): number => (v = v.trim(), v.endsWith('ms') ? parseFloat(v) / 1000 : parseFloat(v) || 0);
 
-export interface MoireGeometry { ox: number; oy: number; w: number; h: number; cx: number; cy: number; cut: string }
+export interface MoireGeometry { ox: number; oy: number; w: number; h: number; cx: number; cy: number; cut: string; aw: number; ah: number }
 
 export class MaMoire extends LitElement {
   static properties = { _g: { state: true } };
@@ -62,7 +62,7 @@ export class MaMoire extends LitElement {
     // the diagonal edge passes through the container's centre; keep the far side of it
     const mx = w / 2, my = h / 2, L = (w + h) * 4, dx = Math.cos(angle) * L, dy = Math.sin(angle) * L, nx = -Math.sin(angle) * L, ny = Math.cos(angle) * L;
     const cut = [[mx - dx, my - dy], [mx + dx, my + dy], [mx + dx + nx, my + dy + ny], [mx - dx + nx, my - dy + ny]].map(p => p.join(',')).join(' ');
-    this._g = { ox: a.left - b.left, oy: a.top - b.top, w, h, cx, cy, cut };
+    this._g = { ox: a.left - b.left, oy: a.top - b.top, w, h, cx, cy, cut, aw: a.width, ah: a.height };
     this.turn(performance.now());
   }
 
@@ -86,8 +86,8 @@ export class MaMoire extends LitElement {
         <clipPath id="${id}-c" clipPathUnits="userSpaceOnUse"><polygon points="${g.cut}"/></clipPath>
       </defs>
       <g transform="translate(${-g.ox} ${-g.oy})">
-        <rect width="${g.w}" height="${g.h}" fill="url(#${id}-y)"/>
-        <rect width="${g.w}" height="${g.h}" fill="url(#${id}-a)" clip-path="url(#${id}-c)"/>
+        <rect x="${g.ox}" y="${g.oy}" width="${g.aw}" height="${g.ah}" fill="url(#${id}-y)"/>
+        <rect x="${g.ox}" y="${g.oy}" width="${g.aw}" height="${g.ah}" fill="url(#${id}-a)" clip-path="url(#${id}-c)"/>
       </g>
     </svg>`;
   }

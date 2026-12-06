@@ -65,12 +65,15 @@ Every colour comes with a word, and every state with a shape. This matters for p
 see the colours as intended, but it also makes states readable at small sizes, in a screenshot, on
 a projector, or after an app changes its palette. ma's shapes each mean one thing:
 
-- **Squircle**: you can act on this. Buttons, checkboxes and filters use it.
-- **Circle**: settled. A passed run, a finished state.
+- **Squircle**: you can act on this. Buttons, checkboxes and filters use it, and so does a state
+  that waits on the person (`needs-you`, in colour A).
+- **Circle**: settled. A passed run, a finished state. An empty ring has not settled yet (queued);
+  a dimmed ring crossed through never will (skipped: it never ran).
 - **Triangle**: a problem. A failure, a risk.
 - **Arc**: still happening. It turns while something runs, and stops when it finishes.
 
-`<ma-status>` draws these, with the shape carrying the meaning and colour repeating it. Chips
+`<ma-status>` draws these, with the shape carrying the meaning and colour repeating it. Something
+that never ran is not a problem, so it takes no problem colour: it is dimmed, as context is. Chips
 carry a word and one of these shapes beside it, so a state or a risk is never shown by colour
 alone.
 
