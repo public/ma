@@ -150,7 +150,9 @@ describe('ma-rail', () => {
     expect(bs.filter(b => b.tabIndex === 0)).to.deep.equal([bs[2]]);
   });
 
-  it('marks and ends say what they are in words; it passes an accessibility check', async () => {
+  it('marks and ends say what they are in words; it passes an accessibility check', async function () {
+    /* axe scans the whole rail, every mark and its shadow root: seconds on CI's slower runner */
+    this.timeout(15000);
     const el = await rail();
     for (const e of sr(el).querySelectorAll('.end, .track, .view, .sideways')) expect(e.getAttribute('aria-hidden')).to.equal('true');
     expect(sr(el).querySelector('.scroll')!.getAttribute('aria-label')).to.equal('run log');

@@ -156,7 +156,9 @@ describe('ma-moire', () => {
   it('draws each pattern differently', async () => {
     const seen = new Set<string>();
     for (const pattern of ['dots', 'lines', 'rings']) {
-      const p = await fixture(html`<div style="position:relative;width:80px;height:80px"><ma-moire pattern=${pattern}></ma-moire></div>`);
+      /* the patterns are compared, not the turn into them: with the expressive duration at 0 the field
+         forms at once, so the test doesn't wait out three turns (on a slow runner, past mocha's 2 s) */
+      const p = await fixture(html`<div style="position:relative;width:80px;height:80px;--ma-expressive:0s"><ma-moire pattern=${pattern}></ma-moire></div>`);
       const m = p.querySelector('ma-moire')!;
       await frames(2); await m.formed;
       seen.add(pixels(m).d.join());
