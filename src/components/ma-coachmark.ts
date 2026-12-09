@@ -3,7 +3,7 @@ import type { PropertyValues } from 'lit';
 import { base } from '../core/shared.js';
 import { mark, fromPath, handOf, tickWidth, pressures, hash, MIN_WIDTH } from '../core/hand.js';
 import type { Shape, Box, Trace, PathPoint } from '../core/hand.js';
-import { rendererFor, themeOf, inkFrame, forcedColors, useInk, forgetInk } from '../core/ink-renderer.js';
+import { rendererFor, themeOf, inkFrame, forcedColors, useInk, forgetInk, settleOf } from '../core/ink-renderer.js';
 import type { MaInkRenderer, InkMark } from '../core/ink-renderer.js';
 import { hexOf, watchTheme, unwatchTheme } from './ma-mark.js';
 
@@ -266,14 +266,16 @@ export class MaCoachmark extends LitElement {
   /* the reveal, on the model's own clock: one second of it is --ma-t4 (instant under reduced motion) */
   #reveal() {
     const probe = this.#probe(), scale = parseFloat(probe ? getComputedStyle(probe).transitionDuration : '1') || 0;
-    const total = this.#marks.reduce((s, m) => s + m.tr.duration, 0);
+    const drawn = this.#marks.reduce((s, m) => s + m.tr.duration, 0);
+    /* after the pen lifts, the renderer may want a little longer to show its ink settling */
+    const total = drawn + settleOf(this.#ink?.renderer);
     const finish = () => {
       cancelAnimationFrame(this.#frame); this.#frame = 0; this.#revealing = undefined;
       this.#paint(Infinity);
       this.dispatchEvent(new CustomEvent('ma-drawn', { bubbles: true, composed: true }));
       this.#waiting.splice(0).forEach(done => done());
     };
-    if (total * scale < .02) { finish(); return; }
+    if (drawn * scale < .02) { finish(); return; }
     cancelAnimationFrame(this.#frame);
     this.#revealing = { start: performance.now(), scale };
     const canvas = this.#canvas();

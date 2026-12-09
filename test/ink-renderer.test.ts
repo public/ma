@@ -5,7 +5,7 @@ import '../src/elements/ma-mark.js';
 import '../src/elements/ma-row.js';
 import type { MaCoachmark } from '../src/components/ma-coachmark.js';
 import type { MaMark } from '../src/components/ma-mark.js';
-import { setInkRenderer, inkRenderer } from '../src/core/ink-renderer.js';
+import { setInkRenderer, inkRenderer, settleOf } from '../src/core/ink-renderer.js';
 import { fake, solid, inked, markOf } from './ink.js';
 
 const settled = async (el: MaCoachmark) => { await el.updateComplete; await nextFrame(); await nextFrame(); };
@@ -95,6 +95,28 @@ describe('ink renderer: ma-coachmark', () => {
     expect(canvasOf(el).hidden).to.be.false;
   });
 
+  it('a renderer that settles is asked for frames past the pen\'s end, until duration + settle, and final only then', async () => {
+    const r = fake(); r.settle = .3;
+    const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="strike" person="kim" seed="t" .renderer=${r}>tok-rt-7f3a</ma-coachmark>`);
+    await settled(el);
+    r.frames.length = 0;
+    const ev = oneEvent(el, 'ma-drawn');
+    await el.draw(); await ev;
+    const duration = r.marks.at(-1)!.duration;
+    /* frames while it settles: past the duration, not final */
+    expect(r.frames.some(f => f.t > duration && f.t < duration + .3 && !f.final)).to.be.true;
+    expect(r.frames.filter(f => f.final).every(f => f.t >= duration + .3)).to.be.true;
+    expect(r.frames.at(-1)!.final).to.be.true;
+  });
+
+  it('settle is read from 0 to 2 s: none, negative or not a number is 0, more is 2', () => {
+    expect(settleOf(undefined)).to.equal(0); expect(settleOf(null)).to.equal(0);
+    expect(settleOf({ frame: () => document.createElement('canvas') })).to.equal(0);
+    expect(settleOf({ frame: () => document.createElement('canvas'), settle: -1 })).to.equal(0);
+    expect(settleOf({ frame: () => document.createElement('canvas'), settle: Number.NaN })).to.equal(0);
+    expect(settleOf({ frame: () => document.createElement('canvas'), settle: 9 })).to.equal(2);
+  });
+
   it('an asynchronous renderer: one frame at a time, the latest wanted next, late pixels from an old fit dropped', async () => {
     /* frames still wanted (not aborted) at once: never more than one */
     const live = new Set<AbortSignal>(); let most = 0;
@@ -155,10 +177,10 @@ describe('ink renderer: ma-coachmark', () => {
     });
   });
 
-  it('under reduced motion only the finished frame is asked for, and an asynchronous answer is used', async () => {
+  it('under reduced motion only the finished frame is asked for (settling or not), and an asynchronous answer is used', async () => {
     await emulateMedia({ reducedMotion: 'reduce' });
     try {
-      const r = fake(async (m, f) => { solid(f.context, m, f.t); return f.canvas; });
+      const r = fake(async (m, f) => { solid(f.context, m, f.t); return f.canvas; }); r.settle = .5;
       const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="strike" person="kim" seed="t" .renderer=${r}>tok-rt-7f3a</ma-coachmark>`);
       await settled(el);
       r.frames.length = 0;

@@ -38,8 +38,9 @@ pixel or two wide, with a faint halo where ink wicked into it and a rim where dy
 
 While a coachmark is drawn in, the newest ink is wet: deeper than it will dry, by a share of its
 own density. Thin, fast film dries within a few tenths of a second behind the pen; thick ink stays
-wet until the mark is finished. The finished frame is the dry mark. Covering ink on a dark
-surface looks the same wet.
+wet while the pen moves. After the pen lifts the ink settles: it stays wet for about a quarter of a
+second and is dry by about 0.6 s. Light ink's `settle` is 1 s, so ma goes on asking for frames that long and the
+finished frame follows on from the last of them. Covering ink on a dark surface looks the same wet.
 
 In forced colours a mark is a plain line in the system colour, with no texture, and a band is a
 thin line under its text. With reduced motion ma asks only for the finished mark.
@@ -57,7 +58,8 @@ The returned renderer also has `timings(mark)`, how long the mark's finished pic
 Each mark is drawn once: its SVG, at the frame's device-pixel size, goes through an `<img>` into a
 canvas, which is kept. On a desktop GPU a mark takes a few milliseconds (a headline's band at 2x,
 the largest, about 40 to 50 ms); the first mark on a page takes longer while the browser warms up.
-Reveal frames after the first are drawn at once, in under a millisecond or so, from the kept picture.
+Reveal and settle frames after the first are drawn at once from the kept picture, in about 1 to 3 ms
+with wet ink (a line at 2x) and under 1 ms without.
 `timeout` is 3000 ms.
 
 The SVG filters are drawn by the browser; with software rendering a large mark can take several
@@ -73,6 +75,6 @@ can read it. See [Serve under a strict CSP](../how-to/serve-under-a-strict-csp.m
 
 - Nothing flows. Shading, pools and rims follow the pen's speed and pressure; ink does not run
   into corners or bridge gaps, and a crossing is darkened where the line truly crosses itself.
-- The wet stage covers the reveal only: there is no shine and no drying after the pen lifts.
+- The wet ink is a deeper colour only: there is no shine, and nothing runs while it is wet.
 - There is no light beyond the paper's grain: no gloss, no light through the sheet, no fluorescence.
 - One ink per mark: a band over another mark does not mix with it.

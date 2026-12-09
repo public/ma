@@ -28,6 +28,8 @@ const MM = 25.4 / 96;
 const FRAME_SECONDS = 1 / 60;
 /** Drying after the pen has lifted goes in longer steps: only the dry picture is kept. */
 const DRYING_STEP_SECONDS = 1 / 15;
+/** How long ma is asked to keep showing a coachmark after its pen lifts, s: the drying, kept a picture a drying step (the renderer's `settle`). */
+const SETTLE_SECONDS = 1;
 /** Ink that has not dried by then is taken as it is. */
 const LONGEST_DRYING_SECONDS = 20;
 /** Work done in one go before giving the page a turn, ms. */
@@ -569,7 +571,8 @@ export function wetInk({ idleMs = IDLE_MS, measure = false } = {}) {
 
     state.timings.pen = performance.now() - started;
 
-    // Then it dries, faster than ma's clock: only the dry picture is wanted.
+    // Then it dries, faster than ma's clock. For a reveal, a picture is kept every step for the first
+    // SETTLE_SECONDS, so ma can show the drying after the pen lifts; then only the dry picture is wanted.
     for (let dried = 0; dried < LONGEST_DRYING_SECONDS; dried += DRYING_STEP_SECONDS) {
       if (state.cancelled || own.lost) {
         return own.lost ? LOST : undefined;
@@ -578,13 +581,24 @@ export function wetInk({ idleMs = IDLE_MS, measure = false } = {}) {
       const from = performance.now();
       const changed = simulation.advance(DRYING_STEP_SECONDS, countSteps(quality, DRYING_STEP_SECONDS), physics, delivery);
       frames += 1;
-      endFrame(from);
+
+      if (changed) {
+        changedArea = changed;
+      }
+
+      if (keepsReveal && dried < SETTLE_SECONDS) {
+        const picture = keep();
+
+        endFrame(from);
+        state.frames.push({ t: mark.duration + dried + DRYING_STEP_SECONDS, bitmap: await picture });
+        settle(state);
+      } else {
+        endFrame(from);
+      }
 
       if (!changed) {
         break;
       }
-
-      changedArea = changed;
 
       if (performance.now() - slice > SLICE_MS) {
         await tick();
@@ -701,6 +715,7 @@ export function wetInk({ idleMs = IDLE_MS, measure = false } = {}) {
     // The first mark compiles Wet Ink's shaders and waits for the room photo, and marks queue behind each
     // other: on a page of twelve at 4x the last waits several seconds.
     timeout: TIMEOUT_MS,
+    settle: SETTLE_SECONDS,
 
     frame(mark, frame) {
       const { t, final, signal } = frame;

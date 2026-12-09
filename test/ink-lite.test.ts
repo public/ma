@@ -26,12 +26,12 @@ function makeMark(kind: InkKind, theme: 'light' | 'dark' = 'light', dpr = 1, mor
     reducedMotion: false, forcedColors: false, seed: 1234, ...more,
   };
 }
-function frameOf(m: InkMark, t = Infinity) {
+function frameOf(m: InkMark, t = Infinity, settle = 1) {
   const canvas = document.createElement('canvas');
   canvas.width = Math.ceil(m.width * m.dpr); canvas.height = Math.ceil(m.height * m.dpr);
   const context = canvas.getContext('2d')!;
   context.setTransform(m.dpr, 0, 0, m.dpr, 0, 0);
-  return { t, final: t >= m.duration, canvas, context, signal: new AbortController().signal };
+  return { t, final: t >= m.duration + settle, canvas, context, signal: new AbortController().signal };
 }
 async function draw(r: MaInkRenderer, m: InkMark, t = Infinity) {
   const px = await r.frame(m, frameOf(m, t));
@@ -90,6 +90,15 @@ describe('light ink (ma/ink/lite)', () => {
     expect(inked(later, 0, 165)).to.be.closeTo(inked(whole, 0, 165), inked(whole, 0, 165) * .05);
     expect(inked(later, 175)).to.be.lessThan(inked(whole, 175) * .6);
     expect(inked(later, 175)).to.be.greaterThan(0);
+  });
+
+  it('settles: wet just after the pen lifts, then the frame at duration + settle is the finished mark', async () => {
+    const r = inkLite(), m = makeMark('stroke');
+    expect(r.settle).to.equal(1);
+    const finished = await draw(r, m);
+    const lifting = await draw(r, m, m.duration + .05), settledFrame = await draw(r, m, m.duration + .9);
+    expect(lifting.toDataURL()).to.not.equal(finished.toDataURL());
+    expect(settledFrame.toDataURL()).to.equal(finished.toDataURL());
   });
 
   it('a reveal frame after the first is answered at once', async () => {

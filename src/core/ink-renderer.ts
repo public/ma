@@ -63,7 +63,8 @@ export interface InkMark {
   /** a 32-bit seed from the mark's ids, for any grain or noise: the same mark, the same seed */
   seed: number;
 }
-/** One frame asked for. `canvas` is a fresh, cleared canvas of the frame's pixel size and `context`
+/** One frame asked for, at `t` (s, in the mark's time; `final` once t reaches its duration plus the renderer's
+    `settle`). `canvas` is a fresh, cleared canvas of the frame's pixel size and `context`
     its 2D context, scaled so one unit is one CSS pixel; draw into it and return it, or return pixels
     of your own. `signal` aborts when the frame is no longer wanted (a newer frame, a refit, a timeout). */
 export interface InkFrame {
@@ -81,6 +82,10 @@ export interface MaInkRenderer {
   frame(mark: InkMark, frame: InkFrame): InkPixels | Promise<InkPixels>;
   /** how long a frame may take, ms, before ma counts it as failed (default 1000) */
   timeout?: number;
+  /** how long ink takes to settle after the pen lifts, s (default 0, at most 2): a coachmark's reveal goes on
+      asking for frames until the mark's duration plus this, and `final` is true only from then on. Under
+      reduced motion only the finished mark is asked for, as ever. */
+  settle?: number;
   /** called once a mark is no longer drawn (fitted again, removed, or its renderer changed) */
   release?(mark: InkMark): void;
 }
@@ -109,6 +114,8 @@ export function forgetInk(u: InkUser) { users.delete(u); }
 export function rendererFor(own: MaInkRenderer | null | undefined): MaInkRenderer | null {
   return own === undefined ? page : own;
 }
+/** how long a renderer's ink settles after the pen lifts, s: its `settle`, from 0 to 2 */
+export const settleOf = (r: MaInkRenderer | null | undefined): number => Math.min(2, Math.max(0, Number(r?.settle) || 0));
 /** whether the page is in forced colours */
 export const forcedColors = (): boolean => matchMedia('(forced-colors: active)').matches;
 /** the theme an element is in, from its computed color-scheme (ma's tokens set one keyword) */
@@ -169,7 +176,7 @@ export function inkFrame(r: MaInkRenderer, mark: InkMark, t: number, out: HTMLCa
     return true;
   };
   let got: unknown;
-  try { got = r.frame(mark, { t, final: t >= mark.duration, canvas, context, signal: abort.signal }); }
+  try { got = r.frame(mark, { t, final: t >= mark.duration + settleOf(r), canvas, context, signal: abort.signal }); }
   catch { abort.abort(); return false; }
   if (!isThenable(got)) return show(got);
   const pending = Promise.resolve(got);

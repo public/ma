@@ -13,13 +13,18 @@ import type { LitePoint } from './lite-svg.js';
    into a canvas, so the canvas is not tainted and ma's inkImage can read it; under a Content Security
    Policy, light ink needs img-src data: and nothing else. */
 
-/** Ink still wet, on a light surface, while a mark is drawn in: each point of the line is deeper than it will dry by
-    `extra` of its own density, which fades with the point's age (the time since the pen passed it) over a
-    drying time set by how thick its ink is against the stroke's median: thin, fast film dries within a few
-    tenths of a second behind the pen, thick ink stays wet. Measured on a pen-and-paper simulation's reveal
-    frames; ink that covers (dark surfaces) shows no change wet. */
-const WET = { extra: .62, thinDrying: .15, thickDrying: 15, thin: .6, thick: .85, levels: 10 };
-const dryingTime = (rel: number) => WET.thinDrying * (WET.thickDrying / WET.thinDrying) ** clamp((rel - WET.thin) / (WET.thick - WET.thin));
+/** Ink still wet, on a light surface, while a mark is drawn in and settles: each point of the line's core is
+    deeper than it will dry by `extra` of its own density, which fades with the point's age (the time since the
+    pen passed it) over a drying time set by how fast the pen went there: the thin film a fast pen leaves
+    (faster than about 600 CSS px/s) dries within a few tenths of a second behind it, ink laid slower stays wet. Measured
+    on a pen-and-paper simulation's reveal frames; ink that covers (dark surfaces) shows no change wet. */
+const WET = { extra: .55, levels: 10 };
+/** drying time, s, of ink laid at `speed` CSS px/s */
+const dryingTime = (speed: number) => speed <= 600 ? 15 : 2.5 * Math.exp(-(speed - 650) / 420);
+/** After the pen lifts, the wet ink stays for a moment, then dries over a few tenths of a second: the share of
+    wetness left at s seconds after the lift (measured the same way), and how long ma is asked to show it. */
+const SETTLE = { holds: .27, dry: .62, seconds: 1 };
+const afterLift = (s: number) => { const u = clamp((s - SETTLE.holds) / (SETTLE.dry - SETTLE.holds)); return 1 - u * u * (3 - 2 * u); };
 
 interface Entry { canvas: HTMLCanvasElement | null; ready: Promise<HTMLCanvasElement>; transmittance: [number, number, number] | null; lines: LitePoint[][]; ms: number }
 
@@ -94,6 +99,13 @@ export function inkLite(): InkLite {
 
   /** the finished picture masked to the part of each stroke the pen has reached by f.t, the newest ink wet */
   function reveal(mark: InkMark, f: InkFrame, pic: HTMLCanvasElement, e: Entry): HTMLCanvasElement {
+    if (f.t >= mark.duration) {
+      // the pen has finished: the whole picture, with what is still wet settling on it
+      const ctx = f.context;
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, f.canvas.width, f.canvas.height); ctx.drawImage(pic, 0, 0, f.canvas.width, f.canvas.height); ctx.restore();
+      if (e.transmittance) wetStage(mark, f, e);
+      return f.canvas;
+    }
     // one mask for every stroke the pen has reached (masking stroke by stroke would erase the earlier ones)
     const [mask, m] = sibling(f.canvas);
     m.setTransform(mark.dpr, 0, 0, mark.dpr, 0, 0);
@@ -119,14 +131,14 @@ export function inkLite(): InkLite {
     return f.canvas;
   }
 
-  /** The wet ink over a reveal frame: runs of the line drawn so far at one wetness each, multiplied in as
-      more of the same dye, kept to the frame's own ink. */
+  /** The wet ink over a reveal frame: runs of the line drawn so far at one wetness each, multiplied into the
+      frame's colour as more of the same dye. */
   function wetStage(mark: InkMark, f: InkFrame, e: Entry) {
     const T = e.transmittance!;
-    // the wet ink as its own layer: white where dry, painted opaque (later runs cover earlier ones, so nothing
-    // is laid twice), then multiplied into the frame once
+    // the wet ink as its own layer: empty where dry, painted opaque where wet (later runs cover earlier ones,
+    // so nothing is laid twice), then multiplied in once
     const [layer, w] = sibling(f.canvas);
-    w.fillStyle = '#fff'; w.fillRect(0, 0, layer.width, layer.height);
+    let wet = false;
     w.setTransform(mark.dpr, 0, 0, mark.dpr, 0, 0);
     w.lineCap = 'round'; w.lineJoin = 'round';
     mark.strokes.forEach((st, k) => {
@@ -140,16 +152,20 @@ export function inkLite(): InkLite {
         pts.push(p);
       }
       if (!pts.length) return;
-      // each point deeper by WET.extra of its own density, fading with its age over its drying time
-      const extra = pts.map(p => WET.extra * p.rel * Math.exp(-(local - p.t) / dryingTime(p.rel)));
+      // each point deeper by WET.extra of its own density, fading with its age over its drying time, and all of
+      // it drying once the pen has lifted
+      const lifted = afterLift(f.t - mark.duration);
+      const extra = pts.map(p => WET.extra * p.rel * Math.exp(-(local - p.t) / dryingTime(p.speed)) * lifted);
       const level = extra.map(x => Math.round(x / (WET.extra * 1.5) * WET.levels));
       for (let a = 0; a < pts.length;) {
         let b = a;
         while (b < pts.length - 1 && level[b + 1] === level[a]) b++;
         const x = level[a] / WET.levels * WET.extra * 1.5;
         if (x > .01) {
+          wet = true;
           w.strokeStyle = hex(T.map(t => toSrgb(t ** x)));
-          w.lineWidth = Math.max(...pts.slice(a, b + 1).map(p => p.w)) * 1.15;
+          // wet ink is deepest in the line's core, where the film is thickest; its edges are thin film already
+          w.lineWidth = Math.max(...pts.slice(a, b + 1).map(p => p.w)) * .7;
           w.beginPath(); w.moveTo(pts[a].x, pts[a].y);
           for (let i = a + 1; i <= Math.min(b + 1, pts.length - 1); i++) w.lineTo(pts[i].x, pts[i].y);
           if (b === a) w.lineTo(pts[a].x + .01, pts[a].y);
@@ -158,17 +174,21 @@ export function inkLite(): InkLite {
         a = b + 1;
       }
     });
-    const [off, o] = sibling(f.canvas);
-    o.drawImage(f.canvas, 0, 0);
-    o.globalCompositeOperation = 'multiply'; o.drawImage(layer, 0, 0);
-    // keep only the ink: the dry frame's own coverage
-    o.globalCompositeOperation = 'destination-in'; o.drawImage(f.canvas, 0, 0);
-    const ctx = f.context;
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, f.canvas.width, f.canvas.height); ctx.drawImage(off, 0, 0); ctx.restore();
+    if (!wet) return;
+    // multiply the colour where the layer is wet, leaving every pixel's opacity as it is (canvas compositing
+    // cannot: it would change the edges' opacity or tint them)
+    const ctx = f.context, size = [f.canvas.width, f.canvas.height] as const;
+    const img = ctx.getImageData(0, 0, ...size), px = img.data, wl = w.getImageData(0, 0, ...size).data;
+    for (let i = 0; i < px.length; i += 4) {
+      if (!wl[i + 3] || !px[i + 3]) continue;
+      px[i] = px[i] * wl[i] / 255; px[i + 1] = px[i + 1] * wl[i + 1] / 255; px[i + 2] = px[i + 2] * wl[i + 2] / 255;
+    }
+    ctx.putImageData(img, 0, 0);
   }
 
   return {
     timeout: 3000,
+    settle: SETTLE.seconds,
     frame(mark: InkMark, f: InkFrame): InkPixels | Promise<InkPixels> {
       if (mark.forcedColors) { plain(mark, f.context); return f.canvas; }
       const e = finished(mark);

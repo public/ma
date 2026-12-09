@@ -15,7 +15,7 @@ modules, and an app's own components can use them too.
 | `ma/core/noise.js` | `coverage` |
 | `ma/core/events.js` | `timeOf`, `spanOf`, `given`, `TimedEvent` (type) |
 | `ma/core/hand.js` | `mark`, `trace`, `handOf`, `fromPath`, `pressures`, `tickWidth`, `hash`, `prng`, `erf`, `MIN_WIDTH`, and the types `Shape`, `Box`, `Fit`, `Lognormal`, `Sample`, `Trace`, `Plan`, `Hand`, `PathPoint` |
-| `ma/core/ink-renderer.js` | `setInkRenderer`, `inkRenderer`, `rendererFor`, `forcedColors`, `inkFrame`, `inkImage`, `levelStroke`, `themeOf`, `motionCollapsed`, `useInk`, `forgetInk`, and the types `MaInkRenderer`, `InkMark`, `InkStroke`, `InkSample`, `InkFrame`, `InkPixels`, `InkKind`, `InkTone`, `InkUser` |
+| `ma/core/ink-renderer.js` | `setInkRenderer`, `inkRenderer`, `rendererFor`, `forcedColors`, `inkFrame`, `inkImage`, `settleOf`, `levelStroke`, `themeOf`, `motionCollapsed`, `useInk`, `forgetInk`, and the types `MaInkRenderer`, `InkMark`, `InkStroke`, `InkSample`, `InkFrame`, `InkPixels`, `InkKind`, `InkTone`, `InkUser` |
 
 ## define
 
@@ -584,6 +584,7 @@ type InkPixels = HTMLCanvasElement | OffscreenCanvas | ImageBitmap;
 interface MaInkRenderer {
   frame(mark: InkMark, frame: InkFrame): InkPixels | Promise<InkPixels>;
   timeout?: number;            // ms a frame may take, default 1000
+  settle?: number;             // s the ink takes to settle after the pen lifts, default 0, at most 2
   release?(mark: InkMark): void;
 }
 function setInkRenderer(r: MaInkRenderer | null): void;
@@ -627,10 +628,12 @@ your own (a canvas, an `OffscreenCanvas` or an `ImageBitmap`), which ma scales t
 answer at once or with a promise. `signal` aborts when the frame is no longer wanted.
 
 - `ma-coachmark` asks for frames along its reveal, on its own clock (one second of the model's
-  time is `--ma-t4`), and then for the finished mark (`final: true`); a still mark (on connect, on a
-  refit) and any mark under reduced motion ask only for the finished one. One frame is in flight at a time: while a promise is
+  time is `--ma-t4`). If the renderer has a `settle`, it goes on asking for that long after the pen
+  lifts, so the ink can be shown settling (drying), with `final: false`; then it asks for the finished
+  mark (`final: true`, from the duration plus `settle`). `ma-drawn` fires and `draw()` resolves then.
+  A still mark (on connect, on a refit) and any mark under reduced motion ask only for the finished one. One frame is in flight at a time: while a promise is
   pending, ma keeps only the latest time wanted and asks for it next, and pixels from an older fit
-  are dropped. `ma-drawn` and `draw()` keep ma's clock and do not wait for the renderer.
+  are dropped. `ma-drawn` and `draw()` keep ma's clock and do not wait for the renderer's answers.
 - `ma-mark` and `ma-row` ask only for the finished mark, again when it is fitted again: a band
   when its lines move (a rewrap, a font loading, a new size, new text, a mark that was hidden being
   shown), a progress stroke when it comes to rest after growing or the row resizes; both on a theme
@@ -658,7 +661,7 @@ nothing.
 The other exports are what the elements use, for an app's own element that wants the same hook:
 `rendererFor(own)` (the renderer an element draws with), `forcedColors()`, `inkFrame(r, mark, t,
 out, { signal? })` (one frame into a canvas, `true` or `false` at once or as a promise),
-`inkImage(r, mark, signal?)` (the finished mark as a CSS `url()`, or `null`), `levelStroke(box, item, start, min?)` (the level stroke a band
+`inkImage(r, mark, signal?)` (the finished mark as a CSS `url()`, or `null`), `settleOf(r)` (a renderer's `settle`, read from 0 to 2 s), `levelStroke(box, item, start, min?)` (the level stroke a band
 is drawn with), `themeOf(el)`, `motionCollapsed(el)`, and `useInk(u)`/`forgetInk(u)` (call
 `u.inkChanged()` when the page's renderer changes).
 

@@ -168,9 +168,10 @@ const poly = (q: Point[], a: number, b: number, off: (i: number) => [number, num
 };
 
 /* ── the SVG ── */
-/** a pen line's centreline as drawn: where, when the pen passed (s, in the stroke's own time), how wide, and how
-    thick its ink is against the stroke's median (thin film dries first) */
-export interface LitePoint { x: number; y: number; t: number; w: number; rel: number }
+/** a pen line's centreline as drawn: where, when the pen passed (s, in the stroke's own time), how wide, how
+    thick its ink is against the stroke's median, and how fast the pen went, CSS px/s (the film a fast pen leaves
+    is thin, and dries first) */
+export interface LitePoint { x: number; y: number; t: number; w: number; rel: number; speed: number }
 /** The finished mark as an SVG document, width·dpr by height·dpr pixels, its user units CSS px. */
 export function markSvg(mark: InkMark): string { return markPicture(mark).svg; }
 /** The SVG, and each pen stroke's centreline with its ink (empty for a band), for the reveal's wet ink. */
@@ -252,7 +253,7 @@ export function markPicture(mark: InkMark): { svg: string; lines: LitePoint[][] 
       return Math.max(dev * 1.2, base * lift * (1 + .008 * n1(p.s) + .004 * n2(p.s)));
     });
     // every third point (about a CSS px apart) is enough for the wet ink
-    lines.push(q.filter((_, i) => i % 3 === 0 || i === q.length - 1).map(p => { const i = q.indexOf(p); return { x: p.x, y: p.y, t: p.t, w: ws[i], rel: d[i] / dMed }; }));
+    lines.push(q.filter((_, i) => i % 3 === 0 || i === q.length - 1).map(p => { const i = q.indexOf(p); return { x: p.x, y: p.y, t: p.t, w: ws[i], rel: d[i] / dMed, speed: Math.max(p.v, 0) }; }));
     // the shape: runs of near-equal width, round caps and joins
     for (const [a, b, w] of runs(q.length, i => Math.round(ws[i] / (dev * .12)) * dev * .12)) cov += `<path stroke-width="${f2(w)}" d="${poly(q, a, b)}"/>`;
     // colour: runs of near-equal density, a little wider than the shape (the mask trims them)
