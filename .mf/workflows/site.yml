@@ -16,7 +16,7 @@ jobs:
         run: |
           npm ci --offline --ignore-scripts
           (cd storybook && npm ci --offline --ignore-scripts)
-      - name: Build the site
+      - name: Build the site (site.mjs fails it if anything private is in it)
         run: npm run site
       - name: The archive
         run: |

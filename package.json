@@ -7,7 +7,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "web-test-runner",
     "serve": "npm run build && web-dev-server --node-resolve --watch --open docs/rooms.html",
-    "site": "npm run build && node scripts/site.mjs"
+    "site": "npm run build && node scripts/site.mjs",
+    "check:private": "node scripts/check-private.mjs"
   },
   "license": "UNLICENSED",
   "type": "module",

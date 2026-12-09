@@ -95,3 +95,6 @@ if (storybook) {
   cpSync(join(root, 'storybook/dist'), join(out, 'storybook'), { recursive: true });
 }
 console.log(`site: dist-site/ (${storybook ? 'with' : 'without'} the Storybook)`);
+
+// Nothing private (vendor/: no licence to publish it) may be in what the site serves.
+execFileSync('node', [join(root, 'scripts/check-private.mjs'), '--site'], { stdio: 'inherit' });

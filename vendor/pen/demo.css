@@ -1,0 +1,14 @@
+body { margin: 0; background: var(--ma-bg); color: var(--ma-fg); font-family: var(--ma-sans); }
+.note { margin: 0; padding: 8px 16px; font-size: .8rem; }
+.pair { display: grid; grid-template-columns: 1fr; }
+.panel { padding-block: 24px; background: var(--ma-bg); color: var(--ma-fg); row-gap: 16px; align-content: start; }
+.panel .rows { grid-column: 1 / -1; }
+.panel .roomy { padding-block: var(--ma-h); }
+/* a loop reaches about half a line beyond the words it wraps: room for it before them */
+.panel dd.roomy ma-coachmark[shape="loop"] { margin-inline-start: .75em; }
+.panel .eyebrow { margin: 0; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ma-fg-2); }
+.panel p { margin: 0; font-family: var(--ma-serif); }
+.check { margin-inline-start: 12px; color: var(--ma-a-text); font: 500 .764rem / var(--ma-lh) var(--ma-sans); white-space: nowrap; }
+.quiet { color: var(--ma-fg-2); }
+.mono { font: 400 .8125rem / var(--ma-lh) var(--ma-mono); }
+#timings { margin: 0; padding: 8px 16px; font-size: .7rem; }
