@@ -5,6 +5,8 @@ import { onRhythm } from './rhythm.js';
 import { setViewport } from '@web/test-runner-commands';
 import type { TemplateResult } from 'lit';
 import { contrast, token } from './contrast.js';
+import { setInkRenderer } from '../src/core/ink-renderer.js';
+import { fake, markOf } from './ink.js';
 
 /* a 12-column grid like the page's, 1280px wide so the desktop layout applies */
 const list = (rows: TemplateResult) => fixture(html`<div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:29px;width:1200px">
@@ -256,21 +258,26 @@ describe('ma-row progress: the form of what is known, on the rule', () => {
     expect(cs.transitionProperty).to.contain('transform');
     expect(cs.transitionDuration.split(',')[0].trim()).to.equal(t1.startsWith('.') ? '0' + t1 : t1);
   });
-  it('mark draws the fill by hand on the rule, at 3:1 on the page in light and dark, repainted when the theme changes', async () => {
-    const g = await grid(html`<ma-row state="running" progress="50" mark>fix/retry<span slot="sub">s</span></ma-row>`);
-    const row = g.querySelector('ma-row')!, sr = row.shadowRoot!;
-    const stroke = sr.querySelector('.stroke')!;
-    expect(stroke.getAttribute('role')).to.equal('progressbar');
-    expect(sr.querySelector('.rule')!.hasAttribute('hidden'), 'the rule shows under the stroke').to.be.false;
-    const fill = () => decodeURIComponent(row.style.getPropertyValue('--mk-b')).match(/fill='(#[0-9a-f]{6})'/i)![1];
-    const page = () => token(row, '--ma-bg');
-    expect(contrast(fill(), page())).to.be.at.least(3);
-    const light = fill();
-    document.documentElement.classList.add('ma-dark');
+  it('mark asks the renderer for the fill on the rule, in a colour at 3:1 on the page in light and dark, again when the theme changes', async () => {
+    const r = fake(); setInkRenderer(r);
     try {
-      await frame(); await frame();
-      expect(fill()).to.not.equal(light);
+      const g = await grid(html`<ma-row state="running" progress="50" mark>fix/retry<span slot="sub">s</span></ma-row>`);
+      const row = g.querySelector('ma-row')!, sr = row.shadowRoot!;
+      const stroke = sr.querySelector('.stroke')!;
+      await frame();
+      expect(stroke.getAttribute('role')).to.equal('progressbar');
+      expect(sr.querySelector('.rule')!.hasAttribute('hidden'), 'the rule shows under the stroke').to.be.false;
+      const fill = () => markOf(r, row)!.colour;
+      const page = () => token(row, '--ma-bg');
+      expect(markOf(r, row)!.kind).to.equal('progress');
       expect(contrast(fill(), page())).to.be.at.least(3);
-    } finally { document.documentElement.classList.remove('ma-dark'); await frame(); }
+      const light = fill();
+      document.documentElement.classList.add('ma-dark');
+      try {
+        await frame(); await frame();
+        expect(fill()).to.not.equal(light);
+        expect(contrast(fill(), page())).to.be.at.least(3);
+      } finally { document.documentElement.classList.remove('ma-dark'); await frame(); }
+    } finally { setInkRenderer(null); }
   });
 });

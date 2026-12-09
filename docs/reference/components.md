@@ -312,12 +312,18 @@ step becomes the step under way. The bar carries
 by `--ma-expressive` (an overrun or an approval is rare). In forced colours the bar is drawn in
 `CanvasText` on `GrayText`.
 
-**Drawn by hand.** With `mark`, the fill of a share, a count or an estimate is drawn as
-[`ma-mark`](#ma-mark)'s stroke instead: on the rule, as thick as the bar, as wide as the
-progress, in `--ma-live-text` (in `--ma-a-text` once an estimate overruns), not lightened, so it is
-at least 3:1 on the page in both themes. It is repainted when the page's theme changes. It is an
-organic moment: give it to one row at a time, the one a person is waiting on. Steps and held keep
-their segments.
+**Drawn by hand.** With `mark`, the fill of a share, a count or an estimate is a hand-drawn stroke
+instead, drawn by the app's [ink renderer](./core.md#ink-renderer) (`renderer`, or
+`setInkRenderer()` for the page; ma ships none). ma asks it for the finished stroke for the drawn
+part of the rule (kind `progress`, with `progress` from 0 to 1): one level stroke as thick as the
+bar and as wide as the progress, in `--ma-live-text` (tone `live`; `--ma-a-text`, tone `overrun`,
+once an estimate overruns), not lightened, so a stroke in it is at least 3:1 on the page in both
+themes. It asks again as the stroke grows or the row resizes, and when the page's theme changes,
+and shows the pixels as `--mk-ink` on the progress part; while the stroke grows it is asked again
+once, when it comes to rest. With no renderer, or one that fails, the fill is the ordinary bar:
+progress is information, not decoration. The progress bar's role and values are the same either
+way. It is an organic moment: give it to one row at a time, the one a person is waiting on. Steps and held
+keep their segments.
 
 **Conflict.** With `conflict` set, the row shows a line "conflict: `<conflict>`" above its rule,
 inside the row it belongs to, in `--ma-row-wide`: the word "conflict" in `--ma-a-text`, the reason
@@ -350,6 +356,7 @@ frame.
 | `progress` | `progress` | `number` | `0` | no | How far it has got: 0–100 with no kind, else in the kind's unit, of `total`. Clamped as above. |
 | `total` | `total` | `number \| undefined` | `undefined` (100) | no | With a kind: the things to do, the steps, or the usual duration. |
 | `mark` | `mark` | `boolean \| undefined` | `undefined` | yes | Draw the rule's fill by hand (see Drawn by hand above). |
+| `renderer` | (none) | `MaInkRenderer \| null \| undefined` | `undefined` | no | Draws the `mark` stroke (see [ink-renderer](./core.md#ink-renderer)). Unset: the page's renderer, if any. `null`: none. |
 | `conflict` | `conflict` | `string \| undefined` | `undefined` | yes | Why this item clashes with another; shows the reason and the moiré. |
 | `moire` | `moire` | `'beside' \| 'off' \| undefined` | `undefined` (beside) | yes | Where the conflict's moiré goes (see Conflict above). |
 | `moirePattern` | `moire-pattern` | `MaMoirePattern \| undefined` (see [ma-moire](#ma-moire)) | `undefined` (dots) | yes | The moiré's screens. |
@@ -565,27 +572,37 @@ None.
 
 ## ma-mark
 
-An irregular highlighter stroke behind text, in colour A lightened toward white. Its strength is
-`--ma-mark-opacity`: the colour is mixed toward the surface (`--ma-bg`) rather than made
-see-through, so the stroke's pieces stay opaque and do not darken where they overlap. On dark
-(`--ma-mark-opacity: .38`) that keeps the band faint enough for light text to read over it at 4.5:1;
-on light it is at full strength. The stroke's streaks are drawn in the surface colour. The ends
-slant when the computed font style is italic.
+A hand-drawn highlighter band behind text, in colour A lightened toward white. ma draws no ink:
+the band is drawn by the app's [ink renderer](./core.md#ink-renderer) (`renderer`, or
+`setInkRenderer()` for the page; ma ships none). With no renderer, or one that fails, there is no
+band and the text is all there is.
 
 - Class: `MaMark`
 - Import: `ma/elements/ma-mark.js` (registers `ma-mark`), `ma/components/ma-mark.js` (class)
 
 On connect it calls `paint()` on the next animation frame. `paint()` reads `--ma-a` (falling back
-to `#ff48b0`), `--ma-bg` (falling back to `#ffffff`), `--ma-mark-opacity` (falling back to `1`),
-the font style and `seed`, and sets the inline properties `--b`, `--l` and `--r` on the host to the
-stroke's body and end images. Colours may be in any CSS form; `paint()` turns them into `#rrggbb`.
+to `#ff48b0`), `--ma-bg` (falling back to `#ffffff`), `--ma-mark-opacity` (falling back to `1`) and
+`seed`, and asks the renderer for the finished band (kind `band`, tone `highlight`): one level
+stroke per line box the text takes, at the band's place in the line (38% of its height, at 81%).
+The colour it gives is colour A lightened toward white and mixed toward the surface by
+`--ma-mark-opacity` (`bandColour(a, opacity, surface, .34)`), rather than made see-through, so text
+over it stays 4.5:1: on dark (`--ma-mark-opacity: .38`) the band is faint enough for light text to
+read over it; on light it is at full strength. In forced colours the renderer is given the system
+text colour and `forcedColors: true`. A renderer that wants the ends to slant with italic text
+reads the element's computed font style.
+
+The band's pixels are set as `--ink` on the host and laid behind the text across its lines as if
+they were one (`box-decoration-break: slice`), so each line shows its own stroke; a wrapped mark
+has its padding at its two ends only. It asks again when its parent's width changes (a rewrap) and
+when the theme changes.
 
 ### Attributes and properties
 
 | Property | Attribute | Type | Default | Reflects | Meaning |
 | --- | --- | --- | --- | --- | --- |
-| `seed` | `seed` | `number` | `0` | yes | A whole number that gives this mark its own edges and streaks; the same seed always draws the same stroke. Changing it repaints. |
-| (none) | `bare` | boolean attribute | absent | n/a | Same box, no stroke. `ma-mix` sets it on its copies. Styled only; there is no property. |
+| `seed` | `seed` | `number` | `0` | yes | A whole number that gives this mark its own stroke (its centreline and the renderer's `seed`); the same seed, the same stroke. Changing it asks again. |
+| `renderer` | (none) | `MaInkRenderer \| null \| undefined` | `undefined` | no | Draws the band (see [ink-renderer](./core.md#ink-renderer)). Unset: the page's renderer, if any. `null`: none. |
+| (none) | `bare` | boolean attribute | absent | n/a | Same box, never drawn: a bare mark is never sent to a renderer. `ma-mix` sets it on its copies. There is no property. |
 
 ### Slots
 
@@ -601,46 +618,36 @@ None.
 
 | Property | Use |
 | --- | --- |
-| `--ma-a` | Stroke colour, read by `paint()`. |
-| `--ma-mark-opacity` | Stroke strength, read by `paint()`: how far the colour stays from the surface. |
-| `--ma-bg` | The surface the colour is mixed toward and the streaks are drawn in, read by `paint()`. On another surface, set `--ma-bg` there. |
-| `--ma-mark-blend` | Blend mode of the stroke; falls back to `multiply`. |
+| `--ma-a` | The band's colour, read by `paint()`. |
+| `--ma-mark-opacity` | The band's strength, read by `paint()`: how far the colour stays from the surface. |
+| `--ma-bg` | The surface the colour is mixed toward, read by `paint()` and given to the renderer. On another surface, set `--ma-bg` there. |
+| `--ma-mark-blend` | Blend mode of the band; falls back to `multiply`. |
+| `--ma-t4` | Read to tell the renderer whether motion is reduced. |
 
 ### Methods
 
 | Method | Returns | Effect |
 | --- | --- | --- |
-| `paint()` | `void` | Redraws the stroke from the current `--ma-a`, `--ma-bg`, `--ma-mark-opacity`, font style and `seed`. Every connected mark calls it when the system's colour scheme changes or when `class`, `data-ma-pair` or `style` changes on `<html>`. Call it yourself after a theme class or colour pair changes on part of the page. |
+| `paint()` | `void` | Asks the renderer again from the current `--ma-a`, `--ma-bg`, `--ma-mark-opacity`, theme and `seed`. Every connected mark calls it when the system's colour scheme changes or when `class`, `data-ma-pair` or `style` changes on `<html>`, and when the page's renderer changes. Call it yourself after a theme class or colour pair changes on part of the page. |
 
 ### Other exports
 
 `ma/components/ma-mark.js` also exports:
 
 ```ts
-export interface Strokes { b: string; l: string; r: string }
-export interface StrokeOptions { seed?: number; opacity?: number; surface?: string; tint?: number }
-export function strokes(hex: string, italic: boolean, options?: StrokeOptions): Strokes;
+export function bandColour(hex: string, opacity: number, surface: string, tint: number): string;
 export function hexOf(colour: string, fallback: string): string;
 export interface Paintable { paint(): void }
 export function watchTheme(p: Paintable): void;
 export function unwatchTheme(p: Paintable): void;
 ```
 
-`strokes()` returns the stroke's body (`b`), left end (`l`) and right end (`r`) as CSS `url()`
-images in `hex` (a `#rrggbb` colour), lightened toward white by `tint`. The options:
-
-| Option | Default | Effect |
-| --- | --- | --- |
-| `seed` | `0` | A whole number. Each seed moves the edges and the streaks; `0` draws ma's own stroke, exactly as `strokes(hex, italic)` did before seeds. Deterministic. |
-| `opacity` | `1` | From 0 to 1: the colour is mixed toward `surface` by `1 - opacity`. |
-| `surface` | `#ffffff` | The colour under the stroke (`#rrggbb`); the streaks are drawn in it. |
-| `tint` | `.34` | From 0 to 1: how far the colour is lightened toward white first. The default is a highlighter's tint, for a stroke behind text; `0` draws the colour itself, for a stroke that stands alone and must reach 3:1 on the page. |
-
-Results are cached by colour, slant, seed, opacity, surface and tint. `ma-row` uses it for its
-hand-drawn progress (`tint: 0`, in `--ma-live-text`). `hexOf()` turns any CSS colour into
-`#rrggbb` through a canvas, or returns `fallback`. `watchTheme(p)` calls `p.paint()` whenever the
-page's theme changes (the system's colour scheme, or `class`, `data-ma-pair` or `style` on
-`<html>`), until `unwatchTheme(p)`; every mark and every `ma-row` with `mark` uses it.
+`bandColour()` lightens a `#rrggbb` colour toward white by `tint` (0 to 1), then mixes it toward
+`surface` by `1 - opacity`: the band's colour with `tint` `.34`. `hexOf()` turns any CSS colour
+into `#rrggbb` through a canvas, or returns `fallback`. `watchTheme(p)` calls `p.paint()` whenever
+the page's theme changes (the system's colour scheme, or `class`, `data-ma-pair` or `style` on
+`<html>`), until `unwatchTheme(p)`; every mark, every `ma-coachmark` and every `ma-row` with `mark`
+uses it.
 
 ### Example
 
@@ -714,11 +721,12 @@ records match. It is drawn once, on an event, at the pen's own speed, and then s
 - Import: `ma/elements/ma-coachmark.js` (registers `ma-coachmark`), `ma/components/ma-coachmark.js` (class)
 
 It is a separate element from [`ma-mark`](#ma-mark), the highlighter band behind text: that one is
-an inline background drawn from a numeric seed and used by `ma-row`'s progress, this one is an
-overlay fitted to another box, with a reveal and a dependency (perfect-freehand) that rows should
-not load.
+an inline band behind text, this one is an overlay fitted to another box, with a reveal. ma draws
+the ink of neither: both, and `ma-row`'s hand-drawn progress, are drawn by the app's
+[ink renderer](./core.md#ink-renderer). ma ships none, so with no renderer installed the marks
+show nothing and the words carry the meaning, as they always do.
 
-**The words carry the meaning.** The mark's `<svg>` is `aria-hidden` and takes no pointer, so the
+**The words carry the meaning.** The mark's `<canvas>` is `aria-hidden` and takes no pointer, so the
 meaning must be in text beside it ("approved by sam at 13:20", "revoked", "check before you
 allow", "new · first failure"). Wrapped content stays readable and reachable: only the mark is
 hidden, and the host still takes clicks on what it wraps.
@@ -743,12 +751,18 @@ so it may be anywhere in the same positioned container as its target.
 loads shows what was already done). It is revealed when its event happens: when `draw()` is called,
 or when `shape`, `seed`, `person` or `path` changes after the first fit. An app that adds a mark
 for an event that has just happened calls `draw()` right after inserting it, and the reveal starts
-from nothing. The reveal follows the model's own clock, re-outlining the pen's path up to each
+from nothing. The reveal follows the model's own clock, asking the renderer for the pen's path up to each
 frame's time, so a stroke starts fast, a tick pauses at its vertex and each stroke tails off;
 one second of the model's time lasts `--ma-t4`. Under reduced motion `tokens.css` collapses
-`--ma-t4`, and the finished mark shows at once. When the reveal ends the mark is a static path and
+`--ma-t4`, and the finished mark shows at once. When the reveal ends the mark is still and
 `ma-drawn` fires. A resize, a font load or a change of `target`, `for` or `tone` refits the still
 mark to the new geometry and never draws it again.
+
+**Through the renderer.** ma fits the mark, keeps the clock and fires `ma-drawn`, and asks the
+app's [ink renderer](./core.md#ink-renderer) (the `renderer` property, or `setInkRenderer()` for the
+page) for pixels at each frame of the reveal and for the finished mark (kind `stroke`, with the
+`shape`); under reduced motion, only for the finished one. They are shown in a `<canvas>` over the
+mark's frame. With no renderer, or one that fails, the mark shows nothing; the clock still runs.
 
 **How often.** ma does not ration coachmarks. Whether a page shows at most one at a time (ma's
 once-per-page rule for organic moments), or one per event (a tick on every approval in a list), is
@@ -765,6 +779,7 @@ an open question, kept open on purpose until there is evidence; an app decides, 
 | `tone` | `tone` | `'person' \| 'check' \| undefined` | `undefined` | yes | `person`: colour B, a person did this. `check`: colour A, check this. Unset: `person` for `tick` and `strike`, `check` for `loop` and `under`. |
 | `for` | `for` | `string \| undefined` | `undefined` | yes | The id of the element to mark (looked up in the coachmark's root), when it does not wrap its content. |
 | `target` | (none) | `Element \| Box \| null` | `null` | no | The element to mark, or a box `{ x, y, width, height }` in CSS pixels relative to the coachmark's top-left corner. Overrides `for`. |
+| `renderer` | (none) | `MaInkRenderer \| null \| undefined` | `undefined` | no | Draws the ink (see [ink-renderer](./core.md#ink-renderer)). Unset: the page's renderer, if any. `null`: none. A change draws the still mark again. |
 | `path` | (none) | `PathPoint[] \| null` | `null` | no | A path from elsewhere (a learned model's, a recorded gesture's) drawn in place of the model: `[x, y, t?, p?]` with `x` and `y` as shares of the fitted box, `t` in seconds (default 120 points a second) and `p` an optional pressure from 0 to 1. |
 
 ### Slots
@@ -777,7 +792,7 @@ an open question, kept open on purpose until there is evidence; an app decides, 
 
 | Part | Element |
 | --- | --- |
-| `ink` | The `<svg>` the mark is drawn in: one filled `<path>` per stroke group (one per struck line). |
+| `ink` | The `<canvas>` the renderer's pixels are shown in, over the mark's frame; hidden while there are none. `aria-hidden`. |
 
 ### Events
 
@@ -789,12 +804,12 @@ an open question, kept open on purpose until there is evidence; an app decides, 
 
 | Property | Use |
 | --- | --- |
-| `--ma-b-text` | The ink for `tone="person"`. |
-| `--ma-a-text` | The ink for `tone="check"`. |
+| `--ma-b-text` | The colour given to the renderer for `tone="person"`. |
+| `--ma-a-text` | The colour given to the renderer for `tone="check"`. |
 | `--ma-h` | The half-baseline: the mark's padding, gaps and weight scale with it (the widest line is about a quarter of it; never under 1.5px). |
 | `--ma-t4` | The pen's clock: one second of the model's time. Reduced motion makes it instant. |
 
-In forced-colours mode the ink is `CanvasText`, whatever the tone.
+In forced-colours mode the renderer is given `CanvasText`, whatever the tone, and `forcedColors: true`.
 
 ### Methods
 

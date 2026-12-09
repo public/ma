@@ -40,12 +40,12 @@ describe('ma-mix', () => {
 });
 
 describe('ma-mark', () => {
-  it('paints its stroke from colour A, with slanted ends on italics', async () => {
+  it('draws no ink of its own: without a renderer the text is all there is', async () => {
     const el = await fixture(html`<em><ma-mark>the part that matters</ma-mark></em>`);
     const mark = el.querySelector('ma-mark')!;
     await new Promise(r => requestAnimationFrame(r));
-    expect(mark.style.getPropertyValue('--b')).to.match(/^url\("data:image\/svg\+xml,/);
-    expect(mark.style.getPropertyValue('--l')).to.contain('L3%2086'); /* the italic left end */
+    expect(getComputedStyle(mark.shadowRoot!.querySelector('span')!).backgroundImage).to.equal('none');
+    expect(mark.textContent).to.equal('the part that matters');
   });
 });
 

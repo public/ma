@@ -1,7 +1,7 @@
 # Core
 
 This page lists the modules in `ma/core/`: `define()`, `SettleController`, `Dwell` and
-`DwellController`, rooms, the shared `base` style, the noise mask, the event-time helpers and the stroke engine. Each entry gives the
+`DwellController`, rooms, the shared `base` style, the noise mask, the event-time helpers, the stroke engine and the ink renderer hook. Each entry gives the
 TypeScript signature, parameters, return value, side effects and an example. Components use these
 modules, and an app's own components can use them too.
 
@@ -14,7 +14,8 @@ modules, and an app's own components can use them too.
 | `ma/core/shared.js` | `base` |
 | `ma/core/noise.js` | `coverage` |
 | `ma/core/events.js` | `timeOf`, `spanOf`, `given`, `TimedEvent` (type) |
-| `ma/core/hand.js` | `mark`, `trace`, `handOf`, `fromPath`, `pressures`, `ink`, `tickWidth`, `hash`, `prng`, `erf`, `MIN_WIDTH`, and the types `Shape`, `Box`, `Fit`, `Lognormal`, `Sample`, `Trace`, `Hand`, `PathPoint`, `InkOptions` |
+| `ma/core/hand.js` | `mark`, `trace`, `handOf`, `fromPath`, `pressures`, `tickWidth`, `hash`, `prng`, `erf`, `MIN_WIDTH`, and the types `Shape`, `Box`, `Fit`, `Lognormal`, `Sample`, `Trace`, `Plan`, `Hand`, `PathPoint` |
+| `ma/core/ink-renderer.js` | `setInkRenderer`, `inkRenderer`, `rendererFor`, `forcedColors`, `inkFrame`, `inkImage`, `levelStroke`, `themeOf`, `motionCollapsed`, `useInk`, `forgetInk`, and the types `MaInkRenderer`, `InkMark`, `InkStroke`, `InkSample`, `InkFrame`, `InkPixels`, `InkKind`, `InkTone`, `InkUser` |
 
 ## define
 
@@ -467,9 +468,10 @@ el.style.mask = coverage(5);
 
 ## hand
 
-ma's stroke engine, which [`ma-coachmark`](./components.md#ma-coachmark) draws with. Plain
-TypeScript, no Lit; it depends on [perfect-freehand](https://github.com/steveruizok/perfect-freehand)
-(MIT) for the outline.
+ma's stroke engine: the centreline, in time, of every hand-drawn mark ([`ma-coachmark`](./components.md#ma-coachmark)'s
+strokes, and the level strokes of [`ma-mark`](./components.md#ma-mark) and `ma-row`'s `mark`).
+Plain TypeScript, no Lit, no dependencies. It draws nothing: an app's
+[ink renderer](#ink-renderer) turns the centreline into pixels.
 
 A mark is one to five pen strokes in the sigma-lognormal form of Plamondon's kinematic theory, as
 Berio, Leymarie and Plamondon use it for drawing. Stroke *i* aims from one virtual target to the
@@ -524,28 +526,164 @@ function trace(strokes: Lognormal[], start?: [number, number], dt?: number): Tra
 function handOf(person: string): Hand;
 function fromPath(path: PathPoint[], fit: Fit): Trace;
 function pressures(tr: Trace, hand?: Pick<Hand, 'rampIn' | 'rampOut'>): number[];
-function ink(tr: Trace, options: InkOptions, upto?: number): string;
 function tickWidth(height: number, unit: number): number;
 function hash(s: string): number;           // FNV-1a
 function prng(seed: number): () => number;  // mulberry32, warmed up
 function erf(x: number): number;
-const MIN_WIDTH = 1.5;
+const MIN_WIDTH = 1.5;   // the narrowest a line should be drawn, px, so its thin ends still show
 ```
 
 | Function | Returns |
 | --- | --- |
-| `mark` | The pen's path for a shape in a box: `{ points: { x, y, t, v }[], duration }`, sampled every 1/240 s, with position in CSS pixels, time in seconds and speed in pixels a second. The same inputs always give the same trace. |
-| `trace` | The path of a list of strokes from a start point, in closed form. |
+| `mark` | The pen's path for a shape in a box: `{ points: { x, y, t, v }[], duration, plan }`, sampled every 1/240 s, with position in CSS pixels, time in seconds and speed in pixels a second. The same inputs always give the same trace. |
+| `trace` | The path of a list of strokes from a start point, in closed form. Its `plan` (`{ strokes, start }`) keeps a copy of the strokes and the start point: the model's own space, before `mark` fits the trace to its box (a tick at 100 units, a loop on the unit circle, a strike or underline in the box's pixels before its end is landed). |
 | `handOf` | The hand a person seed fixes. |
 | `fromPath` | A trace from an outside path (a learned model's, a recorded gesture's): `[x, y, t?, p?]` with `x` and `y` as shares of the box and `t` in seconds (default 120 points a second). Speed is measured from the positions; `p`, where given, is used as the pressure. |
 | `pressures` | A pressure from 0 to 1 at each sample: slow is heavy, fast is light, rising as the pen lands and falling as it lifts (`rampIn`, `rampOut`, as shares of the mark's time). A sample's own `p` wins. |
-| `ink` | The mark as an SVG path `d`: perfect-freehand's outline of the samples up to `upto` seconds (default all), with the pressures above, `simulatePressure: false`, `streamline: 0` and no taper (the tapers are in the pressures). `width` is the widest the line gets; it is never narrower than `min` or `MIN_WIDTH`. An unfinished prefix leaves its end open, as a pen still moving. Returns `''` for fewer than two samples. |
 | `tickWidth` | How wide a tick in a box this tall is, so a host can make room for it. |
 
 ```js
-import { mark, ink } from 'ma/core/hand.js';
+import { mark, pressures } from 'ma/core/hand.js';
 const tr = mark('loop', { box: { x: 0, y: 0, width: 160, height: 26 }, unit: 13 }, 'sam', 'r-5521');
-path.setAttribute('d', ink(tr, { width: 3 }));
+const p = pressures(tr);   // one pressure per sample, 0 to 1
+```
+
+## ink-renderer
+
+**ma ships no ink renderer and draws no ink: an app must install one** for its hand-drawn marks to
+show. A renderer is anything that turns a stroke into pixels: a brush, an ink or paper simulation.
+Every hand-drawn mark in ma goes through it: [`ma-coachmark`](./components.md#ma-coachmark)'s
+strokes (kind `stroke`), [`ma-mark`](./components.md#ma-mark)'s highlighter band (kind `band`) and
+[`ma-row`](./components.md#ma-row)'s `mark` progress stroke (kind `progress`). ma computes the mark
+(its centreline in time with speed and pressure, its box, its colour by role, the theme, reduced
+motion and forced colours), keeps the clock and fires its events; the renderer gives the pixels.
+Plain TypeScript, no Lit, no dependencies.
+
+With no renderer the coachmarks and the band show nothing. Nothing is lost for anyone: they are
+`aria-hidden` decoration, and their meaning is always in words beside them. A row's progress is
+information, not decoration, so `ma-row mark` with no renderer (or a failing one) shows its
+ordinary bar instead. ma's own docs, site and Storybook install
+an example, a solid round brush along the centreline (`docs/example-ink.js`, below); it is not part
+of the package.
+
+```ts
+type InkKind = 'stroke' | 'band' | 'progress';
+type InkTone = 'person' | 'check' | 'highlight' | 'live' | 'overrun';
+interface InkSample { x: number; y: number; t: number; v: number; p: number }
+interface InkStroke {
+  points: readonly InkSample[]; start: number; duration: number;
+  width: number; min: number; box: Box; plan?: Plan;
+}
+interface InkMark {
+  element: HTMLElement; kind: InkKind; shape?: Shape; progress?: number; tone: InkTone;
+  colour: string; surface: string; strokes: readonly InkStroke[]; duration: number;
+  width: number; height: number; dpr: number; theme: 'light' | 'dark';
+  reducedMotion: boolean; forcedColors: boolean; seed: number;
+}
+interface InkFrame { t: number; final: boolean; canvas: HTMLCanvasElement; context: CanvasRenderingContext2D; signal: AbortSignal }
+type InkPixels = HTMLCanvasElement | OffscreenCanvas | ImageBitmap;
+interface MaInkRenderer {
+  frame(mark: InkMark, frame: InkFrame): InkPixels | Promise<InkPixels>;
+  timeout?: number;            // ms a frame may take, default 1000
+  release?(mark: InkMark): void;
+}
+function setInkRenderer(r: MaInkRenderer | null): void;
+function inkRenderer(): MaInkRenderer | null;
+```
+
+### The mark
+
+| Field | Meaning |
+| --- | --- |
+| `element` | The element drawing it, to read more styles from. A renderer must not change it. |
+| `kind`, `shape` | Which mark. `shape` (`tick`, `loop`, `strike`, `under`) is set for kind `stroke` only. |
+| `progress` | For kind `progress`: how far the run has come, 0 to 1. The frame is the drawn part of the rule. |
+| `tone` | The colour role, by its word: `person` (colour B), `check` (colour A), `highlight` (colour A tinted toward white, behind text), `live` (the live colour as text uses it), `overrun` (colour A). |
+| `colour`, `surface` | The role's colour, resolved (`rgb()` or `#rrggbb`), and the surface under it. A band's colour is already tinted and mixed toward the surface by `--ma-mark-opacity`, so text over it stays 4.5:1; the others are at least 3:1 on the page in both themes. In forced colours it is the system's text colour (`CanvasText`). |
+| `strokes` | One per continuous stroke: a coachmark's strike has one per line of text (up to five), a band one per line box, the others one. Each has its centreline `points` in the frame's CSS pixels, with `t` in seconds from the stroke's own `start`, `v` in pixels a second and `p` the pressure from ma's model (0 to 1: slow is heavy, fast is light, rising as the pen lands and falling as it lifts); its `start` and `duration` in the mark's time; the widest and narrowest line (`width`, `min`, CSS px); the `box` it marks in the frame's pixels; and, for a modelled stroke, the `plan` it was computed from. A band's or a progress stroke's centreline is a level pen stroke from the same model, its ends inside its box. |
+| `duration` | The whole mark's time in seconds; strokes follow each other. A frame at `t >= duration` is the finished mark. |
+| `width`, `height`, `dpr` | The frame's size in CSS pixels, and the device pixel ratio; the pixels are `width·dpr` by `height·dpr`. |
+| `theme` | `light` or `dark`, from the element's computed `color-scheme`. |
+| `reducedMotion` | `true` when `tokens.css` has collapsed `--ma-t4`: only the finished mark is asked for. |
+| `forcedColors` | `true` in forced colours. `colour` is then the system's text colour; the renderer decides how to draw. A plain line in that colour is the safe choice, and a band (kind `band`) must not be filled behind the text in it, or the text disappears: draw it as a thin line under the text (`box`'s bottom edge) instead. |
+| `seed` | A 32-bit number for any grain or noise, the same for the same mark every time: from `person` and `seed` for a coachmark, from `seed` for a band; every progress stroke shares one. |
+
+A stroke's `plan` is the [hand](#hand)'s `Plan`: its `Lognormal` strokes (`t0`, `mu`, `sigma`, `D`,
+`theta`, `delta`, as in the formulas there) and the pen's start, in the model's own space before
+the mark was fitted to its box (a tick at 100 units, a loop on the unit circle, a strike or
+underline in the box's pixels before its end was landed). It is there for a renderer that wants to
+re-sample the stroke itself; the `points` already carry its time, speed and pressure. `Box`,
+`Shape`, `Plan` and `Lognormal` come from `ma/core/hand.js`.
+
+The same `InkMark` object is passed for every frame of one drawing, so a renderer can keep state
+per mark in a `WeakMap`. A new object means the mark was fitted again (a resize, a font load, a
+new seed, a theme change); `release(mark)` is called for the old one.
+
+### Frames
+
+`frame(mark, { t, final, canvas, context, signal })` draws the mark as it stands at `t` seconds of
+the model's time. `canvas` is a fresh, cleared canvas of the frame's pixel size and `context` its
+2D context, scaled so one unit is one CSS pixel: draw into it and return it, or return pixels of
+your own (a canvas, an `OffscreenCanvas` or an `ImageBitmap`), which ma scales to the frame. It may
+answer at once or with a promise. `signal` aborts when the frame is no longer wanted.
+
+- `ma-coachmark` asks for frames along its reveal, on its own clock (one second of the model's
+  time is `--ma-t4`), and then for the finished mark (`final: true`); a still mark (on connect, on a
+  refit) and any mark under reduced motion ask only for the finished one. One frame is in flight at a time: while a promise is
+  pending, ma keeps only the latest time wanted and asks for it next, and pixels from an older fit
+  are dropped. `ma-drawn` and `draw()` keep ma's clock and do not wait for the renderer.
+- `ma-mark` and `ma-row` ask only for the finished mark, again when it is fitted again: a band
+  when its lines move (a rewrap, a font loading, a new size, new text, a mark that was hidden being
+  shown), a progress stroke when it comes to rest after growing or the row resizes; both on a theme
+  or forced-colours change. Their pixels are shown as a PNG `data:` URL
+  background, which the [strict CSP](../how-to/serve-under-a-strict-csp.md) already allows.
+
+### When a renderer fails
+
+A renderer that throws, rejects, returns anything that is not pixels, or takes longer than
+`timeout` ms has failed that frame. A coachmark is then hidden and asked only for its finished
+frame, at the end of its reveal (so one slow frame does not blank it); a band is hidden; a row's
+progress goes back to its ordinary bar. Each is asked again when it is fitted again (a resize, a
+new seed, a theme change, a new renderer). ma's clock goes on (`draw()` resolves and `ma-drawn`
+fires on time). Until a renderer's first pixels arrive the mark shows nothing. The pixels are
+`aria-hidden`.
+
+### Choosing the renderer
+
+`setInkRenderer(r)` installs one renderer for every mark on the page; the marks already on it draw
+again, still (no reveal), with it, and `setInkRenderer(null)` removes it (the marks show nothing).
+Each element's own `renderer` property wins: unset (`undefined`) uses the page's, `null` draws
+nothing.
+`inkRenderer()` returns the page's renderer.
+
+The other exports are what the elements use, for an app's own element that wants the same hook:
+`rendererFor(own)` (the renderer an element draws with), `forcedColors()`, `inkFrame(r, mark, t,
+out, { signal? })` (one frame into a canvas, `true` or `false` at once or as a promise),
+`inkImage(r, mark, signal?)` (the finished mark as a CSS `url()`, or `null`), `levelStroke(box, item, start, min?)` (the level stroke a band
+is drawn with), `themeOf(el)`, `motionCollapsed(el)`, and `useInk(u)`/`forgetInk(u)` (call
+`u.inkChanged()` when the page's renderer changes).
+
+### Example
+
+The example renderer ma's own pages install (`docs/example-ink.js`): ma's centreline up to the
+frame's time with a solid round brush, each segment as wide as its pressure says. (The file also
+draws a band as a thin line under the text in forced colours.)
+
+```js
+import { setInkRenderer } from 'ma/core/ink-renderer.js';
+setInkRenderer({
+  frame(mark, { t, context: c, canvas }) {
+    c.strokeStyle = mark.colour; c.lineCap = 'round';
+    /* in forced colours a band filled behind the text would hide it: a thin line under it instead */
+    const under = mark.forcedColors && mark.kind === 'band';
+    for (const s of mark.strokes) for (let i = 1; i < s.points.length && s.points[i].t <= t - s.start; i++) {
+      const a = s.points[i - 1], b = s.points[i], y = under ? s.box.y + s.box.height : 0;
+      c.lineWidth = under ? 1.5 : s.min + (s.width - s.min) * b.p;
+      c.beginPath(); c.moveTo(a.x, under ? y : a.y); c.lineTo(b.x, under ? y : b.y); c.stroke();
+    }
+    return canvas;
+  },
+});
 ```
 
 ## events

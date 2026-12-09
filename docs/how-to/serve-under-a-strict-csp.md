@@ -14,8 +14,9 @@ default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; f
 
 - **Fonts from your own origin.** ma's fonts are files in `src/fonts/`, loaded by `ma.css`:
   `font-src 'self'`.
-- **Images from `data:` URLs.** Some marks are drawn with SVG data URLs: `<ma-headline organic>`,
-  `<ma-mix organic>`, `<ma-mark>` and `<ma-row mark>`. Allow `img-src 'self' data:`.
+- **Images from `data:` URLs.** Some marks are drawn with SVG data URLs (`<ma-headline organic>`,
+  `<ma-mix organic>`), and an ink renderer's band and progress stroke (`<ma-mark>`,
+  `<ma-row mark>`) are shown as PNG data URLs. Allow `img-src 'self' data:`.
 - **Nothing for the components' styles.** Lit applies component styles as constructable
   stylesheets, and components set custom properties through `element.style.setProperty()`.
   Neither is blocked by `style-src 'self'`.

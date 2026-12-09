@@ -1,0 +1,369 @@
+import { fixture, html, expect, nextFrame, oneEvent, aTimeout } from '@open-wc/testing';
+import { emulateMedia } from '@web/test-runner-commands';
+import '../src/elements/ma-coachmark.js';
+import '../src/elements/ma-mark.js';
+import '../src/elements/ma-row.js';
+import type { MaCoachmark } from '../src/components/ma-coachmark.js';
+import type { MaMark } from '../src/components/ma-mark.js';
+import { setInkRenderer, inkRenderer } from '../src/core/ink-renderer.js';
+import { fake, solid, inked, markOf } from './ink.js';
+
+const settled = async (el: MaCoachmark) => { await el.updateComplete; await nextFrame(); await nextFrame(); };
+const canvasOf = (el: Element) => el.shadowRoot!.querySelector('canvas')!;
+const later = <T>(ms: number, v: T) => new Promise<T>(done => setTimeout(() => done(v), ms));
+/* matchMedia, with forced colours reported on: the test browser's emulation does not reach it */
+function forcing<T>(run: () => Promise<T>): Promise<T> {
+  const real = window.matchMedia;
+  window.matchMedia = ((q: string) => q.includes('forced-colors: active') ? { matches: true, media: q, addEventListener() {}, removeEventListener() {} } : real.call(window, q)) as typeof matchMedia;
+  return run().finally(() => { window.matchMedia = real; });
+}
+const failing = [
+  ['throws', () => { throw new Error('no'); }],
+  ['rejects', () => Promise.reject(new Error('no'))],
+  ['returns nothing usable', () => undefined],
+] as const;
+
+describe('ink renderer: ma-coachmark', () => {
+  afterEach(() => setInkRenderer(null));
+
+  it('with no renderer, ma draws nothing: the canvas stays hidden and the words stay', async () => {
+    let drawn = 0;
+    const p = await fixture(html`<p @ma-drawn=${() => drawn++}>Migration <ma-coachmark shape="loop" person="sam" seed="r-1">#4812</ma-coachmark></p>`);
+    const el = p.querySelector('ma-coachmark')!;
+    await settled(el);
+    expect(inkRenderer()).to.equal(null);
+    expect(canvasOf(el).hidden).to.be.true;
+    expect(el.shadowRoot!.querySelector('svg')).to.equal(null);
+    expect(p.textContent).to.contain('#4812');
+    /* the clock still runs: draw() resolves and ma-drawn fires */
+    await el.draw();
+    expect(drawn).to.equal(1);
+  });
+
+  it('gives the renderer the mark: centreline in time with pressure, plan, box, colour, frame, dpr, theme, seed', async () => {
+    const r = fake();
+    const w = await fixture(html`<p class="ma-dark" style="background: var(--ma-bg)"><ma-coachmark shape="loop" person="sam" seed="r-1" .renderer=${r}>#4812</ma-coachmark></p>`);
+    const el = w.querySelector('ma-coachmark')!;
+    await settled(el);
+    const m = r.marks.at(-1)!;
+    expect(m.kind).to.equal('stroke'); expect(m.shape).to.equal('loop'); expect(m.tone).to.equal('check'); expect(m.theme).to.equal('dark');
+    expect(m.colour).to.equal(getComputedStyle(canvasOf(el)).color);
+    expect(m.dpr).to.equal(devicePixelRatio); expect(m.element).to.equal(el);
+    expect(m.reducedMotion).to.be.false; expect(m.forcedColors).to.be.false;
+    expect(m.strokes).to.have.length(1);
+    const s = m.strokes[0];
+    expect(s.points.length).to.be.above(20);
+    expect(s.plan!.strokes.length).to.be.at.least(3);
+    for (const p of s.points) { expect(p.p).to.be.within(0, 1); expect(p.x).to.be.within(0, m.width); expect(p.y).to.be.within(0, m.height); }
+    expect(s.points.at(-1)!.t).to.be.closeTo(s.duration, 1e-9);
+    expect(m.duration).to.equal(s.duration);
+    /* the loop clears its box, in the frame's pixels */
+    expect(s.box.x).to.be.above(0); expect(s.box.x + s.box.width).to.be.below(m.width);
+    /* the same ids, the same seed */
+    const r2 = fake();
+    const again = await fixture<MaCoachmark>(html`<ma-coachmark shape="loop" person="sam" seed="r-1" .renderer=${r2}>#4812</ma-coachmark>`);
+    await settled(again);
+    expect(r2.marks[0].seed).to.equal(m.seed);
+  });
+
+  it('a still mark asks for the finished frame only and shows its pixels', async () => {
+    const r = fake();
+    const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="loop" seed="x" .renderer=${r}>#4812</ma-coachmark>`);
+    await settled(el);
+    expect(r.frames.length).to.be.at.least(1);
+    expect(r.frames.every(f => f.final)).to.be.true;
+    const c = canvasOf(el);
+    expect(c.hidden).to.be.false; expect(inked(c)).to.be.true;
+    expect(c.width).to.equal(Math.ceil(r.marks.at(-1)!.width * devicePixelRatio));
+    expect(c.getAttribute('aria-hidden')).to.equal('true');
+    expect(getComputedStyle(c).pointerEvents).to.equal('none');
+  });
+
+  it('draw() asks for frames along the reveal on ma\'s clock, then the finished one; ma-drawn fires', async () => {
+    const r = fake();
+    const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="strike" person="kim" seed="t" .renderer=${r}>tok-rt-7f3a</ma-coachmark>`);
+    await settled(el);
+    r.frames.length = 0;
+    const ev = oneEvent(el, 'ma-drawn');
+    await el.draw(); await ev;
+    const ts = r.frames.map(f => f.t);
+    expect(ts.length).to.be.at.least(4);
+    expect(ts[0]).to.equal(0);
+    for (let i = 1; i < ts.length; i++) expect(ts[i]).to.be.at.least(ts[i - 1]);
+    expect(r.frames.at(-1)!.final).to.be.true;
+    expect(r.frames.slice(1, -1).some(f => !f.final)).to.be.true;
+    expect(canvasOf(el).hidden).to.be.false;
+  });
+
+  it('an asynchronous renderer: one frame at a time, the latest wanted next, late pixels from an old fit dropped', async () => {
+    /* frames still wanted (not aborted) at once: never more than one */
+    const live = new Set<AbortSignal>(); let most = 0;
+    const r = fake(async (m, f) => { live.add(f.signal); most = Math.max(most, [...live].filter(x => !x.aborted).length); await later(30, 0); live.delete(f.signal); solid(f.context, m, f.t); return f.canvas; });
+    const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="under" seed="a" .renderer=${r}>runner-3 is back</ma-coachmark>`);
+    await settled(el); await aTimeout(80);
+    expect(canvasOf(el).hidden).to.be.false;
+    r.frames.length = 0;
+    await el.draw(); await aTimeout(120);
+    expect(most).to.equal(1);
+    expect(r.frames.at(-1)!.final).to.be.true;
+    expect(canvasOf(el).hidden).to.be.false; expect(inked(canvasOf(el))).to.be.true;
+    /* a refit while a frame is out: its mark is released, and the new one's frame is the one shown */
+    el.seed = 'b';
+    await oneEvent(el, 'ma-drawn'); await aTimeout(120);
+    expect(r.released.length).to.be.at.least(1);
+    expect(r.marks.at(-1)).to.not.equal(r.marks[0]);
+  });
+
+  for (const [name, answer] of failing) {
+    it(`a renderer that ${name}: the mark shows nothing, and the clock still runs`, async () => {
+      const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="loop" person="ola" seed="r-9" .renderer=${fake(answer)}>#4812</ma-coachmark>`);
+      await settled(el); await nextFrame();
+      expect(canvasOf(el).hidden).to.be.true;
+      const ev = oneEvent(el, 'ma-drawn');
+      await el.draw(); await ev;
+    });
+  }
+
+  it('a renderer that fails mid-reveal is asked only for the finished frame after; ma-drawn still fires on time', async () => {
+    let n = 0;
+    const r = fake((m, f) => { if (++n > 3 && !f.final) throw new Error('a slow frame'); solid(f.context, m, f.t); return f.canvas; });
+    const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="loop" person="ola" seed="r-1" .renderer=${r}>#4812</ma-coachmark>`);
+    await settled(el);
+    const ev = oneEvent(el, 'ma-drawn');
+    await el.draw(); await ev; await nextFrame();
+    expect(r.frames.length).to.equal(5);
+    expect(r.frames.at(-1)!.final).to.be.true;
+    expect(canvasOf(el).hidden).to.be.false;
+  });
+
+  it('a frame that takes longer than the renderer\'s timeout: the mark shows nothing', async () => {
+    const r = fake(() => new Promise(() => {}), 40);
+    const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="under" seed="a" .renderer=${r}>runner-3 is back</ma-coachmark>`);
+    await settled(el); await aTimeout(90);
+    expect(r.frames.length).to.be.at.least(1);
+    expect(canvasOf(el).hidden).to.be.true;
+  });
+
+  it('in forced colours the renderer is still asked, told so, and given the system colour', async () => {
+    await forcing(async () => {
+      const r = fake();
+      const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="loop" seed="x" .renderer=${r}>#4812</ma-coachmark>`);
+      await settled(el);
+      const m = r.marks.at(-1)!;
+      expect(m.forcedColors).to.be.true;
+      expect(m.colour).to.equal(getComputedStyle(canvasOf(el)).color);
+    });
+  });
+
+  it('under reduced motion only the finished frame is asked for, and an asynchronous answer is used', async () => {
+    await emulateMedia({ reducedMotion: 'reduce' });
+    try {
+      const r = fake(async (m, f) => { solid(f.context, m, f.t); return f.canvas; });
+      const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="strike" person="kim" seed="t" .renderer=${r}>tok-rt-7f3a</ma-coachmark>`);
+      await settled(el);
+      r.frames.length = 0;
+      const ev = oneEvent(el, 'ma-drawn');
+      await el.draw(); await ev; await aTimeout(20);
+      expect(r.marks.at(-1)!.reducedMotion).to.be.true;
+      expect(r.frames.length).to.be.at.least(1);
+      expect(r.frames.every(f => f.final)).to.be.true;
+      expect(canvasOf(el).hidden).to.be.false;
+    } finally { await emulateMedia({ reducedMotion: 'no-preference' }); }
+  });
+
+  it('setInkRenderer() installs one renderer for the page; the marks already there redraw, still; renderer = null draws nothing', async () => {
+    const w = await fixture(html`<div><ma-coachmark shape="loop" seed="a">#1</ma-coachmark><ma-coachmark shape="loop" seed="b" .renderer=${null}>#2</ma-coachmark></div>`);
+    const [a, b] = [...w.querySelectorAll('ma-coachmark')];
+    await settled(a);
+    let drawn = 0; w.addEventListener('ma-drawn', () => drawn++);
+    const r = fake();
+    setInkRenderer(r);
+    expect(inkRenderer()).to.equal(r);
+    await nextFrame();
+    expect(r.marks.map(m => m.element)).to.deep.equal([a]);
+    expect(r.frames.every(f => f.final)).to.be.true;
+    expect(canvasOf(a).hidden).to.be.false; expect(canvasOf(b).hidden).to.be.true;
+    expect(drawn).to.equal(0);
+    setInkRenderer(null);
+    await nextFrame();
+    expect(canvasOf(a).hidden).to.be.true;
+    expect(r.released.length).to.be.at.least(1);
+  });
+});
+
+describe('ink renderer: ma-mark', () => {
+  afterEach(() => setInkRenderer(null));
+  const painted = async () => { await nextFrame(); await nextFrame(); };
+  const band = (el: Element) => getComputedStyle(el.shadowRoot!.querySelector('span')!).backgroundImage;
+
+  it('with no renderer, no band: the text is all there is', async () => {
+    const el = await fixture<MaMark>(html`<ma-mark>build less</ma-mark>`);
+    await painted();
+    expect(band(el)).to.equal('none');
+  });
+
+  it('gives the renderer one stroke per line, in the band\'s tinted colour, and shows the finished band', async () => {
+    const r = fake();
+    const w = await fixture(html`<p style="width: 8rem; font: 400 1rem / 1.5 serif">We <ma-mark .renderer=${r}>build less and ship the part that matters</ma-mark>.</p>`);
+    const el = w.querySelector<MaMark>('ma-mark')!;
+    await painted();
+    const m = r.marks.at(-1)!;
+    const lines = [...el.shadowRoot!.querySelector('span')!.getClientRects()].length;
+    expect(lines).to.be.at.least(2);
+    expect(m.kind).to.equal('band'); expect(m.shape).to.be.undefined; expect(m.tone).to.equal('highlight');
+    expect(m.strokes).to.have.length(lines);
+    expect(m.colour).to.match(/^#[0-9a-f]{6}$/);
+    expect(r.frames.every(f => f.final)).to.be.true;
+    for (const s of m.strokes) for (const p of s.points) expect(p.y).to.be.within(s.box.y - 1, s.box.y + s.box.height + 1);
+    expect(el.style.getPropertyValue('--ink')).to.match(/^url\("data:image\/png/);
+    expect(band(el)).to.match(/^url\("data:image\/png/);
+  });
+
+  for (const [name, answer] of failing) {
+    it(`a renderer that ${name}: no band`, async () => {
+      const el = await fixture<MaMark>(html`<ma-mark .renderer=${fake(answer)}>build less</ma-mark>`);
+      await painted();
+      expect(band(el)).to.equal('none');
+    });
+  }
+
+  it('in forced colours the renderer is told so and given the system text colour', async () => {
+    await forcing(async () => {
+      const r = fake();
+      const el = await fixture<MaMark>(html`<ma-mark .renderer=${r}>build less</ma-mark>`);
+      await painted();
+      expect(markOf(r, el)!.forcedColors).to.be.true;
+      expect(markOf(r, el)!.colour).to.equal(getComputedStyle(el).color);
+    });
+  });
+
+  it('a band first drawn hidden is drawn once it shows', async () => {
+    const r = fake();
+    const w = await fixture(html`<div style="display: none"><p>We <ma-mark .renderer=${r}>build less</ma-mark>.</p></div>`) as HTMLElement;
+    const el = w.querySelector('ma-mark')!;
+    await painted();
+    w.style.display = '';
+    await aTimeout(100);
+    expect(markOf(r, el)!.width).to.be.above(10);
+    expect(band(el)).to.match(/^url\(/);
+  });
+
+  it('asks again when its lines move: a new font size in a parent of fixed width, new text', async () => {
+    const r = fake();
+    const w = await fixture(html`<p style="width: 20rem; font: 400 1rem / 1.5 serif">We <ma-mark .renderer=${r}>build less</ma-mark>.</p>`) as HTMLElement;
+    const el = w.querySelector('ma-mark')!;
+    await painted();
+    const before = markOf(r, el)!;
+    w.style.fontSize = '1.5rem';
+    await aTimeout(100);
+    const bigger = markOf(r, el)!;
+    expect(bigger).to.not.equal(before); expect(bigger.width).to.be.above(before.width);
+    el.textContent = 'build much less than that';
+    await aTimeout(100);
+    expect(markOf(r, el)!.width).to.be.above(bigger.width);
+  });
+
+  it('the page\'s renderer reaches every mark, and bare marks are never drawn', async () => {
+    const w = await fixture(html`<p><ma-mark>one</ma-mark> <ma-mark bare>two</ma-mark></p>`);
+    await painted();
+    const r = fake();
+    setInkRenderer(r);
+    await painted();
+    expect(r.marks.map(m => m.element)).to.deep.equal([w.querySelector('ma-mark')]);
+  });
+});
+
+describe('ink renderer: ma-row mark', () => {
+  afterEach(() => setInkRenderer(null));
+  const row = (r: unknown, progress = 40) => fixture(html`<div class="ma-grid" style="width: 1000px"><div class="ma-sub" style="grid-column: 2 / -2">
+    <ma-row state="running" progress=${progress} mark .renderer=${r}><span slot="id">#5525</span>fix/retry · e2e<span slot="sub">34 of 120</span><span slot="end">2:02</span></ma-row></div></div>`);
+  const strokeOf = (g: Element) => g.querySelector('ma-row')!.shadowRoot!.querySelector<HTMLElement>('.stroke')!;
+
+  const barOf = (g: Element) => g.querySelector('ma-row')!.shadowRoot!.querySelector<HTMLElement>('.bar');
+  it('with no renderer, the fill is the ordinary bar: progress is information, not decoration', async () => {
+    const g = await row(undefined);
+    await nextFrame(); await nextFrame();
+    expect(strokeOf(g)).to.equal(null);
+    const b = barOf(g)!;
+    expect(b.getAttribute('role')).to.equal('progressbar'); expect(b.getAttribute('aria-valuenow')).to.equal('40');
+    expect(b.querySelector('i')!.getBoundingClientRect().width).to.be.above(0);
+  });
+
+  it('a row first drawn hidden is drawn once it shows', async () => {
+    const r = fake();
+    const g = await fixture(html`<div class="ma-grid" style="width: 1000px; display: none"><div class="ma-sub" style="grid-column: 2 / -2">
+      <ma-row state="running" progress="40" mark .renderer=${r}>fix/retry</ma-row></div></div>`) as HTMLElement;
+    await nextFrame(); await nextFrame();
+    g.style.display = '';
+    await aTimeout(100);
+    expect(r.marks.length).to.be.at.least(1);
+    expect(r.marks.at(-1)!.width).to.be.above(10);
+    expect(getComputedStyle(strokeOf(g)).backgroundImage).to.match(/^url\(/);
+  });
+
+  it('gives the renderer the drawn part of the rule, in the live colour, and shows its pixels there', async () => {
+    const r = fake();
+    const g = await row(r);
+    await nextFrame(); await nextFrame();
+    const m = r.marks.at(-1)!, s = strokeOf(g);
+    expect(m.kind).to.equal('progress'); expect(m.tone).to.equal('live');
+    expect(m.progress).to.be.closeTo(.4, 1e-9);
+    expect(m.width).to.be.closeTo(s.getBoundingClientRect().width, .5);
+    expect(m.strokes).to.have.length(1);
+    expect(r.frames.every(f => f.final)).to.be.true;
+    expect(getComputedStyle(s).backgroundImage).to.match(/^url\("data:image\/png/);
+    expect(s.getAttribute('role')).to.equal('progressbar');
+  });
+
+  it('asks again when the stroke grows', async () => {
+    const r = fake();
+    const g = await row(r, 20);
+    await nextFrame(); await nextFrame();
+    const before = r.marks.at(-1)!.width;
+    g.querySelector('ma-row')!.progress = 80;
+    await aTimeout(800);
+    expect(r.marks.at(-1)!.width).to.be.above(before * 2);
+    expect(r.released.length).to.be.at.least(1);
+  });
+
+  it('under reduced motion the finished stroke is asked for, at once or not', async () => {
+    await emulateMedia({ reducedMotion: 'reduce' });
+    try {
+      const r = fake(async (m, f) => { solid(f.context, m, f.t); return f.canvas; });
+      const g = await row(r);
+      await nextFrame(); await nextFrame(); await aTimeout(20);
+      expect(r.marks.at(-1)!.reducedMotion).to.be.true;
+      expect(getComputedStyle(strokeOf(g)).backgroundImage).to.match(/^url\(/);
+    } finally { await emulateMedia({ reducedMotion: 'no-preference' }); }
+  });
+
+  for (const [name, answer] of failing) {
+    it(`a renderer that ${name}: the ordinary bar`, async () => {
+      const g = await row(fake(answer));
+      await nextFrame(); await nextFrame(); await nextFrame();
+      expect(strokeOf(g)).to.equal(null);
+      expect(barOf(g)).to.not.equal(null);
+    });
+  }
+
+  it('in forced colours the renderer is told so', async () => {
+    await forcing(async () => {
+      const r = fake();
+      const g = await row(r);
+      await nextFrame(); await nextFrame();
+      expect(markOf(r, g.querySelector('ma-row')!)!.forcedColors).to.be.true;
+    });
+  });
+
+  it('the page\'s renderer reaches the row too; renderer = null draws nothing', async () => {
+    const g = await row(undefined);
+    const h = await row(null);
+    await nextFrame();
+    const r = fake();
+    setInkRenderer(r);
+    await nextFrame();
+    expect(r.marks.map(m => m.element)).to.deep.equal([g.querySelector('ma-row')]);
+    expect(getComputedStyle(strokeOf(g)).backgroundImage).to.match(/^url\(/);
+    expect(strokeOf(h)).to.equal(null); expect(barOf(h)).to.not.equal(null);
+  });
+});

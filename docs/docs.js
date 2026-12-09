@@ -7,6 +7,11 @@ import '../dist/elements/ma-headline.js';
 import '../dist/elements/ma-mix.js';
 import '../dist/elements/ma-mark.js';
 import '../dist/core/rooms.js';
+import { setInkRenderer } from '../dist/core/ink-renderer.js';
+import { solidBrush } from './example-ink.js';
+
+/* ma draws no ink: these pages install an example renderer so their marks show */
+setInkRenderer(solidBrush);
 
 const $ = s => document.querySelector(s);
 const html = document.documentElement;

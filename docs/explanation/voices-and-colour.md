@@ -141,6 +141,12 @@ same record always shows the same mark, and no two records match. The mark is dr
 event happens, at the speed a pen moves, and then stays still. It never carries the meaning on its
 own: the words beside it do.
 
+ma computes the marks and draws none of the ink: the pixels of every hand-drawn mark (a coachmark,
+the highlighter band, a row's progress stroke) come from an
+[ink renderer](../reference/core.md#ink-renderer) the app installs. ma ships none, so a page with no
+renderer shows the words and no marks, which loses nothing that matters, since no mark carries
+meaning on its own.
+
 How often a page may show one is **an open question**. ma's once-per-page rule says one organic
 moment per page; the coachmarks were designed around once per event (a tick on every approval in a
 list of deploys). Which holds is left open on purpose until there is evidence, and ma does not

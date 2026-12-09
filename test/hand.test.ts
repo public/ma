@@ -1,5 +1,5 @@
 import { expect } from '@open-wc/testing';
-import { mark, trace, handOf, hash, prng, ink, pressures, fromPath, tickWidth, MIN_WIDTH } from '../src/core/hand.js';
+import { mark, trace, handOf, hash, prng, pressures, fromPath, tickWidth } from '../src/core/hand.js';
 import type { Lognormal, Shape, Box } from '../src/core/hand.js';
 
 const unit = 13;
@@ -46,12 +46,12 @@ describe('hand: seeds', () => {
   it('never calls Math.random', () => {
     const real = Math.random;
     Math.random = () => { throw new Error('Math.random'); };
-    try { for (const s of ['tick', 'loop', 'strike', 'under'] as Shape[]) ink(mark(s, { box: boxes[1], unit }, 'sam', 'x'), { width: 3 }); }
+    try { for (const s of ['tick', 'loop', 'strike', 'under'] as Shape[]) pressures(mark(s, { box: boxes[1], unit }, 'sam', 'x')); }
     finally { Math.random = real; }
   });
   it('the same person and item draw the same mark; another item or person draws another', () => {
     for (const s of ['tick', 'loop', 'strike', 'under'] as Shape[]) {
-      const d = (p: string, i: string) => ink(mark(s, { box: boxes[1], unit }, p, i), { width: 3 });
+      const d = (p: string, i: string) => JSON.stringify(mark(s, { box: boxes[1], unit }, p, i).points);
       expect(d('sam', 'a'), s).to.equal(d('sam', 'a'));
       expect(d('sam', 'a'), s).to.not.equal(d('sam', 'b'));
       expect(d('sam', 'a'), s).to.not.equal(d('kim', 'a'));
@@ -103,30 +103,17 @@ describe('hand: ink', () => {
     const fast = mid.reduce((a, b) => (b[0] > a[0] ? b : a)), slow = mid.reduce((a, b) => (b[0] < a[0] ? b : a));
     expect(slow[1]).to.be.above(fast[1]);
   });
-  it('the line is never thinner than ma\'s minimum, even at the ends', () => {
-    const tr = mark('strike', { box: boxes[1], unit }, 'kim', 'x');
-    const d = ink(tr, { width: 3 });
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', d);
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.append(path); document.body.append(svg);
-    /* walk the centreline: the outline must hold a disc of the minimum width round each point */
-    const r = MIN_WIDTH / 2 - .05;
-    try {
-      for (const q of tr.points.filter((_, i) => i % 6 === 0)) for (const a of [0, Math.PI / 2, Math.PI, 3 * Math.PI / 2]) {
-        const pt = svg.createSVGPoint(); pt.x = q.x + r * Math.cos(a); pt.y = q.y + r * Math.sin(a);
-        expect(path.isPointInFill(pt), `at ${q.x.toFixed(1)},${q.y.toFixed(1)}`).to.be.true;
-      }
-    } finally { svg.remove(); }
-  });
-  it('a reveal draws a prefix: up to a time, less of the mark', () => {
+  it('keeps the lognormal plan it was computed from, and the points are unchanged by it', () => {
     const tr = mark('loop', { box: boxes[1], unit }, 'ola', 'x');
-    expect(ink(tr, { width: 3 }, tr.duration / 3).length).to.be.below(ink(tr, { width: 3 }).length);
-    expect(ink(tr, { width: 3 }, 0)).to.equal('');
+    expect(tr.plan!.strokes.length).to.be.within(3, 5);
+    for (const k of ['t0', 'mu', 'sigma', 'D', 'theta', 'delta']) expect(tr.plan!.strokes[0]).to.have.property(k);
+    expect(tr.points.at(-1)!.t).to.be.closeTo(tr.duration, 1e-9);
+    expect(fromPath([[0, 0], [1, 1]], { box: boxes[1], unit }).plan).to.be.undefined;
   });
   it('takes a path from outside (a learned model\'s) in shares of the box', () => {
     const tr = fromPath([[0, 0, 0], [.5, 1, .1], [1, 0, .2, .9]], { box: { x: 10, y: 20, width: 100, height: 40 }, unit });
     expect(tr.points.map(p => [p.x, p.y])).to.deep.equal([[10, 20], [60, 60], [110, 20]]);
     expect(tr.duration).to.equal(.2);
     expect(pressures(tr)[2]).to.equal(.9);
-    expect(ink(tr, { width: 3 })).to.match(/^M.*Z$/);
   });
 });

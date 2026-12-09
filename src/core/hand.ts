@@ -1,6 +1,7 @@
-import { getStroke } from 'perfect-freehand';
-
-/* The hand: ma's stroke engine for coachmarks (<ma-coachmark>). Plain TypeScript, no Lit.
+/* The hand: ma's stroke engine for its hand-drawn marks (<ma-coachmark>, and the level strokes of
+   <ma-mark> and <ma-row mark>). Plain TypeScript, no Lit, no dependencies. It gives each mark's
+   centreline in time, with speed and pressure; ma draws no ink itself: an app's ink renderer
+   (ink-renderer.ts) turns the centreline into pixels.
 
    A mark is a few overlapping pen strokes, after Plamondon's kinematic theory in its
    sigma-lognormal form (as Berio, Leymarie and Plamondon use it for drawing): each stroke aims from
@@ -21,8 +22,12 @@ export interface Box { x: number; y: number; width: number; height: number }
 export interface Lognormal { t0: number; mu: number; sigma: number; D: number; theta: number; delta: number }
 /** a point of the pen's path: where (px), when (s), how fast (px/s), and, if given, its pressure (0-1) */
 export interface Sample { x: number; y: number; t: number; v: number; p?: number }
-/** the pen's path, sampled in time, and how long it takes */
-export interface Trace { points: Sample[]; duration: number }
+/** The strokes a trace was computed from and where the pen started, in the model's own space before
+    the mark was fitted to its box (a tick at 100 units, a loop on the unit circle, a strike or
+    underline in the box's pixels before its end was landed). */
+export interface Plan { strokes: Lognormal[]; start: [number, number] }
+/** the pen's path, sampled in time, and how long it takes; `plan`, for a modelled mark, the strokes behind it */
+export interface Trace { points: Sample[]; duration: number; plan?: Plan }
 /** A person's way of moving: what a person seed fixes. */
 export interface Hand {
   /** log-time delay: lower is quicker */ mu: number;
@@ -99,7 +104,7 @@ export function trace(strokes: Lognormal[], start: [number, number] = [0, 0], dt
     }
     points.push({ x, y, t, v: Math.hypot(vx, vy) });
   }
-  return { points, duration: end };
+  return { points, duration: end, plan: { strokes: strokes.map(s => ({ ...s })), start: [start[0], start[1]] } };
 }
 
 /* Strokes through a list of targets: each aims from one to the next along an arc turning by its
@@ -249,7 +254,7 @@ export function fromPath(path: PathPoint[], { box }: Fit): Trace {
 }
 
 /** The pressure at each sample: slow is heavy, fast is light, rising as the pen lands and falling as
-    it lifts (the tapers are built in here, as perfect-freehand's own taper thins to nothing). A
+    it lifts (the tapers are built in, so a renderer need not taper the ends itself). A
     sample's own pressure, if it has one, is used as it is. */
 export function pressures(tr: Trace, hand: Pick<Hand, 'rampIn' | 'rampOut'> = { rampIn: .07, rampOut: .24 }): number[] {
   const vs = tr.points.map(p => p.v).sort((a, b) => a - b), vmax = vs[Math.floor(vs.length * .95)] || 1, T = tr.duration || 1;
@@ -259,26 +264,5 @@ export function pressures(tr: Trace, hand: Pick<Hand, 'rampIn' | 'rampOut'> = { 
     return Math.max(0, Math.min(1, (1 - .6 * Math.min(1, p.v / vmax)) * ramp));
   });
 }
-/** how wide the line is: never under ma's minimum, so the thin ends still show */
+/** the narrowest a line should be drawn, px, so its thin ends still show */
 export const MIN_WIDTH = 1.5;
-export interface InkOptions { /** the widest the line gets, px */ width: number; /** the narrowest, px (at least MIN_WIDTH) */ min?: number; /** the hand's pressure ramps */ hand?: Pick<Hand, 'rampIn' | 'rampOut'> }
-/** The mark as an SVG path: perfect-freehand's outline of the centreline, with pressure from the
-    model's speed, no simulated pressure and no taper. `upto` draws only the samples up to that time
-    (s), for a reveal: an unfinished stroke's end is left open, as a pen still moving. */
-export function ink(tr: Trace, { width, min = MIN_WIDTH, hand }: InkOptions, upto = Infinity): string {
-  const lo = Math.max(MIN_WIDTH, min), hi = Math.max(lo, width), size = (hi + lo) / 2, thinning = (hi - lo) / (hi + lo);
-  const pr = pressures(tr, hand), pts: [number, number, number][] = [];
-  tr.points.forEach((p, i) => { if (p.t <= upto) pts.push([p.x, p.y, pr[i]]); });
-  if (pts.length < 2) return '';
-  const done = upto >= tr.duration;
-  const outline = getStroke(pts, { size, thinning, smoothing: .5, streamline: 0, simulatePressure: false, last: done, start: { taper: 0, cap: true }, end: { taper: 0, cap: true } });
-  return svgPath(outline);
-}
-/* an outline polygon as a closed path through its midpoints, with quadratic curves */
-function svgPath(o: number[][]): string {
-  if (o.length < 4) return '';
-  const f = (v: number) => +v.toFixed(2), mid = (a: number[], b: number[]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  let d = `M${f(o[0][0])} ${f(o[0][1])}Q`;
-  for (let i = 0; i < o.length; i++) { const a = o[i], b = o[(i + 1) % o.length], m = mid(a, b); d += `${f(a[0])} ${f(a[1])} ${f(m[0])} ${f(m[1])} `; }
-  return d.trimEnd() + 'Z';
-}

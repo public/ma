@@ -75,7 +75,8 @@ loop or underline. It is drawn once, when that happens, at the speed a pen moves
 from the stroke model itself (each stroke starts fast and tails off, a tick pauses at its vertex),
 not from an easing curve, and one second of the model's time is `--ma-t4`. Then it stays still: a
 page that loads later shows the finished mark, and a resize refits it without drawing it again.
-Under reduced motion the finished mark appears at once.
+Under reduced motion the finished mark appears at once. ma computes the mark and keeps its clock;
+the app's [ink renderer](../reference/core.md#ink-renderer) draws it, frame by frame.
 
 ### Dwell before going inside
 

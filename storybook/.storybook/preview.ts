@@ -1,9 +1,14 @@
-// Every story gets ma's global CSS and its elements, and the toolbar's three switches: the theme,
+// Every story gets ma's global CSS, its elements and the example ink renderer, and the toolbar's three switches: the theme,
 // touch size (--ma-control 4, as on a coarse pointer) and the structure overlay (columns and
 // baselines). Phone and desktop viewports are the two widths a review looks at.
 import '../../src/ma.css';
 import '../../src/styles/rooms.css';
 import '../../src/elements/all.js';
+import { setInkRenderer } from '../../src/core/ink-renderer.js';
+import { solidBrush } from '../../docs/example-ink.js';
+
+/* ma draws no ink: the Storybook installs the example renderer so the hand-drawn marks show */
+setInkRenderer(solidBrush);
 
 const html = document.documentElement;
 const withSwitches = (story: () => unknown, { globals }: { globals: Record<string, string> }) => {

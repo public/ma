@@ -1,5 +1,6 @@
 import { html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
+import type { MaInkRenderer } from '../../src/core/ink-renderer.js';
 
 export default { title: 'Components' };
 const frame = (body: TemplateResult) => html`<main class="ma-grid" style="padding-block: var(--ma-lh)"><div style="grid-column: 2 / -2; display: grid; gap: var(--ma-lh); justify-items: start">${body}</div></main>`;
@@ -194,6 +195,28 @@ export const CoachmarkReveal = () => {
     ${sec('Tokens', html`<p style="grid-column: 1 / -1; margin: 0" data-token>Token <span data-value style="font: 400 .8125rem / var(--ma-lh) var(--ma-mono)">tok-rt-7f3a</span> <span data-say style="color: var(--ma-fg-2)">active, for runner-3</span></p>`)}
     ${sec('Run #2210 · tests', tests(false))}
   </main>`;
+};
+
+const failing: MaInkRenderer = { frame() { throw new Error('the renderer lost its context'); } };
+
+/** ma draws no ink: every hand-drawn mark goes through the app's ink renderer, here the example one the Storybook installs (a solid round brush along ma's centreline, docs/example-ink.js): the four coachmarks, the highlighter band and a row's progress stroke. "none" (renderer = null) and "failing" show what a page without a working renderer shows: the words, and no marks. "draw" replays the coachmarks' reveal, asking the renderer for each frame. */
+export const InkRenderer = {
+  args: { renderer: 'brush' },
+  argTypes: { renderer: { control: { type: 'select', labels: { brush: 'the page\'s (example brush)', none: 'none', failing: 'failing' } }, options: ['brush', 'none', 'failing'] } },
+  render: (a: { renderer: string }) => {
+    const r = a.renderer === 'brush' ? undefined : a.renderer === 'failing' ? failing : null;
+    const draw = () => document.querySelectorAll<HTMLElementTagNameMap['ma-coachmark']>('[data-ink-story] ma-coachmark').forEach(m => m.draw());
+    return html`<main class="ma-grid" style="padding-block: var(--ma-lh); row-gap: calc(var(--ma-lh) * 2)" data-ink-story>
+      <div style="grid-column: 2 / -2; display: flex; gap: var(--ma-h)"><ma-button variant="quiet" @click=${draw}>draw</ma-button></div>
+      ${sec('Coachmarks', html`<div class="ma-sub" style="grid-column: 1 / -1">
+        <ma-row state="passed"><span slot="id">#419</span>api → production<span slot="sub">approved by ola</span><ma-coachmark slot="end" shape="tick" person="ola" seed="dep-419" .renderer=${r}></ma-coachmark></ma-row>
+        <ma-row state="failed"><span slot="id">unit</span>migrate_drops_legacy<span slot="sub" id="ink-why">new · first failure, on #2210</span><span slot="end">runner-2</span><ma-coachmark shape="under" for="ink-why" seed="t-4" .renderer=${r}></ma-coachmark></ma-row>
+      </div>
+      <p style="grid-column: 1 / -1; margin: 0">Migration <ma-coachmark shape="loop" person="sam" seed="r-5521" .renderer=${r}><span style="font: 400 .8125rem / var(--ma-lh) var(--ma-mono)">drops users.legacy_email</span></ma-coachmark> · token <ma-coachmark shape="strike" person="kim" seed="tok-rt-7f3a" .renderer=${r}><span style="font: 400 .8125rem / var(--ma-lh) var(--ma-mono)">tok-rt-7f3a</span></ma-coachmark> revoked by kim</p>`)}
+      ${sec('Highlighter', html`<p style="grid-column: 1 / -1; margin: 0; font: 400 var(--ma-r4)/calc(var(--ma-lh) * 2) var(--ma-serif)">The one claim that matters: <ma-mark seed="3" .renderer=${r}>the runner came back, and every queued run started again</ma-mark>.</p>`)}
+      ${sec('Progress', html`<div class="ma-sub" style="grid-column: 1 / -1"><ma-row state="running" progress-kind="count" progress="34" total="120" mark .renderer=${r}><span slot="id">#5525</span>fix/retry · e2e<span slot="sub">re-run by sam, who is waiting on it · 34 of 120</span><span slot="end">2:02</span></ma-row></div>`)}
+    </main>`;
+  },
 };
 
 /* A CI service's history, the same on every load: a seeded generator and a fixed "now" (midnight

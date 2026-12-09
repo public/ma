@@ -1,11 +1,14 @@
 import { LitElement, html, css, nothing } from 'lit';
 import type { PropertyValues } from 'lit';
 import { base } from '../core/shared.js';
-import { mark, fromPath, ink, handOf, tickWidth } from '../core/hand.js';
+import { mark, fromPath, handOf, tickWidth, pressures, hash, MIN_WIDTH } from '../core/hand.js';
 import type { Shape, Box, Trace, PathPoint } from '../core/hand.js';
+import { rendererFor, themeOf, inkFrame, forcedColors, useInk, forgetInk } from '../core/ink-renderer.js';
+import type { MaInkRenderer, InkMark } from '../core/ink-renderer.js';
+import { hexOf, watchTheme, unwatchTheme } from './ma-mark.js';
 
 export type CoachmarkTone = 'person' | 'check';
-interface Drawn { tr: Trace; width: number; hand: ReturnType<typeof handOf> }
+interface Drawn { tr: Trace; width: number; hand: ReturnType<typeof handOf>; box: Box }
 
 /**
  * <ma-coachmark> — a mark drawn by hand on something a person did or must check: a tick, a loop, a
@@ -15,6 +18,11 @@ interface Drawn { tr: Trace; width: number; hand: ReturnType<typeof handOf> }
  * (draw(), or a change of shape, seed, person or path), at the pen's own speed, and then stays
  * still; under reduced motion the finished mark shows at once. It is decoration over the words that
  * carry the meaning: aria-hidden, and it never takes a pointer.
+ *
+ * ma draws no ink itself: an app's ink renderer does (renderer, or setInkRenderer() for the page,
+ * src/core/ink-renderer.ts). ma fits the mark, keeps the clock and fires ma-drawn, and asks the
+ * renderer for pixels at each frame of the reveal and for the finished mark (only the finished one
+ * under reduced motion). With no renderer, or one that fails, the mark shows nothing.
  *
  * Where it goes:
  * - loop and strike wrap what they mark (<ma-coachmark shape="loop">users.legacy_email</ma-coachmark>):
@@ -34,15 +42,15 @@ interface Drawn { tr: Trace; width: number; hand: ReturnType<typeof handOf> }
  *   colour A, check this (the default for loop and under)
  * @attr for - the id of the element to mark, when it does not wrap its content
  * @slot - what a loop, strike or underline marks (a tick takes no content)
- * @csspart ink - the <svg> the mark is drawn in
- * @cssprop --ma-b-text @cssprop --ma-a-text - the ink, by tone    @cssprop --ma-h - its padding and weight
+ * @csspart ink - the <canvas> the renderer's pixels are shown in
+ * @cssprop --ma-b-text @cssprop --ma-a-text - the colour given to the renderer, by tone    @cssprop --ma-h - its padding and weight
  * @cssprop --ma-t4 - the pen's clock: one second of the model's time (reduced motion makes it instant)
  * @fires ma-drawn - when a reveal has finished and the mark is still
  */
 export class MaCoachmark extends LitElement {
   static properties = {
     shape: { reflect: true }, person: { reflect: true }, seed: { reflect: true }, tone: { reflect: true }, for: { reflect: true },
-    target: { attribute: false }, path: { attribute: false },
+    target: { attribute: false }, path: { attribute: false }, renderer: { attribute: false },
   };
   static styles = [base, css`
     /* empty: no room of its own, over the nearest positioned ancestor */
@@ -51,12 +59,11 @@ export class MaCoachmark extends LitElement {
     :host([data-wraps]) { position: relative; top: auto; left: auto; display: inline-block; width: auto; height: auto; pointer-events: auto; }
     /* a tick: in the line, as wide as the tick */
     :host([shape="tick"]) { position: relative; top: auto; left: auto; display: inline-block; width: auto; height: 0; vertical-align: baseline; }
-    svg {
-      position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none;
-      color: var(--ma-b-text); fill: currentColor;
-    }
-    svg.check { color: var(--ma-a-text); }
-    @media (forced-colors: active) { svg, svg.check { forced-color-adjust: none; color: CanvasText; } }
+    /* the renderer's pixels, over the mark's frame; its colour is the one the renderer is given */
+    canvas { position: absolute; left: 0; top: 0; pointer-events: none; color: var(--ma-b-text); }
+    canvas.check { color: var(--ma-a-text); }
+    canvas[hidden] { display: none; }
+    @media (forced-colors: active) { canvas, canvas.check { forced-color-adjust: none; color: CanvasText; } }
     .room { display: inline-block; height: 0; vertical-align: baseline; }
     .probe { position: absolute; visibility: hidden; width: 0; height: var(--ma-h); transition-duration: var(--ma-t4); }
   `];
@@ -70,6 +77,9 @@ export class MaCoachmark extends LitElement {
   /** an externally supplied path (a learned model's, a recorded gesture's), in place of the model:
       x and y as shares of the box, t in seconds, p an optional pressure */
   declare path: PathPoint[] | null;
+  /** draws the ink instead of ma (see src/core/ink-renderer.ts): unset, the page's renderer
+      (setInkRenderer); null, always ma's own */
+  declare renderer: MaInkRenderer | null | undefined;
 
   #marks: Drawn[] = [];
   #ro?: ResizeObserver;
@@ -79,6 +89,16 @@ export class MaCoachmark extends LitElement {
   #revealing?: { start: number; scale: number };
   #waiting: (() => void)[] = [];
   #fitted = false;
+  /* the renderer's side: the mark as it was asked for, its frame's place, a generation that a refit
+     or a new drawing moves on (late pixels from an older one are dropped), the frame in flight and
+     the latest time wanted meanwhile, and whether the renderer has failed this mark */
+  #ink?: { mark: InkMark; renderer: MaInkRenderer; x: number; y: number };
+  #gen = 0;
+  #flight?: AbortController;
+  #want: number | null = null;
+  #failed = false;
+  #theme = { paint: () => { if (this.#ink) this.#refit(); } };
+  inkChanged() { this.#refit(); }
 
   constructor() { super(); this.shape = 'tick'; this.person = ''; this.seed = ''; this.target = null; this.path = null; }
 
@@ -94,10 +114,12 @@ export class MaCoachmark extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this.#ro = new ResizeObserver(() => this.#refit());
+    useInk(this); watchTheme(this.#theme);
   }
   disconnectedCallback() {
     super.disconnectedCallback();
     this.#ro?.disconnect(); this.#watched = [];
+    forgetInk(this); unwatchTheme(this.#theme); this.#drop();
     cancelAnimationFrame(this.#frame); this.#frame = 0;
     if (this.#revealing) { this.#revealing = undefined; this.#paint(Infinity); }
     this.#waiting.splice(0).forEach(done => done());
@@ -111,7 +133,7 @@ export class MaCoachmark extends LitElement {
     if (!this.#fitted) return;
     const drawn = ['shape', 'seed', 'person', 'path'].some(k => changed.has(k));
     if (drawn) this.#pending = true;
-    if (drawn || changed.has('target') || changed.has('for') || changed.has('tone')) this.#refit();
+    if (drawn || ['target', 'for', 'tone', 'renderer'].some(k => changed.has(k))) this.#refit();
   }
 
   /* wrapping when it has content (a tick never does) */
@@ -170,19 +192,76 @@ export class MaCoachmark extends LitElement {
     this.#marks = this.#boxes(origin).slice(0, 5).map((box, i) => {
       if (this.shape === 'tick') box = { x: width / 2, y: box.y, width: tickWidth(box.height, unit), height: box.height };
       const item = i ? `${this.seed}:${i}` : this.seed, fit = { box, unit };
-      return { tr: this.path?.length ? fromPath(this.path, fit) : mark(this.shape, fit, this.person, item), width, hand };
+      return { tr: this.path?.length ? fromPath(this.path, fit) : mark(this.shape, fit, this.person, item), width, hand, box };
     });
+    this.#prepare(probe);
     if (this.#pending) { this.#pending = false; this.#reveal(); }
     else if (!this.#revealing) this.#paint(Infinity);
   }
+  /* the mark as a renderer receives it, or none (no renderer) */
+  #prepare(probe: HTMLElement | null) {
+    this.#drop();
+    const renderer = rendererFor(this.renderer), canvas = this.#canvas();
+    if (!renderer || !canvas || !this.#marks.length) { if (canvas) canvas.hidden = true; return; }
+    const pad = Math.max(...this.#marks.map(m => m.width));
+    const all = this.#marks.flatMap(m => m.tr.points);
+    const x = Math.floor(Math.min(...all.map(p => p.x)) - pad), y = Math.floor(Math.min(...all.map(p => p.y)) - pad);
+    const width = Math.ceil(Math.max(...all.map(p => p.x)) + pad) - x, height = Math.ceil(Math.max(...all.map(p => p.y)) + pad) - y;
+    let start = 0;
+    const strokes = this.#marks.map(m => {
+      const pr = pressures(m.tr, m.hand), b = m.box;
+      const s = {
+        points: m.tr.points.map((p, k) => ({ x: p.x - x, y: p.y - y, t: p.t, v: p.v, p: pr[k] })),
+        start, duration: m.tr.duration, width: Math.max(MIN_WIDTH, m.width), min: MIN_WIDTH,
+        box: { x: b.x - x, y: b.y - y, width: b.width, height: b.height },
+        ...(m.tr.plan ? { plan: m.tr.plan } : {}),
+      };
+      start += m.tr.duration;
+      return s;
+    });
+    const scale = parseFloat(probe ? getComputedStyle(probe).transitionDuration : '1') || 0;
+    const tone = canvas.classList.contains('check') ? 'check' : 'person';
+    const mark: InkMark = {
+      element: this, kind: 'stroke', shape: this.shape, tone, colour: getComputedStyle(canvas).color, forcedColors: forcedColors(),
+      surface: hexOf(getComputedStyle(this).getPropertyValue('--ma-bg').trim(), '#ffffff'),
+      strokes, duration: start, width, height, dpr: devicePixelRatio || 1, theme: themeOf(this),
+      reducedMotion: start * scale < .02, seed: hash(`${this.person}\n${this.seed}`),
+    };
+    this.#ink = { mark, renderer, x, y };
+  }
+  /* forget the renderer's mark: late pixels are dropped and the renderer told */
+  #drop() {
+    this.#gen++; this.#flight?.abort(); this.#flight = undefined; this.#want = null; this.#failed = false;
+    if (this.#ink) { try { this.#ink.renderer.release?.(this.#ink.mark); } catch { /* the renderer's own affair */ } this.#ink = undefined; }
+  }
+  #canvas() { return this.renderRoot.querySelector('canvas'); }
   #paint(upto: number) {
-    const svg = this.renderRoot.querySelector('svg');
-    if (!svg) return;
-    let at = 0;
-    const ds = this.#marks.map(m => { const d = ink(m.tr, { width: m.width, hand: m.hand }, upto - at); at += m.tr.duration; return d; });
-    const paths = svg.querySelectorAll('path');
-    ds.forEach((d, i) => { let p = paths[i]; if (!p) { p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); svg.append(p); } p.setAttribute('d', d); });
-    for (let i = ds.length; i < paths.length; i++) paths[i].remove();
+    /* after a failed frame, only the finished one is asked for (at the end of the reveal) */
+    if (this.#ink && (!this.#failed || upto === Infinity)) this.#ask(upto);
+  }
+  /* a frame from the renderer: one at a time, the latest time wanted next; nothing if it fails */
+  #ask(t: number) {
+    const ink = this.#ink!, canvas = this.#canvas();
+    if (!canvas) return;
+    if (this.#flight) { this.#want = t; return; }
+    const gen = this.#gen, flight = new AbortController();
+    const got = (ok: boolean) => {
+      if (gen !== this.#gen) return;
+      if (ok) {
+        Object.assign(canvas.style, { left: `${ink.x}px`, top: `${ink.y}px`, width: `${ink.mark.width}px`, height: `${ink.mark.height}px` });
+        canvas.hidden = false;
+      } else { this.#failed = true; canvas.hidden = true; }
+    };
+    const res = inkFrame(ink.renderer, ink.mark, t, canvas, { signal: flight.signal });
+    if (typeof res === 'boolean') { got(res); return; }
+    this.#flight = flight;
+    res.then(ok => {
+      if (gen !== this.#gen) return;
+      this.#flight = undefined;
+      got(ok);
+      const next = this.#want; this.#want = null;
+      if (next !== null && (!this.#failed || next === Infinity)) this.#ask(next);
+    });
   }
   /* the reveal, on the model's own clock: one second of it is --ma-t4 (instant under reduced motion) */
   #reveal() {
@@ -197,6 +276,8 @@ export class MaCoachmark extends LitElement {
     if (total * scale < .02) { finish(); return; }
     cancelAnimationFrame(this.#frame);
     this.#revealing = { start: performance.now(), scale };
+    const canvas = this.#canvas();
+    if (canvas && this.#ink) canvas.hidden = true;   // the still mark goes as the new one starts
     const step = (now: number) => {
       if (!this.#revealing) return;
       const t = (now - this.#revealing.start) / 1000 / this.#revealing.scale;
@@ -210,6 +291,6 @@ export class MaCoachmark extends LitElement {
 
   render() {
     const tone = this.tone ?? (this.shape === 'loop' || this.shape === 'under' ? 'check' : 'person');
-    return html`<svg part="ink" class=${tone} aria-hidden="true" focusable="false"></svg><span class="probe" aria-hidden="true"></span>${this.shape === 'tick' ? html`<span class="room"></span>` : html`<slot @slotchange=${() => this.#refit()}></slot>`}`;
+    return html`<canvas part="ink" class=${tone} aria-hidden="true" hidden></canvas><span class="probe" aria-hidden="true"></span>${this.shape === 'tick' ? html`<span class="room"></span>` : html`<slot @slotchange=${() => this.#refit()}></slot>`}`;
   }
 }

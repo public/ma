@@ -3,6 +3,11 @@ import '../dist/elements/ma-headline.js';
 import '../dist/elements/ma-mark.js';
 import '../dist/elements/ma-row.js';
 import '../dist/core/rooms.js';
+import { setInkRenderer } from '../dist/core/ink-renderer.js';
+import { solidBrush } from '../docs/example-ink.js';
+
+/* ma draws no ink: these pages install an example renderer so their marks show */
+setInkRenderer(solidBrush);
 
 const runs = [
   { id: 4812, branch: 'feat/tokens', to: 'staging', took: 0, total: 41, end: 'passed' },

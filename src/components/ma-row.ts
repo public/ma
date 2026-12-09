@@ -2,7 +2,10 @@ import { LitElement, html, css, nothing } from 'lit';
 import type { PropertyValues } from 'lit';
 import '../elements/ma-status.js';
 import '../elements/ma-moire.js';
-import { strokes, hexOf, watchTheme, unwatchTheme } from './ma-mark.js';
+import { hexOf, watchTheme, unwatchTheme } from './ma-mark.js';
+import { hash } from '../core/hand.js';
+import { rendererFor, themeOf, inkImage, levelStroke, motionCollapsed, forcedColors, useInk, forgetInk } from '../core/ink-renderer.js';
+import type { MaInkRenderer, InkMark } from '../core/ink-renderer.js';
 import type { MaState } from './ma-status.js';
 import type { MaMoirePattern } from './ma-moire.js';
 
@@ -34,9 +37,11 @@ export type MaProgressKind = 'count' | 'steps' | 'estimate' | 'held';
  * @attr progress - how far it has got: 0-100 with no kind; with a kind, in the kind's unit, of total
  *   (clamped to 0..total, except an estimate, which may run past it)
  * @attr total - the whole, with a kind: the things to do, the steps, or the usual duration (default 100)
- * @attr mark - draw the rule's fill by hand: ma-mark's stroke, in the live colour, on the rule. An
- *   organic moment: give it to one row at a time, the one a person is waiting on. Steps and held
- *   keep their segments.
+ * @attr mark - draw the rule's fill by hand: a stroke in the live colour on the rule, drawn by the
+ *   app's ink renderer (renderer, or setInkRenderer() for the page, src/core/ink-renderer.ts). With
+ *   no renderer, or one that fails, the fill is the ordinary bar: progress is information, not
+ *   decoration. An organic moment: give it to one row at a time, the one a person is waiting on.
+ *   Steps and held keep their segments.
  * @attr conflict - why it clashes with another item: shows the reason above the rule ("conflict" in
  *   colour A, the reason in ink) and the moiré beside the row. Conflicting rows in one list share one
  *   field. When it clears, the moiré fades before it goes.
@@ -58,6 +63,7 @@ export class MaRow extends LitElement {
     state: { reflect: true }, progress: { type: Number }, total: { type: Number }, progressKind: { attribute: 'progress-kind', reflect: true },
     mark: { type: Boolean, reflect: true }, conflict: { reflect: true },
     moire: { reflect: true }, moirePattern: { attribute: 'moire-pattern', reflect: true }, href: { reflect: true }, _leaving: { state: true },
+    renderer: { attribute: false },
   };
   static styles = css`
     :host {
@@ -96,15 +102,15 @@ export class MaRow extends LitElement {
     .bar.held i[data-s="now"] { background: none; box-shadow: inset 0 0 0 1px var(--ma-a-text); }
     /* the word that goes with colour A on the rule, under the end, on the sub line */
     .word { grid-column: var(--ma-row-end); grid-row: 3; justify-self: end; white-space: nowrap; font: 400 .764rem / var(--ma-h) var(--ma-mono); color: var(--ma-a-text); z-index: 1; }
-    /* [mark]: the fill drawn by hand, ma-mark's stroke in the live colour, on the rule */
+    /* [mark]: the fill drawn by hand, on the rule: the renderer's pixels for the drawn part, none until they come */
     .stroke { grid-column: 2 / -1; grid-row: 5; align-self: end; justify-self: start; height: calc(var(--ma-h) / 3); z-index: 1;
       width: calc(var(--p, 0) * 100%); min-width: .6em; transition: width var(--ma-productive) var(--ma-productive-spatial);
-      background-image: var(--mk-l), var(--mk-r), var(--mk-b); background-repeat: no-repeat;
-      background-size: .3em 100%, .3em 100%, calc(100% - .5em) 100%; background-position: 0 0, 100% 0, 50% 0; }
+      background: var(--mk-ink, none) 0 0 / 100% 100% no-repeat; }
     @media (forced-colors: active) {
       .bar, .bar i, .stroke { forced-color-adjust: none; }
+      .stroke { color: CanvasText; }
       .bar, .bar.steps i { background: GrayText; }
-      .bar i, .bar.steps i[data-s="done"], .stroke { background: CanvasText; }
+      .bar i, .bar.steps i[data-s="done"] { background: CanvasText; }
       .bar.steps i[data-s="now"] { background: none; box-shadow: inset 0 0 0 1px CanvasText; }
     }
     /* small text, so half-baseline lines (a wrapped reason is not double-spaced), and half a baseline
@@ -130,8 +136,16 @@ export class MaRow extends LitElement {
   /* the conflict has cleared and its moiré is fading */
   declare _leaving: boolean;
   declare href: string | undefined;
+  /** draws the [mark] stroke (see src/core/ink-renderer.ts): unset, the page's renderer
+      (setInkRenderer); null, none */
+  declare renderer: MaInkRenderer | null | undefined;
   constructor() { super(); this.state = 'queued'; this.progress = 0; this._leaving = false; this.addEventListener('click', this.#go); this.addEventListener('keydown', e => { if (e.key === 'Enter') this.#go(); }); }
-  disconnectedCallback() { super.disconnectedCallback(); unwatchTheme(this); }
+  connectedCallback() { super.connectedCallback(); useInk(this); }
+  disconnectedCallback() { super.disconnectedCallback(); unwatchTheme(this); forgetInk(this); this.#inkDrop(); this.#ro?.disconnect(); this.#ro = undefined; this.#observed = null; }
+  inkChanged() { this.#inkFailed = false; this.requestUpdate(); if (this.renderRoot.querySelector('.stroke')) this.paint(); }
+  /* [mark] is drawn by hand only while there is a renderer that has not failed; else it is the bar */
+  #inkFailed = false;
+  #byHand() { return !!this.mark && !!rendererFor(this.renderer) && !this.#inkFailed; }
   /* a conflict that clears keeps its moiré until it has faded; one that comes back takes it back */
   willUpdate() { this._leaving = !this.#moireShown() && (this._leaving || this.#drawn); }
   #moireShown() { return !!this.conflict && this.moire !== 'off'; }
@@ -145,18 +159,73 @@ export class MaRow extends LitElement {
     if (this.href) { this.setAttribute('role', 'link'); this.tabIndex = 0; } else { this.removeAttribute('role'); this.removeAttribute('tabindex'); }
     this.style.setProperty('--p', String(this.#shown().f));
     const stroke = this.renderRoot.querySelector('.stroke');
-    if (stroke) { watchTheme(this); if (this.#painted !== stroke.hasAttribute('data-over')) this.paint(); } else { unwatchTheme(this); this.#painted = undefined; }
+    if (stroke) { watchTheme(this); if (this.#painted !== stroke.hasAttribute('data-over') || changed.has('renderer')) this.paint(); } else { unwatchTheme(this); this.#painted = undefined; this.#inkDrop(); }
+    this.#observe(stroke as HTMLElement | null);
+  }
+  /* the renderer's side: the mark asked for, a generation that drops late pixels, the request in flight */
+  #ink?: { mark: InkMark; renderer: MaInkRenderer };
+  #inkGen = 0;
+  #inkFlight?: AbortController;
+  #ro?: ResizeObserver;
+  #observed: Element | null = null;
+  #size = '';
+  /* a renderer's pixels are for one size: the stroke growing or the row resizing asks again */
+  #moving = false;
+  #observe(stroke: HTMLElement | null) {
+    if (stroke === this.#observed) return;
+    this.#ro?.disconnect(); this.#observed = stroke; this.#size = ''; this.#moving = false;
+    if (!stroke) return;
+    this.#ro ??= new ResizeObserver(() => {
+      const r = this.#observed?.getBoundingClientRect(), size = r ? `${r.width.toFixed(1)}x${r.height.toFixed(1)}` : '';
+      if (size === this.#size) return;
+      const first = !this.#size; this.#size = size;
+      if (!first && !this.#moving && rendererFor(this.renderer)) this.#inkPaint();
+    });
+    this.#ro.observe(stroke);
+    /* while the stroke grows it is asked for once, when it comes to rest */
+    stroke.addEventListener('transitionrun', () => { this.#moving = true; });
+    const rest = () => { if (!this.#moving) return; this.#moving = false; this.#size = ''; if (rendererFor(this.renderer)) this.#inkPaint(); };
+    stroke.addEventListener('transitionend', rest); stroke.addEventListener('transitioncancel', rest);
+  }
+  #inkDrop() {
+    this.#inkGen++; this.#inkFlight?.abort(); this.#inkFlight = undefined;
+    if (this.#ink) { try { this.#ink.renderer.release?.(this.#ink.mark); } catch { /* the renderer's own affair */ } this.#ink = undefined; }
+  }
+  /* the stroke through a renderer: one level stroke along the drawn part, in the colour ma would use */
+  #inkPaint() {
+    const stroke = this.renderRoot.querySelector<HTMLElement>('.stroke');
+    this.#inkDrop();
+    const renderer = rendererFor(this.renderer);
+    const none = () => stroke?.style.removeProperty('--mk-ink');
+    if (!stroke || !renderer) { none(); return; }
+    const r = stroke.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) { none(); return; }
+    const cs = getComputedStyle(this), over = stroke.hasAttribute('data-over'), forced = forcedColors();
+    const colour = forced ? getComputedStyle(stroke).color : hexOf(cs.getPropertyValue(over ? '--ma-a-text' : '--ma-live-text').trim(), over ? '#c2006f' : '#8a6200');
+    const s = levelStroke({ x: 0, y: 0, width: r.width, height: r.height }, 'progress', 0, .9);
+    const mark: InkMark = {
+      element: this, kind: 'progress', progress: this.#shown().f, tone: over ? 'overrun' : 'live', colour,
+      surface: hexOf(cs.getPropertyValue('--ma-bg').trim(), '#ffffff'), strokes: [s], duration: s.duration,
+      width: r.width, height: r.height, dpr: devicePixelRatio || 1, theme: themeOf(this),
+      reducedMotion: motionCollapsed(this), forcedColors: forced, seed: hash('progress'),
+    };
+    this.#ink = { mark, renderer };
+    const gen = this.#inkGen, flight = this.#inkFlight = new AbortController();
+    const shown = (url: string | null) => {
+      if (gen !== this.#inkGen) return;
+      this.#inkFlight = undefined;
+      if (url) stroke.style.setProperty('--mk-ink', url); else { this.#inkDrop(); none(); this.#inkFailed = true; this.requestUpdate(); }
+    };
+    const res = inkImage(renderer, mark, flight.signal);
+    if (res instanceof Promise) res.then(shown); else shown(res);
   }
   #painted: boolean | undefined;
-  /* the hand-drawn fill, in the live colour as text uses it (the dark form on light; colour A once
-     an estimate overruns), drawn in that colour rather than a highlighter's tint, so it stands at
-     3:1 on the page in either theme. Repainted when the page's theme changes. */
+  /* the hand-drawn fill, through the renderer: given the live colour as text uses it (the dark form
+     on light; colour A once an estimate overruns) rather than a highlighter's tint, so a stroke in
+     it stands at 3:1 on the page in either theme. Asked again when the page's theme changes. */
   paint() {
-    const cs = getComputedStyle(this), over = !!this.renderRoot.querySelector('.stroke[data-over]');
-    this.#painted = over;
-    const v = strokes(hexOf(cs.getPropertyValue(over ? '--ma-a-text' : '--ma-live-text').trim(), over ? '#c2006f' : '#8a6200'), false,
-      { tint: 0, surface: hexOf(cs.getPropertyValue('--ma-bg').trim(), '#ffffff') });
-    for (const k of ['b', 'l', 'r'] as const) this.style.setProperty('--mk-' + k, v[k]);
+    this.#painted = !!this.renderRoot.querySelector('.stroke[data-over]');
+    this.#inkPaint();
   }
   /* progress as drawn and announced: how far (0..1 of the rule), its numbers, and its words */
   #shown(): { f: number; now: number; max: number; text: string; over: boolean; step: number; steps: number } {
@@ -193,11 +262,11 @@ export class MaRow extends LitElement {
       <span class="name" part="name"><slot></slot></span>
       <span class="sub" part="sub"><slot name="sub"></slot></span>
       <span class="end" part="end"><slot name="end"></slot></span>
-      <span class="rule" part="rule" aria-hidden="true" ?hidden=${shown && (segmented || !this.mark)}></span>
+      <span class="rule" part="rule" aria-hidden="true" ?hidden=${shown && (segmented || !this.#byHand())}></span>
       ${!shown ? nothing
         : segmented ? aria(`bar steps${held ? ' held' : ''}`, Array.from({ length: p.steps }, (_, k) =>
             html`<i part="progress-step" data-s=${k < p.step ? 'done' : k === p.step ? 'now' : 'todo'}></i>`))
-        : this.mark ? aria('stroke', nothing)
+        : this.#byHand() ? aria('stroke', nothing)
         : aria('bar', html`<i part="progress-fill"></i>`)}
       ${shown && word ? html`<span class="word" part="progress-word" aria-hidden="true">${word}</span>` : nothing}
       ${this.#reason ? html`<span class="why" part="conflict"><b part="conflict-word">conflict</b>: ${this.#reason}</span>` : nothing}`;
