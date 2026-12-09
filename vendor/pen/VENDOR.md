@@ -24,14 +24,25 @@ any of it, or any of its identifying strings, would be published. Nothing in ma'
 | `src/presets/` | default parameters, pen and paper presets, quality levels |
 | `src/random.js` | the seeded generator the paper uses |
 | `rooms/brown_photostudio_02.hdr` | the room the light reflects (see below) |
+| `src/hand/` | the hand: pen motion, pen paths, handwriting, letterforms, PenGPT (for `logos/`) |
+| `src/playground/`, `index.html`, `style.css` | the playground app the logo renderers drive (for `logos/`) |
 
 ## Excluded
 
-`src/hand/` (the hand model, handwriting, PenGPT and its weights, learned hands, the
-DifferSketching-fitted error model), `src/playground/`, `index.html`, `style.css`, `figures/`,
-`artifact/`, `references/`, `visual-tests/`. ma's own hand model (`src/core/hand.ts`) moves the pen.
+`figures/`, `artifact/`, `references/`, `visual-tests/`. Alex (2026-12-09): the hand contains no
+DifferSketching data and none was used to tune it. ma's marks still move with ma's own hand model
+(`src/core/hand.ts`); Wet Ink's hand is here only for the logo marks.
 
 ## ma's own files here
+
+- `logos/`: the wicket, ma, microforge and footprint logo marks (2026-12-09), drawn by Wet Ink.
+  `logos/*.js` are the designs (pen paths in mm, layers with roles, palette), `logos/specs/rN/`
+  the saved render of every mark (layers, colourway, paths, seed, settings), `logos/tools/` the
+  renderers (`render*.mjs`, GPU only) and contrast, kerning and sheet tools. Serve `vendor/pen`
+  on port 4800 (`python3 -m http.server 4800 --directory vendor/pen`) and run a renderer with node
+  from `logos/tools`; output goes to `$LOGOS_OUT` (default `~/scratch/logos`). Picks: wicket r5
+  stumps on the crease; footprint r5 stencil fp and r4 fp constructed; ma r4 red bowl and triangle
+  a; microforge r4 mf on the queue.
 
 - `ma-renderer.js`: the adapter, `wetInk()`, ma's ink renderer (`src/core/ink-renderer.ts`) drawn
   by Wet Ink. Install it with `setInkRenderer(wetInk())`.
