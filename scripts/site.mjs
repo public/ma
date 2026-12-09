@@ -18,8 +18,8 @@ if (!existsSync(join(root, 'dist/elements'))) throw new Error('site: no dist/: r
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
-// ma's styles and fonts, where the pages' links expect them.
-for (const p of ['src/ma.css', 'src/styles', 'src/fonts']) cpSync(join(root, p), join(out, p), { recursive: true });
+// ma's styles and fonts, where the pages' links expect them, and its public assets (the logo's pen strokes).
+for (const p of ['src/ma.css', 'src/styles', 'src/fonts', 'assets']) cpSync(join(root, p), join(out, p), { recursive: true });
 
 // The pages: the homepage (site/) and the docs (docs/), each script bundled on its own.
 const pages = [['site', ''], ['docs', 'docs']];

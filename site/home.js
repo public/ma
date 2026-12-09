@@ -5,9 +5,15 @@ import '../dist/elements/ma-row.js';
 import '../dist/core/rooms.js';
 import { setInkRenderer } from '../dist/core/ink-renderer.js';
 import { inkLite } from '../dist/ink/lite.js';
+import { drawLogo } from './logo.js';
+import logo from '../assets/logos/ma/ma-red-bowl.json';
 
 /* ma's components draw no ink themselves: these pages install light ink (ma/ink/lite) so their marks show */
 setInkRenderer(inkLite());
+
+/* the logo leads the page: drawn live, once, by the same light ink */
+const mark = document.querySelector('[data-ma-logo]');
+if (mark) drawLogo(mark, logo);
 
 const runs = [
   { id: 4812, branch: 'feat/tokens', to: 'staging', took: 0, total: 41, end: 'passed' },

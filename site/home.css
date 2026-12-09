@@ -1,4 +1,11 @@
 /* The homepage: arrangement only; everything else is ma's and the docs'. */
+/* The logo leads the page, drawn live by light ink (logo.js); a whole number of --ma-h tall, on the section's left edge.
+   Without script, the name in ma's serif stands in. */
+.ma-logo { position: relative; height: calc(var(--ma-h) * 12); margin-bottom: var(--ma-lh); }
+.ma-logo canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ma-logo-text { display: block; font: 400 calc(var(--ma-h) * 10) / calc(var(--ma-h) * 12) var(--ma-serif); color: var(--ma-fg); }
+.ma-logo[data-drawn] .ma-logo-text { visibility: hidden; }
+@media (min-width: 64rem) { .ma-logo { grid-column: 2 / span 7; height: calc(var(--ma-h) * 22); } }
 .corridor nav a[href="./"] { text-transform: none; }
 .sample, .outcomes { margin-top: calc(var(--ma-lh) * 3); }
 .sample > *, .outcomes > * { grid-column: 1 / -1; }
