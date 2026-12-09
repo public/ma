@@ -1,6 +1,6 @@
 // Private check (needs a GPU browser, so not in CI): every mark Wet Ink draws on the demo page must
-// be at least as crisp as a plain anti-aliased path of the same centreline, size and dpr (ma's
-// example brush, docs/example-ink.js), with visible ink detail inside it.
+// be at least as crisp as a plain anti-aliased path of the same centreline, size and dpr (drawn
+// below), with visible ink detail inside it.
 //   npm run build; serve the repository at its root; then
 //   node vendor/pen/check-sharpness.mjs http://127.0.0.1:4792/vendor/pen/demo.html
 // Passes when the median edge is no wider than the plain path's, its 90th percentile at most one
@@ -24,7 +24,18 @@ for (const dpr of (process.env.DPRS ?? '1,2').split(',').map(Number)) {
   if (/swiftshader/i.test(gpu)) throw new Error(`check-sharpness: needs the GPU, got ${gpu}`);
   if (dpr === 1) console.log(`GPU: ${gpu}`);
   const rows = await page.evaluate(async () => {
-    const { solidBrush } = await import('../../docs/example-ink.js');
+    // the baseline: a plain anti-aliased path of the same centreline, each segment as wide as its pressure says
+    const solidBrush = {
+      frame(mark, { t, context: c, canvas }) {
+        c.strokeStyle = mark.colour; c.lineCap = 'round';
+        for (const s of mark.strokes) for (let i = 1; i < s.points.length && s.points[i].t <= t - s.start; i++) {
+          const a = s.points[i - 1], b = s.points[i];
+          c.lineWidth = s.min + (s.width - s.min) * b.p;
+          c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+        }
+        return canvas;
+      },
+    };
     // Edge: along every row and column, each run of ink is found, and at each of its ends the number
     // of pixels opacity takes to go from 10% to 90% of the run's median (0 or 1 for a hard,
     // anti-aliased edge; more for a soft, blurred or upscaled one); the median of them all.

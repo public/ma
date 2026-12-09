@@ -33,7 +33,8 @@
     "./fonts/*": "./src/fonts/*",
     "./elements/*": "./dist/elements/*",
     "./components/*": "./dist/components/*",
-    "./core/*": "./dist/core/*"
+    "./core/*": "./dist/core/*",
+    "./ink/lite": "./dist/ink/lite.js"
   },
   "files": [
     "dist",

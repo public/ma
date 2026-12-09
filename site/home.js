@@ -4,10 +4,10 @@ import '../dist/elements/ma-mark.js';
 import '../dist/elements/ma-row.js';
 import '../dist/core/rooms.js';
 import { setInkRenderer } from '../dist/core/ink-renderer.js';
-import { solidBrush } from '../docs/example-ink.js';
+import { inkLite } from '../dist/ink/lite.js';
 
-/* ma draws no ink: these pages install an example renderer so their marks show */
-setInkRenderer(solidBrush);
+/* ma's components draw no ink themselves: these pages install light ink (ma/ink/lite) so their marks show */
+setInkRenderer(inkLite());
 
 const runs = [
   { id: 4812, branch: 'feat/tokens', to: 'staging', took: 0, total: 41, end: 'passed' },

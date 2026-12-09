@@ -562,9 +562,8 @@ Plain TypeScript, no Lit, no dependencies.
 With no renderer the coachmarks and the band show nothing. Nothing is lost for anyone: they are
 `aria-hidden` decoration, and their meaning is always in words beside them. A row's progress is
 information, not decoration, so `ma-row mark` with no renderer (or a failing one) shows its
-ordinary bar instead. ma's own docs, site and Storybook install
-an example, a solid round brush along the centreline (`docs/example-ink.js`, below); it is not part
-of the package.
+ordinary bar instead. ma ships one renderer as its own entry point, light ink
+([`ma/ink/lite`](ink-lite.md)), which no component imports; ma's own docs, site and Storybook install it.
 
 ```ts
 type InkKind = 'stroke' | 'band' | 'progress';
@@ -663,27 +662,15 @@ out, { signal? })` (one frame into a canvas, `true` or `false` at once or as a p
 is drawn with), `themeOf(el)`, `motionCollapsed(el)`, and `useInk(u)`/`forgetInk(u)` (call
 `u.inkChanged()` when the page's renderer changes).
 
-### Example
+### Light ink
 
-The example renderer ma's own pages install (`docs/example-ink.js`): ma's centreline up to the
-frame's time with a solid round brush, each segment as wide as its pressure says. (The file also
-draws a band as a thin line under the text in forced colours.)
+`ma/ink/lite` is a renderer made of SVG filters, with no WebGL: install it with
+`setInkRenderer(inkLite())`. Its options, cost, limits and CSP needs are in [ink-lite.md](ink-lite.md).
 
 ```js
 import { setInkRenderer } from 'ma/core/ink-renderer.js';
-setInkRenderer({
-  frame(mark, { t, context: c, canvas }) {
-    c.strokeStyle = mark.colour; c.lineCap = 'round';
-    /* in forced colours a band filled behind the text would hide it: a thin line under it instead */
-    const under = mark.forcedColors && mark.kind === 'band';
-    for (const s of mark.strokes) for (let i = 1; i < s.points.length && s.points[i].t <= t - s.start; i++) {
-      const a = s.points[i - 1], b = s.points[i], y = under ? s.box.y + s.box.height : 0;
-      c.lineWidth = under ? 1.5 : s.min + (s.width - s.min) * b.p;
-      c.beginPath(); c.moveTo(a.x, under ? y : a.y); c.lineTo(b.x, under ? y : b.y); c.stroke();
-    }
-    return canvas;
-  },
-});
+import { inkLite } from 'ma/ink/lite';
+setInkRenderer(inkLite());
 ```
 
 ## events

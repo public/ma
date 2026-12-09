@@ -8,10 +8,10 @@ import '../dist/elements/ma-mix.js';
 import '../dist/elements/ma-mark.js';
 import '../dist/core/rooms.js';
 import { setInkRenderer } from '../dist/core/ink-renderer.js';
-import { solidBrush } from './example-ink.js';
+import { inkLite } from '../dist/ink/lite.js';
 
-/* ma draws no ink: these pages install an example renderer so their marks show */
-setInkRenderer(solidBrush);
+/* ma's components draw no ink themselves: these pages install light ink (ma/ink/lite) so their marks show */
+setInkRenderer(inkLite());
 
 const $ = s => document.querySelector(s);
 const html = document.documentElement;

@@ -199,7 +199,7 @@ export const CoachmarkReveal = () => {
 
 const failing: MaInkRenderer = { frame() { throw new Error('the renderer lost its context'); } };
 
-/** ma draws no ink: every hand-drawn mark goes through the app's ink renderer, here the example one the Storybook installs (a solid round brush along ma's centreline, docs/example-ink.js): the four coachmarks, the highlighter band and a row's progress stroke. "none" (renderer = null) and "failing" show what a page without a working renderer shows: the words, and no marks. "draw" replays the coachmarks' reveal, asking the renderer for each frame. */
+/** ma draws no ink: every hand-drawn mark goes through the app's ink renderer, here light ink, which the Storybook installs (ma/ink/lite): the four coachmarks, the highlighter band and a row's progress stroke. "none" (renderer = null) and "failing" show what a page without a working renderer shows: the words, and no marks. "draw" replays the coachmarks' reveal, asking the renderer for each frame. */
 export const InkRenderer = {
   args: { renderer: 'brush' },
   argTypes: { renderer: { control: { type: 'select', labels: { brush: 'the page\'s (example brush)', none: 'none', failing: 'failing' } }, options: ['brush', 'none', 'failing'] } },

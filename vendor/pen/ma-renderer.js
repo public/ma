@@ -20,6 +20,7 @@ import { FULLSCREEN_VERTEX, createProgram, createTarget, createTexture, deleteTa
 import { findFootprint, putPenDown } from "./src/simulation/pen-contact.js";
 import { PENS } from "./src/simulation/pens.js";
 import { countSteps } from "./src/simulation/sheet-recording.js";
+import { inkLite } from "../../dist/ink/lite.js";
 
 /** Millimetres in a CSS pixel: Wet Ink works in real units, and a CSS pixel is 1/96 inch. */
 const MM = 25.4 / 96;
@@ -382,10 +383,27 @@ class Engine {
 /** What run() says when the context went while it worked. */
 const LOST = Symbol("lost");
 
+/**
+ * The fallback: ma's own light ink (SVG filters, no WebGL) draws a mark when Wet Ink cannot. That is every
+ * mark once WebGL2 is missing or only a software renderer is there, and any one mark whose context was lost
+ * past the retries, that otherwise failed, or that has no picture shortly before ma's frame timeout.
+ */
+const SOFTWARE_GPU = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+/** ms before ma's timeout at which a mark still waiting is drawn by light ink instead */
+const FALLBACK_MARGIN_MS = 2000;
+/** how long ma waits for one frame before it counts the mark failed (the renderer's `timeout`) */
+const TIMEOUT_MS = 30000;
+
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 /** Wet Ink as ma's ink renderer. One per page is enough; it shares one context between all marks. */
 export function wetInk({ idleMs = IDLE_MS, measure = false } = {}) {
+  const lite = inkLite();
+  /** no usable GPU on this page: every mark goes to light ink */
+  let noGpu = false;
+  let saidNoGpu = false;
+  /** marks light ink has taken over */
+  const fellBack = new WeakSet();
   /** mark → { frames: [{ t, bitmap }], final, done, waiting, cancelled, timings } */
   const states = new WeakMap();
   let engine = null;
@@ -396,7 +414,20 @@ export function wetInk({ idleMs = IDLE_MS, measure = false } = {}) {
 
   function engineFor() {
     if (!engine || engine.lost) {
-      engine = new Engine();
+      try {
+        engine = new Engine();
+      } catch (error) {
+        noGpu = true;
+        throw error;
+      }
+
+      if (SOFTWARE_GPU.test(engine.gpu)) {
+        noGpu = true;
+        engine.dispose();
+        engine = null;
+        throw new Error("ma-renderer: software rendering only");
+      }
+
       contexts += 1;
     }
 
@@ -610,7 +641,12 @@ export function wetInk({ idleMs = IDLE_MS, measure = false } = {}) {
       })
       .catch((error) => {
         state.failed = error;
-        console.error("ma-renderer:", error);
+
+        // without a usable GPU every mark fails the same way, and light ink draws them: say so once
+        if (!noGpu || !saidNoGpu) {
+          saidNoGpu = noGpu;
+          console.error("ma-renderer:", error);
+        }
       })
       .finally(() => {
         state.done = true;
@@ -664,14 +700,34 @@ export function wetInk({ idleMs = IDLE_MS, measure = false } = {}) {
   return {
     // The first mark compiles Wet Ink's shaders and waits for the room photo, and marks queue behind each
     // other: on a page of twelve at 4x the last waits several seconds.
-    timeout: 30000,
+    timeout: TIMEOUT_MS,
 
-    frame(mark, { t, final, signal }) {
+    frame(mark, frame) {
+      const { t, final, signal } = frame;
+
+      if (noGpu || fellBack.has(mark)) {
+        return lite.frame(mark, frame);
+      }
+
       const state = states.get(mark) ?? start(mark);
 
-      return new Promise((resolve, reject) => {
+      return new Promise((resolve) => {
+        const fallBack = () => {
+          clearTimeout(timer);
+          fellBack.add(mark);
+          // the simulation of this mark is not needed any more
+          state.cancelled = true;
+          resolve(lite.frame(mark, frame));
+        };
+        const timer = setTimeout(fallBack, TIMEOUT_MS - FALLBACK_MARGIN_MS);
         const answer = () => {
+          if (!signal.aborted && fellBack.has(mark)) {
+            fallBack();
+            return;
+          }
+
           if (signal.aborted || state.cancelled) {
+            clearTimeout(timer);
             resolve(null);
             return;
           }
@@ -681,8 +737,9 @@ export function wetInk({ idleMs = IDLE_MS, measure = false } = {}) {
           if (got === undefined) {
             state.waiting.push(answer);
           } else if (got === null) {
-            reject(state.failed ?? new Error("ma-renderer: no picture"));
+            fallBack();
           } else {
+            clearTimeout(timer);
             resolve(got);
           }
         };
@@ -692,6 +749,7 @@ export function wetInk({ idleMs = IDLE_MS, measure = false } = {}) {
     },
 
     release(mark) {
+      lite.release(mark);
       const state = states.get(mark);
 
       if (!state) {
