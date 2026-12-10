@@ -33,7 +33,8 @@ npm run build
 
 This compiles `src/` into `dist/`: JavaScript with `.d.ts` types, which is what apps import
 (`ma/elements/…`, `ma/components/…`, `ma/core/…`) and what the docs pages load. `dist/` is not
-committed. Run the build again after changing a `.ts` file.
+committed. Run the build again after changing a `.ts` file. `npm pack` builds it first (the
+`prepack` script), so a package file always has `dist/`.
 
 The stylesheets and fonts are not built: apps use `src/ma.css`, `src/styles/` and `src/fonts/`
 as they are.
@@ -118,10 +119,14 @@ Chromium. It installs offline, from the lockfile:
 npm ci --offline --ignore-scripts
 npm run typecheck
 npm run build
+npm run check:private
+npm run check:type
+npm run check:package
 npm test
 ```
 
-Run the same three commands (`typecheck`, `build`, `test`) before you push. A merge to main also
+`check:package` packs a fresh copy of the checkout and fails unless `dist/` and every exported
+path, `ma/ma.css` among them, are in the package. Run the same commands before you push. A merge to main also
 runs `.mf/workflows/site.yml`, which builds the site and publishes it.
 
 ## Check it worked

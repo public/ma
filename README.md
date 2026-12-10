@@ -17,12 +17,13 @@ Storybook.
 npm install
 npm run build       # src/ (TypeScript) to dist/: JavaScript and .d.ts types
 npm run serve       # the example pages, with live reload
+npm pack            # builds dist/ and makes ma-<version>.tgz, which an app installs
 ```
 
 In a page:
 
 ```html
-<link rel="stylesheet" href="ma/src/ma.css">
+<link rel="stylesheet" href="node_modules/ma/src/ma.css">
 <script type="module">import 'ma/elements/all.js';</script>
 <main class="ma-grid">
   <ma-headline>Runs</ma-headline>

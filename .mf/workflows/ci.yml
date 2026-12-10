@@ -15,5 +15,7 @@ jobs:
         run: npm run check:private
       - name: Type set by the tokens (no raw weights, no pinned variation axes)
         run: npm run check:type
+      - name: A fresh checkout packs (prepack builds dist/; every export, ma/ma.css too, is in it)
+        run: npm run check:package
       - name: Tests in headless Chromium (rhythm, foundation, components)
         run: npm test

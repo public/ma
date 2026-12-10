@@ -31,7 +31,10 @@ Import `ma.css` once per page, and `rooms.css` on every page that uses rooms:
 <link rel="stylesheet" href="node_modules/ma/src/styles/rooms.css">
 ```
 
-The package exports them as `ma/ma.css` and `ma/styles/rooms.css`.
+The package exports them as `ma/ma.css` and `ma/styles/rooms.css`, for a bundler or a CSS `@import`
+that follows `exports`. Both stylesheet paths are stable: `node_modules/ma/src/ma.css` for a
+`<link>` and `ma/ma.css` through the exports name the same file, and `npm run check:package` fails
+if either changes.
 
 ### Specificity
 

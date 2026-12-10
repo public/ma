@@ -9,17 +9,15 @@ everything sits on. It takes about twenty minutes.
 You need Node.js 22 or later, a checkout of ma's repository, and a recent Chrome, Edge or other
 Chromium browser (ma uses subgrid, `pow()` in CSS and view transitions).
 
-## 1. Build ma and pack it
+## 1. Pack ma
 
-ma is not published on npm. You install it from a package file you make from your checkout. Its
-components are written in TypeScript and compiled into `dist/`, which is not kept in the
-repository, so build before you pack.
+ma is not published to a registry. You install it from a package file made from your checkout.
+Packing builds ma's components first (TypeScript, compiled into `dist/`), so this is all it takes.
 
 In your ma checkout, run:
 
 ```sh
 npm install
-npm run build
 npm pack
 ```
 
@@ -41,7 +39,9 @@ npm install ../ma/ma-0.0.0.tgz lit
 npm install --save-dev @web/dev-server
 ```
 
-`node_modules/ma/` now holds ma's stylesheets (`src/`) and its compiled components (`dist/`).
+`node_modules/ma/` now holds ma's stylesheets (`src/`) and its compiled components (`dist/`). The
+stylesheet is always `node_modules/ma/src/ma.css` for a `<link>`, and `ma/ma.css` for a bundler or
+a CSS `@import` that follows the package's exports.
 
 ## 3. An empty page on ma
 
