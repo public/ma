@@ -10,7 +10,7 @@ export class MaMeta extends LitElement {
   static styles = css`
     :host {
       display: flex; flex-wrap: wrap; gap: 0 var(--ma-r3); padding: var(--ma-h) 0;
-      font: 400 .764rem / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2);
+      font: var(--ma-weight) .764rem / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2);
       box-shadow: inset 0 1px var(--ma-rule), inset 0 -1px var(--ma-rule);
     }
   `;

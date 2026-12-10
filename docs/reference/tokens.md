@@ -213,6 +213,10 @@ Components have no breakpoints of their own; they read these tokens.
 |---|---|---|---|---|
 | `--ma-display-1-size` | `var(--ma-r5)` | `var(--ma-r7)` | `<ma-headline>` | Font size of a size 1 headline. |
 | `--ma-display-1-lines` | `2` | `4` | `<ma-headline>` | Line height of a size 1 headline, in baselines. |
+| `--ma-display-weight` | `380` | `380` | `<ma-headline>`, the docs' page titles | Weight of display type. Its optical size is not set: it follows the type's size (`font-optical-sizing: auto`). |
+| `--ma-weight` | `400` | `400` | every part | Weight of running text and the machine voice. |
+| `--ma-weight-medium` | `500` | `500` | controls, labels | Weight of interface labels and controls. |
+| `--ma-weight-strong` | `600` | `600` | emphasis, buttons, headings in parts | Weight for emphasis. |
 | `--ma-display-2-size` | `var(--ma-r5)` | `var(--ma-r6)` | `<ma-headline size="2">` | Font size of a size 2 headline. |
 | `--ma-display-2-lines` | `2` | `3` | `<ma-headline size="2">` | Line height of a size 2 headline, in baselines. |
 | `--ma-break-column` | `auto` | `2 / 12` | `<ma-headline break>` | `grid-column` of a headline with `break`. |

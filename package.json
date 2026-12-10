@@ -8,7 +8,8 @@
     "test": "web-test-runner",
     "serve": "npm run build && web-dev-server --node-resolve --watch --open docs/rooms.html",
     "site": "npm run build && node scripts/site.mjs",
-    "check:private": "node scripts/check-private.mjs"
+    "check:private": "node scripts/check-private.mjs",
+    "check:type": "node scripts/check-type.mjs"
   },
   "license": "UNLICENSED",
   "type": "module",

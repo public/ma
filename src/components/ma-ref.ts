@@ -12,7 +12,7 @@ export class MaRef extends LitElement {
   static styles = css`
     :host { display: inline; }
     a {
-      font: 600 .764rem / 1 var(--ma-sans); vertical-align: super; text-decoration: none; color: var(--ma-b-text);
+      font: var(--ma-weight-strong) .764rem / 1 var(--ma-sans); vertical-align: super; text-decoration: none; color: var(--ma-b-text);
       padding: 0 .15em; border-radius: 3px; transition: background var(--ma-t2) var(--ma-glide);
     }
     :host([lit]) a { background: color-mix(in srgb, var(--ma-b) 18%, transparent); color: var(--ma-fg); }
@@ -32,11 +32,11 @@ export class MaNote extends LitElement {
   static styles = css`
     :host {
       display: block; padding: 0 var(--ma-r2) 0 var(--ma-r3); box-shadow: inset 2px 0 var(--ma-b);
-      font: 400 .8125rem / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2);
+      font: var(--ma-weight) .8125rem / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2);
       transition: background var(--ma-t2) var(--ma-glide), color var(--ma-t2);
     }
     :host([lit]) { background: color-mix(in srgb, var(--ma-b) 18%, transparent); color: var(--ma-fg); }
-    b { font: 600 .764rem / 1 var(--ma-sans); color: var(--ma-b-text); margin-right: .3em; }
+    b { font: var(--ma-weight-strong) .764rem / 1 var(--ma-sans); color: var(--ma-b-text); margin-right: .3em; }
   `;
   declare n: string | undefined;
   #refs() { return [...(this.getRootNode() as Node & Partial<ParentNode>).querySelectorAll?.(`ma-ref[for="${this.id}"]`) ?? []]; }

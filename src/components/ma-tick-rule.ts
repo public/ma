@@ -53,7 +53,7 @@ export class MaTickRule extends LitElement {
     .failed { stroke: var(--ma-tick-rule-failed, var(--ma-a-text)); stroke-width: 2px; }
     .axis {
       display: flex; justify-content: space-between; gap: var(--ma-r3); height: var(--ma-lh); overflow: hidden;
-      font: 400 var(--ma-b2) / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); white-space: nowrap;
+      font: var(--ma-weight) var(--ma-b2) / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); white-space: nowrap;
     }
     @media (forced-colors: active) {
       .ticks { box-shadow: inset 0 -1px GrayText; }

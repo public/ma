@@ -13,5 +13,7 @@ jobs:
         run: npm run build
       - name: Nothing private in the npm package (vendor/ is not ours to publish)
         run: npm run check:private
+      - name: Type set by the tokens (no raw weights, no pinned variation axes)
+        run: npm run check:type
       - name: Tests in headless Chromium (rhythm, foundation, components)
         run: npm test

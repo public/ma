@@ -67,7 +67,7 @@ export class MaRail extends LitElement {
       min-height: calc(var(--ma-h) * var(--ma-control)); padding-bottom: var(--ma-h);
     }
     /* the title wraps onto whole baselines rather than being cut off */
-    ::slotted([slot="head"]) { flex: 1 1 auto; min-width: 0; margin: 0; font: 600 .9375rem / var(--ma-lh) var(--ma-sans); overflow-wrap: anywhere; }
+    ::slotted([slot="head"]) { flex: 1 1 auto; min-width: 0; margin: 0; font: var(--ma-weight-strong) .9375rem / var(--ma-lh) var(--ma-sans); overflow-wrap: anywhere; }
     .body { display: grid; grid-template-columns: minmax(0, 1fr) var(--width); height: calc(var(--ma-lh) * var(--rows)); position: relative; }
     /* ruled above and below, inside the box so the height stays whole */
     .body::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 1px var(--ma-rule), inset 0 -1px var(--ma-rule); z-index: 2; }
@@ -84,7 +84,7 @@ export class MaRail extends LitElement {
     .rail { position: relative; box-shadow: inset 1px 0 var(--ma-rule); }
     .end {
       position: absolute; right: 0; height: var(--ma-h); white-space: nowrap;
-      font: 400 .764rem / var(--ma-h) var(--ma-mono); color: var(--ma-fg-2);
+      font: var(--ma-weight) .764rem / var(--ma-h) var(--ma-mono); color: var(--ma-fg-2);
     }
     .end.top { top: 0; } .end.bottom { bottom: 0; }
     .track { position: absolute; left: var(--track); top: var(--ma-h); bottom: var(--ma-h); width: 1px; background: var(--ma-fg-2); }
@@ -115,16 +115,16 @@ export class MaRail extends LitElement {
     .problem .lead { flex: 1; height: 1px; margin-right: 2px; background: var(--ma-a-text); }
     /* a mark's own words are what the machine or the app reported: the machine voice */
     .say.named { font-family: var(--ma-mono); }
-    .problem .ln { font: 400 .764rem / var(--ma-h) var(--ma-mono); }
+    .problem .ln { font: var(--ma-weight) .764rem / var(--ma-h) var(--ma-mono); }
     .problem.joined .tri { visibility: hidden; }
     .problem.bare { right: auto; width: calc(var(--ma-r1) + 2px); }
     .problem:hover .ln, .problem:focus-visible .ln { text-decoration: underline; }
 
-    .sideways { display: flex; align-items: center; gap: var(--ma-r2); height: var(--ma-h); margin-right: var(--width); font: 400 .764rem / var(--ma-h) var(--ma-mono); color: var(--ma-fg-2); }
+    .sideways { display: flex; align-items: center; gap: var(--ma-r2); height: var(--ma-h); margin-right: var(--width); font: var(--ma-weight) .764rem / var(--ma-h) var(--ma-mono); color: var(--ma-fg-2); }
     .htrack { position: relative; flex: 1; height: var(--ma-h); cursor: ew-resize; touch-action: none; }
     .htrack::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--ma-fg-2); }
     .hview { position: absolute; top: calc(50% - 1px); height: 3px; border-radius: 1.5px; background: var(--ma-fg); left: var(--hl, 0%); width: var(--hw, 100%); }
-    .say { margin: 0; padding-top: var(--ma-h); min-height: var(--ma-lh); font: 400 .8125rem / var(--ma-lh) var(--ma-sans); color: var(--ma-fg); overflow-wrap: anywhere; }
+    .say { margin: 0; padding-top: var(--ma-h); min-height: var(--ma-lh); font: var(--ma-weight) .8125rem / var(--ma-lh) var(--ma-sans); color: var(--ma-fg); overflow-wrap: anywhere; }
 
     @media (forced-colors: active) {
       .track, .view, .view::after, .read i, .problem .tri, .problem .up, .problem .lead, .htrack::before, .hview { forced-color-adjust: none; }

@@ -10,7 +10,7 @@ import { LitElement, html, css } from 'lit';
  * Compose: <ma-headline break organic><ma-mix organic>Build less. <ma-mark>…</ma-mark></ma-mix></ma-headline>
  * @attr level - heading level for assistive tech (default 1)
  * @attr {"1"|"2"} size @attr break @attr organic
- * @cssprop --ma-display-1-size @cssprop --ma-display-1-lines @cssprop --ma-display-2-size
+ * @cssprop --ma-display-weight @cssprop --ma-display-1-size @cssprop --ma-display-1-lines @cssprop --ma-display-2-size
  * @cssprop --ma-display-2-lines @cssprop --ma-break-column - where [break] starts (default 2 / 12 on wide screens)
  */
 const grain = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .4 0 0 0 0 .4 0 0 0 0 .42 0 0 0 .28 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>`).replace(/%2523/g, '%23')}")`;
@@ -20,7 +20,10 @@ export class MaHeadline extends LitElement {
   static styles = css`
     :host {
       display: block; position: relative;
-      font: 340 var(--ma-display-1-size) / calc(var(--ma-lh) * var(--ma-display-1-lines)) var(--ma-serif); font-variation-settings: "opsz" 144;
+      font: var(--ma-display-weight) var(--ma-display-1-size) / calc(var(--ma-lh) * var(--ma-display-1-lines)) var(--ma-serif);
+      /* the serif's optical size follows the type's size: its poster cut only at poster sizes, so a
+         phone's headline keeps strokes that hold */
+      font-optical-sizing: auto;
       letter-spacing: -.035em; text-wrap: balance;
     }
     :host([organic])::before {

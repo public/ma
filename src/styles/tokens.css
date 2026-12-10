@@ -28,6 +28,10 @@
 
     /* placement and size: components read these instead of having breakpoints of their own */
     --ma-display-1-size: var(--ma-r5); --ma-display-1-lines: 2;
+    /* type weights by role, so a typeface swapped in is tuned here once; no part of ma sets a weight
+       or a variation axis of its own, and optical size always follows the type's size */
+    --ma-weight: 400; --ma-weight-medium: 500; --ma-weight-strong: 600;
+    --ma-display-weight: 380;
     --ma-display-2-size: var(--ma-r5); --ma-display-2-lines: 2;
     --ma-break-column: auto;                   /* where a headline with [break] starts */
     --ma-row-id: 2 / 4; --ma-row-main: 4 / 10; --ma-row-end: 10 / 13; --ma-row-wide: 4 / -1;

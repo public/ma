@@ -34,8 +34,8 @@ export class MaTerm extends LitElement {
     state: { reflect: true }, start: {}, end: {}, stop: {}, by: {}, verb: {}, now: {}, format: { attribute: false },
   };
   static styles = [base, css`
-    :host { display: block; font: 400 .8125rem / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); }
-    .v { font: 400 .764rem / 1 var(--ma-mono); font-variant-numeric: tabular-nums; }
+    :host { display: block; font: var(--ma-weight) .8125rem / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); }
+    .v { font: var(--ma-weight) .764rem / 1 var(--ma-mono); font-variant-numeric: tabular-nums; }
     /* the note sits at its point on the bar: ending there when the point is past halfway, starting
        there before it; it moves off the point rather than out of the box when it is long */
     .note { display: grid; }
