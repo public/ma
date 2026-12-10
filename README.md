@@ -17,8 +17,11 @@ Storybook.
 npm install
 npm run build       # src/ (TypeScript) to dist/: JavaScript and .d.ts types
 npm run serve       # the example pages, with live reload
-npm pack            # builds dist/ and makes ma-<version>.tgz, which an app installs
+npm pack            # builds dist/ and makes ma-<version>.tgz
 ```
+
+An app installs ma from git (`npm install "git+<ma's git URL>"`): npm builds `dist/` as it
+installs, through the `prepare` script. Or it installs a packed `ma-<version>.tgz`.
 
 In a page:
 

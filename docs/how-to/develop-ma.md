@@ -34,7 +34,9 @@ npm run build
 This compiles `src/` into `dist/`: JavaScript with `.d.ts` types, which is what apps import
 (`ma/elements/…`, `ma/components/…`, `ma/core/…`) and what the docs pages load. `dist/` is not
 committed. Run the build again after changing a `.ts` file. `npm pack` builds it first (the
-`prepack` script), so a package file always has `dist/`.
+`prepack` script), so a package file always has `dist/`; so does `npm install` (the `prepare`
+script), which is how an install from ma's git URL gets `dist/`, and why a plain `npm install` in
+this checkout builds too (CI installs with `--ignore-scripts`).
 
 The stylesheets and fonts are not built: apps use `src/ma.css`, `src/styles/` and `src/fonts/`
 as they are.

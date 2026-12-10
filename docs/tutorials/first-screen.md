@@ -9,35 +9,29 @@ everything sits on. It takes about twenty minutes.
 You need Node.js 22 or later, a checkout of ma's repository, and a recent Chrome, Edge or other
 Chromium browser (ma uses subgrid, `pow()` in CSS and view transitions).
 
-## 1. Pack ma
+## 1. Where ma comes from
 
-ma is not published to a registry. You install it from a package file made from your checkout.
-Packing builds ma's components first (TypeScript, compiled into `dist/`), so this is all it takes.
+ma is not published to a registry. npm installs it straight from its git repository, and builds
+its components (TypeScript, compiled into `dist/`) as it installs, so there is nothing to do first.
+You need read access to the repository; use the same git URL you would clone it with.
 
-In your ma checkout, run:
-
-```sh
-npm install
-npm pack
-```
-
-`npm pack` prints the name of the file it made: `ma-0.0.0.tgz`, in the checkout's top directory.
+If you have a checkout of ma instead, `npm pack` in it makes a package file (`ma-0.0.0.tgz`, built
+the same way) that you can install in place of the git URL below.
 
 ## 2. Start a project
 
-The rest of the tutorial assumes your ma checkout is at `../ma` from where you create the
-project. Change that path if yours is somewhere else.
-
-Next to your ma checkout, make the project and install ma, Lit (which ma's components are built
-on) and a development server:
+Make the project and install ma, Lit (which ma's components are built on) and a development
+server. Put ma's git URL in place of `<ma's git URL>`:
 
 ```sh
 mkdir runs-screen
 cd runs-screen
 npm init -y
-npm install ../ma/ma-0.0.0.tgz lit
+npm install "git+<ma's git URL>" lit
 npm install --save-dev @web/dev-server
 ```
+
+(From a packed checkout instead: `npm install ../ma/ma-0.0.0.tgz lit`.)
 
 `node_modules/ma/` now holds ma's stylesheets (`src/`) and its compiled components (`dist/`). The
 stylesheet is always `node_modules/ma/src/ma.css` for a `<link>`, and `ma/ma.css` for a bundler or
