@@ -61,8 +61,11 @@ Something you can act on: a button whose height is `--ma-control` half-baselines
 **Form participation.** `MaButton` is form-associated (`static formAssociated = true`) and renders
 a native `<button>` in its shadow root. The shadow root delegates focus. On a click, when the host
 is in a form and not disabled, `type="submit"` calls `form.requestSubmit()` and `type="reset"` calls
-`form.reset()`; `type="button"` does nothing to the form. The button has no `name` or `value`, so it
-adds no entry to the submitted form data.
+`form.reset()`; `type="button"` does nothing to the form. A submit button with a `name` sends
+`name=value` with the submission it makes (through `ElementInternals.setFormValue()`, for that
+submission only), as a native submit button does. The submit event's `submitter` is `null`: a custom
+element cannot be one, so tell submit buttons apart by name and value. A disabled `<fieldset>`
+around it disables it too (`formDisabledCallback`), without setting its `disabled` attribute.
 
 ### Attributes and properties
 
@@ -70,6 +73,8 @@ adds no entry to the submitted form data.
 | --- | --- | --- | --- | --- | --- |
 | `variant` | `variant` | `'quiet' \| undefined` | `undefined` | yes | `quiet`: transparent, with an outline in `--ma-fg`. Unset: filled. |
 | `type` | `type` | `'button' \| 'submit' \| 'reset'` | `'button'` | yes | What a click does to the owning form. |
+| `name` | `name` | `string \| undefined` | `undefined` | yes | With `type="submit"`, the name of the entry it sends. |
+| `value` | `value` | `string \| undefined` | `undefined` | no | With `type="submit"` and a `name`, the entry's value (`''` when unset). |
 | `disabled` | `disabled` | `boolean` | `false` | yes | Disables the native button and ignores clicks. Filled or quiet, it is drawn as a disabled button: `--ma-disabled-bg`, a 1.5px `--ma-disabled-edge` outline and a `--ma-disabled-fg` label, with no hover or press. |
 
 ### Slots
@@ -100,6 +105,12 @@ None of its own. The native `<button>` fires `click`, which is composed and reac
 Also reads `--ma-h`, `--ma-r1`, `--ma-r2`, `--ma-r3`, `--ma-r4`, `--ma-sans`, `--ma-t1`, `--ma-t2`,
 `--ma-glide` and `--ma-focus`.
 
+### Read-only properties
+
+| Property | Type | Value |
+| --- | --- | --- |
+| `form` | `HTMLFormElement \| null` | The owning form, from `ElementInternals`. |
+
 ### Methods
 
 None beyond `LitElement`.
@@ -126,17 +137,21 @@ and shows why.
 native `<input>` inside a `<label>` in its shadow root. The shadow root delegates focus. After every
 update it sets the form value to `value` through `ElementInternals.setFormValue()` and copies the
 native input's validity to the host with `setValidity()` (the native input is the validation
-anchor). The native input receives `type`, `required`, `pattern` and `name`.
+anchor). The native input receives `type`, `required`, `pattern`, `name` and `disabled`.
 
 When the form validates the field and it is invalid, the host's `invalid` event calls
-`refuse()` with a message chosen in this order:
+`refuse()` and cancels the event, so the browser shows no validation bubble beside the field's own
+message; if the field is the first invalid control of its form (or has no form) it takes focus. The
+message is chosen in this order:
 
 1. Value missing: `message-missing`, else "`<label>` is needed" (or "This is needed" with no label).
 2. Pattern or type mismatch: `message-mismatch`, else "“`<value>`” is not valid here".
 3. Otherwise the native input's `validationMessage`, else "Not accepted".
 
-On form reset (`formResetCallback`) `value` becomes `''` and any refusal is cleared. Typing clears a
-refusal.
+On form reset (`formResetCallback`) `value` returns to the `value` attribute (`''` without one) and
+any refusal is cleared. Typing clears a refusal. A disabled `<fieldset>` around it disables it
+(`formDisabledCallback`) without setting its `disabled` attribute; disabled either way, it is not
+submitted and not validated.
 
 ### Attributes and properties
 
@@ -144,10 +159,11 @@ refusal.
 | --- | --- | --- | --- | --- | --- |
 | `label` | `label` | `string` | `''` | no | Label text, shown above the control. |
 | `name` | `name` | `string \| undefined` | `undefined` | yes | Form field name; also set on the native input. |
-| `value` | `value` | `string` | `''` | no | The current value; updated as you type. |
+| `value` | `value` | `string` | `''` | no | The current value; updated as you type. The attribute is the initial value, which a form reset returns to. |
 | `placeholder` | `placeholder` | `string` | `''` | no | Native placeholder. |
 | `type` | `type` | `string` | `'text'` | no | Native input type. |
 | `required` | `required` | `boolean` | `false` | yes | Native validation: a value is needed. |
+| `disabled` | `disabled` | `boolean` | `false` | yes | Not editable, not submitted, not validated; drawn with the `--ma-disabled-*` tokens. |
 | `pattern` | `pattern` | `string \| undefined` | `undefined` | no | Native validation pattern. Not set on the input when empty. |
 | `messageMissing` | `message-missing` | `string \| undefined` | `undefined` | no | Message for a missing value. |
 | `messageMismatch` | `message-mismatch` | `string \| undefined` | `undefined` | no | Message for a pattern or type mismatch. |
@@ -162,6 +178,8 @@ The host also carries `data-jolt` while the jolt animation runs; it is removed o
 | --- | --- | --- |
 | `form` | `HTMLFormElement \| null` | The owning form, from `ElementInternals`. |
 | `validity` | `ValidityState` | The host's validity, from `ElementInternals`. |
+| `willValidate` | `boolean` | Whether form validation checks it (not when disabled). |
+| `validationMessage` | `string` | The reason it is invalid, from `ElementInternals`. |
 
 ### Slots
 
@@ -180,7 +198,8 @@ None.
 | Event | Detail | Bubbles | Composed | When |
 | --- | --- | --- | --- | --- |
 | `ma-refused` | `{ message: string }` | yes | yes | `refuse()` runs, from form validation or a direct call. |
-| `input` | none (`Event`) | yes | yes | Re-dispatched from the host each time the value changes as you type. The native input's own `input` event, which is also composed, reaches host listeners as well. |
+| `input` | none (`InputEvent`) | yes | yes | The native input's own event, once per change as you type; it is composed, so it reaches the host. |
+| `change` | none (`Event`) | yes | no | Re-dispatched from the host when the native input commits a change (its own `change` is not composed). |
 
 ### Custom properties read
 
@@ -199,6 +218,7 @@ Also reads `--ma-h`, `--ma-lh`, `--ma-r1`, `--ma-r3`, `--ma-sans`, `--ma-mono`, 
 | --- | --- | --- |
 | `refuse(message: string)` | `void` | Shows `message`, sets `refused`, restarts the jolt and fires `ma-refused`. Use it for refusals from a server too. |
 | `checkValidity()` | `boolean` | `ElementInternals.checkValidity()`. |
+| `reportValidity()` | `boolean` | `ElementInternals.reportValidity()`: when invalid, refuses with its message and takes focus, with no browser bubble. |
 
 ### Example
 

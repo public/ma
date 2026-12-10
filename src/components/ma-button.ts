@@ -8,7 +8,9 @@ import { base } from '../core/shared.js';
  * @cssprop --ma-disabled-bg @cssprop --ma-disabled-fg @cssprop --ma-disabled-edge - how it looks disabled
  * @attr {"quiet"} variant
  * @attr {"button"|"submit"|"reset"} type
- * @attr disabled
+ * @attr disabled - also disabled, without the attribute, inside a disabled fieldset
+ * @attr name @attr value - with type="submit", sent with the form as name=value, as a native
+ *   submit button's are. The submit event's submitter is null: a custom element cannot be one.
  * @csspart control - the native button
  */
 export class MaButton extends LitElement {
@@ -18,6 +20,8 @@ export class MaButton extends LitElement {
     variant: { reflect: true },
     type: { reflect: true },
     disabled: { type: Boolean, reflect: true },
+    name: { reflect: true }, value: {},
+    _formDisabled: { state: true },
   };
   static styles = [base, css`
     :host { display: inline-flex; vertical-align: top; }
@@ -33,12 +37,16 @@ export class MaButton extends LitElement {
     :host([variant="quiet"]) button { background: transparent; color: var(--ma-fg); box-shadow: inset 0 0 0 1.5px var(--ma-fg); }
     :host([variant="quiet"]) button:hover:not(:disabled) { background: color-mix(in srgb, var(--ma-b) 14%, transparent); }
     /* disabled, filled or quiet: no wash; a 3:1 edge and a 4.5:1 label, from tokens */
-    :host([disabled]) button { background: var(--ma-disabled-bg); color: var(--ma-disabled-fg); box-shadow: inset 0 0 0 1.5px var(--ma-disabled-edge); cursor: not-allowed; }
+    button:disabled { background: var(--ma-disabled-bg); color: var(--ma-disabled-fg); box-shadow: inset 0 0 0 1.5px var(--ma-disabled-edge); cursor: not-allowed; }
   `];
 
   declare variant: 'quiet' | undefined;
   declare type: 'button' | 'submit' | 'reset';
   declare disabled: boolean;
+  declare name: string | undefined;
+  declare value: string | undefined;
+  /* disabled by a fieldset around it: kept apart from the attribute, which is the app's */
+  declare _formDisabled: boolean;
 
   #internals = this.attachInternals();
 
@@ -46,16 +54,23 @@ export class MaButton extends LitElement {
     super();
     this.type = 'button';
     this.disabled = false;
+    this._formDisabled = false;
   }
 
+  get form(): HTMLFormElement | null { return this.#internals.form; }
+  formDisabledCallback(disabled: boolean) { this._formDisabled = disabled; }
+
   render() {
-    return html`<button part="control" class="sq" ?disabled=${this.disabled} @click=${this.#click}><slot></slot></button>`;
+    return html`<button part="control" class="sq" ?disabled=${this.disabled || this._formDisabled} @click=${this.#click}><slot></slot></button>`;
   }
 
   #click() {
     const form = this.#internals.form;
-    if (!form || this.disabled) return;
-    if (this.type === 'submit') form.requestSubmit();
-    else if (this.type === 'reset') form.reset();
+    if (!form || this.disabled || this._formDisabled) return;
+    if (this.type === 'submit') {
+      /* its name=value goes with this submission only, as a native submit button's does */
+      if (this.name) this.#internals.setFormValue(this.value ?? '');
+      try { form.requestSubmit(); } finally { this.#internals.setFormValue(null); }
+    } else if (this.type === 'reset') form.reset();
   }
 }

@@ -58,3 +58,54 @@ describe('ma-field', () => {
     await expect(el).to.be.accessible();
   });
 });
+
+describe('ma-field as a form control', () => {
+  const inner = (f: Element) => f.shadowRoot!.querySelector('input')!;
+  it('fires one input event per change, the input\'s own', async () => {
+    const f = await fixture<MaField>(html`<ma-field label="Branch"></ma-field>`);
+    let n = 0; f.addEventListener('input', () => n++);
+    const i = inner(f); i.value = 'a';
+    i.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }));   /* as the browser fires it */
+    expect(n).to.equal(1);
+    expect(f.value).to.equal('a');
+  });
+  it('fires change on itself when its input commits', async () => {
+    const f = await fixture<MaField>(html`<ma-field label="Branch"></ma-field>`);
+    setTimeout(() => inner(f).dispatchEvent(new Event('change', { bubbles: true })));   /* not composed, as the browser's */
+    expect(await oneEvent(f, 'change')).to.exist;
+  });
+  it('a form reset returns it to its initial value', async () => {
+    const form = await fixture<HTMLFormElement>(html`<form><ma-field name="b" label="Branch" value="main"></ma-field></form>`);
+    const f = form.querySelector('ma-field')!;
+    await type(f, 'feat/x');
+    form.reset(); await f.updateComplete;
+    expect(f.value).to.equal('main');
+    expect(inner(f).value).to.equal('main');
+  });
+  it('is disabled by its attribute or a disabled fieldset, and then neither submitted nor validated', async () => {
+    const form = await fixture<HTMLFormElement>(html`<form><fieldset disabled><ma-field name="b" label="Branch" value="main" required></ma-field></fieldset><ma-field name="c" label="C" value="x" disabled></ma-field></form>`);
+    const [a, c] = [...form.querySelectorAll('ma-field')]; await a.updateComplete;
+    expect(inner(a).disabled).to.be.true;
+    expect(inner(c).disabled).to.be.true;
+    expect(a.willValidate).to.be.false;
+    expect([...new FormData(form).keys()]).to.deep.equal([]);
+  });
+  it('reportValidity says why in its message line, with no browser bubble, and takes focus', async () => {
+    const form = await fixture<HTMLFormElement>(html`<form><ma-field name="b" label="Branch" required message-missing="Name a branch"></ma-field></form>`);
+    const f = form.querySelector('ma-field')!; await f.updateComplete;
+    let prevented: boolean | undefined;
+    f.addEventListener('invalid', e => { prevented = e.defaultPrevented; });
+    expect(f.willValidate).to.be.true;
+    expect(f.reportValidity()).to.be.false;
+    expect(prevented).to.be.true;
+    expect(f.refused).to.be.true;
+    expect(f.message).to.equal('Name a branch');
+    expect(document.activeElement).to.equal(f);
+  });
+  it('an invalid submit focuses the first refused field', async () => {
+    const form = await fixture<HTMLFormElement>(html`<form><ma-field name="a" label="A" required></ma-field><ma-field name="b" label="B" required></ma-field></form>`);
+    const [a] = form.querySelectorAll('ma-field'); await a.updateComplete;
+    form.requestSubmit();
+    expect(document.activeElement).to.equal(a);
+  });
+});

@@ -42,3 +42,28 @@ describe('ma-button', () => {
     await expect(el).to.be.accessible();
   });
 });
+
+describe('ma-button in a form', () => {
+  const press = (f: Element) => f.querySelector('ma-button')!.shadowRoot!.querySelector('button')!.click();
+  it('a disabled fieldset disables it, without touching its own attribute', async () => {
+    const form = await fixture(html`<form><fieldset disabled><ma-button type="submit">Go</ma-button></fieldset></form>`);
+    let submitted = false;
+    form.addEventListener('submit', e => { e.preventDefault(); submitted = true; });
+    const b = form.querySelector('ma-button')!; await b.updateComplete;
+    expect(b.shadowRoot!.querySelector('button')!.disabled).to.be.true;
+    expect(b.hasAttribute('disabled')).to.be.false;
+    press(form);
+    await new Promise(r => setTimeout(r, 50));
+    expect(submitted).to.be.false;
+    form.querySelector('fieldset')!.disabled = false; await b.updateComplete;
+    expect(b.shadowRoot!.querySelector('button')!.disabled).to.be.false;
+  });
+  it('sends its name and value with the submission it makes, and only that one', async () => {
+    const form = await fixture<HTMLFormElement>(html`<form><input name="q" value="x"><ma-button type="submit" name="action" value="rerun">Rerun</ma-button></form>`);
+    let data: FormData | undefined;
+    form.addEventListener('submit', e => { e.preventDefault(); data = new FormData(form); });
+    press(form);
+    expect(data!.get('action')).to.equal('rerun');
+    expect(new FormData(form).has('action')).to.be.false;
+  });
+});

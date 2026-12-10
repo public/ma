@@ -7,10 +7,18 @@ import { base } from '../core/shared.js';
  * <ma-field> — a labelled text input that takes part in its form. Four half-baselines plus the
  * control (--ma-control: three, or four for a finger): the label line, the control, and a message line that is always there, so a message
  * appearing never moves anything below it. A refusal jolts the control and says why.
- * @attr label @attr name @attr value @attr placeholder @attr type
+ * @attr label @attr name @attr placeholder @attr type
+ * @attr value - the initial value, which a form reset returns to (the value property is the current one)
  * @attr required @attr pattern - native validation
+ * @attr disabled - not editable, not submitted, not validated (a disabled fieldset does the same)
  * @attr message-missing @attr message-mismatch - what to say for each refusal
+ * @attr refused - set while a refusal shows (reflected; refuse() sets it, typing clears it)
+ * @attr data-jolt - set for the length of the refusal's shake
  * @fires ma-refused - { detail: { message } }
+ * @fires input - the input's own event, once per change (it crosses the shadow root)
+ * @fires change - re-dispatched from the input, whose own change event stays in the shadow root
+ * A refusal is said in the field's message line, so the browser's own validation bubble is not
+ * shown; an invalid submit focuses the first refused field of the form.
  * @csspart label @csspart input @csspart message
  */
 export class MaField extends LitElement {
@@ -18,7 +26,7 @@ export class MaField extends LitElement {
   static shadowRootOptions = { ...LitElement.shadowRootOptions, delegatesFocus: true };
   static properties = {
     label: {}, name: { reflect: true }, value: {}, placeholder: {}, type: {},
-    required: { type: Boolean, reflect: true }, pattern: {},
+    required: { type: Boolean, reflect: true }, pattern: {}, disabled: { type: Boolean, reflect: true }, _formDisabled: { state: true },
     messageMissing: { attribute: 'message-missing' }, messageMismatch: { attribute: 'message-mismatch' },
     message: { state: true }, refused: { type: Boolean, reflect: true },
   };
@@ -37,6 +45,7 @@ export class MaField extends LitElement {
     @keyframes jolt { 18% { translate: -4px 0; } 36% { translate: 3px 0; } 54% { translate: -2px 0; } 72% { translate: 1px 0; } }
     .msg { margin: 0; min-height: var(--ma-lh); font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); }
     :host([refused]) .msg { color: var(--ma-a-text); }
+    input:disabled { background: var(--ma-disabled-bg); color: var(--ma-disabled-fg); box-shadow: inset 0 0 0 1px var(--ma-disabled-edge); cursor: not-allowed; }
   `];
 
   declare label: string;
@@ -45,6 +54,9 @@ export class MaField extends LitElement {
   declare placeholder: string;
   declare type: string;
   declare required: boolean;
+  declare disabled: boolean;
+  /* disabled by a fieldset or form around it: kept apart from the attribute, which is the app's */
+  declare _formDisabled: boolean;
   declare pattern: string | undefined;
   declare messageMissing: string | undefined;
   declare messageMismatch: string | undefined;
@@ -54,12 +66,22 @@ export class MaField extends LitElement {
   #internals = this.attachInternals();
   constructor() {
     super();
-    Object.assign(this, { label: '', value: '', placeholder: '', type: 'text', required: false, message: '', refused: false });
-    this.addEventListener('invalid', () => this.refuse(this.#reason()));
+    Object.assign(this, { label: '', value: '', placeholder: '', type: 'text', required: false, disabled: false, _formDisabled: false, message: '', refused: false });
+    this.addEventListener('invalid', e => {
+      /* the message line says why: no browser bubble beside it */
+      e.preventDefault();
+      this.refuse(this.#reason());
+      const first = this.form ? [...this.form.elements].find(el => (el as Partial<HTMLInputElement>).willValidate && !(el as HTMLInputElement).checkValidity?.()) : this;
+      if (first === this) this.focus();
+    });
   }
   get form(): HTMLFormElement | null { return this.#internals.form; }
   get validity(): ValidityState { return this.#internals.validity; }
+  get willValidate(): boolean { return this.#internals.willValidate; }
+  get validationMessage(): string { return this.#internals.validationMessage; }
   checkValidity(): boolean { return this.#internals.checkValidity(); }
+  /** checks the value and, if it is refused, says why in the message line */
+  reportValidity(): boolean { return this.#internals.reportValidity(); }
   #input(): HTMLInputElement | null { return this.renderRoot?.querySelector('input'); }
 
   #reason(): string {
@@ -76,7 +98,8 @@ export class MaField extends LitElement {
     else this.#internals.setValidity(input.validity, this.#reason(), input);
   }
   updated() { this.#sync(); }
-  formResetCallback() { this.value = ''; this.#clear(); }
+  formResetCallback() { this.value = this.getAttribute('value') ?? ''; this.#clear(); }
+  formDisabledCallback(disabled: boolean) { this._formDisabled = disabled; }
 
   /** refuse the current value (also for server-side refusals) */
   refuse(message: string) {
@@ -85,14 +108,16 @@ export class MaField extends LitElement {
     this.dispatchEvent(new CustomEvent('ma-refused', { detail: { message }, bubbles: true, composed: true }));
   }
   #clear() { this.message = ''; this.refused = false; }
-  #onInput(e: Event) { this.value = (e.target as HTMLInputElement).value; if (this.refused) this.#clear(); this.dispatchEvent(new Event('input', { bubbles: true, composed: true })); }
+  /* the input's own input event already crosses the shadow root (it is composed); change does not */
+  #onInput(e: Event) { this.value = (e.target as HTMLInputElement).value; if (this.refused) this.#clear(); }
+  #onChange() { this.dispatchEvent(new Event('change', { bubbles: true })); }
 
   render() {
     return html`<label part="label">${this.label}<input part="input" class="sq"
         .type=${this.type} .value=${live(this.value)} placeholder=${this.placeholder}
-        ?required=${this.required} pattern=${ifDefined(this.pattern || undefined)} name=${ifDefined(this.name || undefined)}
+        ?required=${this.required} ?disabled=${this.disabled || this._formDisabled} pattern=${ifDefined(this.pattern || undefined)} name=${ifDefined(this.name || undefined)}
         aria-invalid=${this.refused ? 'true' : 'false'} aria-describedby="msg"
-        @input=${this.#onInput} @animationend=${() => this.removeAttribute('data-jolt')}></label>
+        @input=${this.#onInput} @change=${this.#onChange} @animationend=${() => this.removeAttribute('data-jolt')}></label>
       <p class="msg" id="msg" part="message" role="status" aria-live="polite">${this.message}</p>`;
   }
 }

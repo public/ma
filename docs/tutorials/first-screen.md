@@ -279,7 +279,7 @@ Try it:
 
 1. Press **Start run** with the field empty. The field shakes once, its outline turns colour A
    (pink by default), and the line under it says "Name a branch to run". No
-   row is added. Chrome may also show its own validation bubble for a moment.
+   row is added.
 2. Type `feat tokens` (with a space) and press **Start run**. The field refuses again: "Use letters,
    digits, . - _ /".
 3. Start typing. The refusal clears.
