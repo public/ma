@@ -59,6 +59,8 @@ ma-headline { margin-top: var(--ma-lh); }
   .form ma-button:first-of-type { grid-column: 8 / 10; margin-top: var(--ma-lh); }
   .form ma-button[variant] { grid-column: 10 / 13; margin-top: var(--ma-lh); }
   .run-page > * { grid-column: 2 / 10; }
+  /* the parts page's form: its fields start at this page's reading edge, a column further in than ma's */
+  #find { --ma-form-label: 1 / 4; --ma-form-field: 4 / 11; }
 }
 
 /* Spacing and type the pages used to set inline (the site's CSP allows no style attributes). */

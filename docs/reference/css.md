@@ -411,6 +411,40 @@ One style for every filter and every choice of one (a time range).
 </div>
 ```
 
+### `.ma-form`
+
+A form on the page's columns. The form is a subgrid: in `.ma-grid` it takes the content columns,
+as any child does; in a `.ma-sub` it spans the sub (`grid-column: 1 / -1`); elsewhere give it a
+`grid-column`. Its children are placed by three tokens, with no breakpoint of its own:
+
+| Selector | Styles |
+|---|---|
+| `.ma-form` | `display: grid; grid-template-columns: subgrid`; items aligned to the start; no margin. |
+| `.ma-form > label[for]` | `grid-column: var(--ma-form-label)`. Sans 500 at `--ma-size-micro` in `--ma-fg-2`, on the baseline, as `label.ma-label`. At least `--ma-control` half-baselines tall times `--ma-form-beside`, its words centred: beside a control it is level with the control's words; a label that wraps starts level with its control. |
+| `.ma-form > *` (everything else) | `grid-column: var(--ma-form-field)`: a control, an `<ma-field>`, a label around a checkbox or radio, a `fieldset`, the actions. |
+| `.ma-form > :not(label[for], :last-child)` | Half a baseline below each field. |
+| `.ma-form-actions` | The form's buttons: a wrapping row, half a baseline apart vertically and `--ma-r2` across. |
+
+On phones (`--ma-form-label` and `--ma-form-field` both `1 / -1`) each label is above its field,
+both across the form. On wide screens the label is at the section edge (`1 / 3`) and the field
+starts at the reading edge (`3 / 10`), where `<ma-row>` names start, so a form above a list of rows
+shares its edges. The line numbers count the form's own columns, the twelve of a page-wide sub; in
+a narrower container, or a page whose reading edge is elsewhere, set the tokens on the form (all
+three where labels move between beside and above). Every height is a whole number of half-baselines.
+
+The controls are the browser's, styled by [Controls](#controls) and nothing here: `.ma-form` only
+places them. Pair each `label` with its control by `for` and `id`; `<ma-field>` carries its own
+label, above its control, in the field columns.
+
+```html
+<form class="ma-form">
+  <label for="branch">Branch</label><input id="branch" name="branch" required>
+  <label for="runner">Runner</label><select id="runner" name="runner"><option>the next free one</option></select>
+  <label><input type="checkbox" name="failed"> Only the failed jobs</label>
+  <div class="ma-form-actions"><button>Start run</button><button type="reset" class="ma-quiet">Clear</button></div>
+</form>
+```
+
 ## Rooms
 
 `rooms.css` turns on cross-document view transitions (`@view-transition { navigation: auto; }`).

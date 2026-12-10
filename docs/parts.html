@@ -35,8 +35,13 @@
       <p class="ma-quote">Fix the baseline drift in the stats tiles</p>
       <div class="actions"><button id="open2">Rerun the failed jobs…</button><button class="ma-quiet">Cancel</button></div>
     </article>
-    <label class="ma-label">Search runs<input type="search" placeholder="branch, commit, runner"></label>
   </div>
+  <form class="ma-form ma-docs-gap-1" id="find" role="search">
+    <label for="find-q">Search runs</label><input id="find-q" name="q" type="search" placeholder="branch, commit, runner">
+    <label for="find-state">State</label><select id="find-state" name="state"><option>Any</option><option>Failed</option><option>Running</option><option>Passed</option></select>
+    <label><input type="checkbox" name="mine"> Only runs I started</label>
+    <div class="ma-form-actions"><button>Search</button><button type="reset" class="ma-quiet">Clear</button></div>
+  </form>
   <dialog class="ma-sheet" id="sheet">
     <header><p class="eyebrow">Rerun</p><h3 class="ma-docs-h3">Run 4811 on fix/rhythm</h3></header>
     <div class="ma-sheet-body">

@@ -42,6 +42,10 @@
     --ma-display-2-size: var(--ma-r5); --ma-display-2-lines: 2;
     --ma-break-column: 2 / -2;                 /* a headline with [break] in .ma-grid: the content columns; on wide screens it reaches out */
     --ma-row-id: 2 / 4; --ma-row-main: 4 / 10; --ma-row-end: 10 / 13; --ma-row-wide: 4 / -1;
+    /* a form (.ma-form): on phones each label above its field, both across the form; on wide screens
+       the label at the section edge and the field from the reading edge, where row names start.
+       --ma-form-beside is 1 where labels sit beside their fields: a label is then a control tall */
+    --ma-form-label: 1 / -1; --ma-form-field: 1 / -1; --ma-form-beside: 0;
     /* the sheet: a bottom sheet on phones, a full-height panel at the right on wide screens */
     --ma-sheet-inset: auto 0 0 0; --ma-sheet-width: 100%; --ma-sheet-height: auto; --ma-sheet-max-height: 85dvh;
     --ma-sheet-radius: var(--ma-r4) var(--ma-r4) 0 0; --ma-sheet-from: 0 100%; --ma-sheet-handle: block;
@@ -128,6 +132,7 @@
       --ma-display-2-size: var(--ma-r6); --ma-display-2-lines: 3;
       --ma-break-column: 2 / 12;
       --ma-row-id: 2 / 3; --ma-row-main: 3 / 10; --ma-row-wide: 3 / -1;
+      --ma-form-label: 1 / 3; --ma-form-field: 3 / 10; --ma-form-beside: 1;
       --ma-sheet-inset: 0 calc(100% - 100vw) 0 auto;   /* out over the scrollbar's gutter, to the window's edge */ --ma-sheet-width: 480px; --ma-sheet-height: 100dvh; --ma-sheet-max-height: 100dvh;
       --ma-sheet-radius: 0; --ma-sheet-from: 100% 0; --ma-sheet-handle: none;
       --ma-nav-position: static; --ma-nav-inset: auto; --ma-nav-justify: flex-start;

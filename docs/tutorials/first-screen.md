@@ -202,12 +202,12 @@ Add a form above the list. Replace all three files:
 <body>
   <main class="ma-grid">
     <ma-headline size="2">Runs</ma-headline>
-    <form class="ma-sub start" id="start">
+    <form class="ma-form start" id="start">
       <ma-field label="Branch" name="branch" required pattern="[\w.\-]+(/[\w.\-]+)*"
         placeholder="feat/tokens"
         message-missing="Name a branch to run"
         message-mismatch="Use letters, digits, . - _ /"></ma-field>
-      <ma-button type="submit">Start run</ma-button>
+      <div class="ma-form-actions"><ma-button type="submit">Start run</ma-button></div>
     </form>
     <div class="ma-sub runs" id="runs">
       <ma-row state="queued"><span slot="id">#4814</span>docs/install<span slot="sub">→ staging</span><span slot="end">waiting</span></ma-row>
@@ -222,14 +222,8 @@ Add a form above the list. Replace all three files:
 
 <!-- file: app.css -->
 ```css
-/* This screen's own styles. */
-.runs { margin-top: var(--ma-lh); }
-
-/* The form starts where the run names start: ma's row placement token, which moves at ma's own
-   breakpoint, so this screen needs no media query of its own. */
-.start { margin-top: var(--ma-lh); }
-.start > * { grid-column: var(--ma-row-main); justify-self: start; }
-.start ma-field { justify-self: stretch; }
+/* This screen's own styles: only the space between the parts. */
+.runs, .start { margin-top: var(--ma-lh); }
 ```
 
 <!-- file: app.js -->
@@ -275,6 +269,11 @@ form.addEventListener('submit', event => {
 `pattern` are the browser's own validation, and `type="submit"` submits the form. The two
 `message-*` attributes are what the field says for each kind of refusal.
 
+`class="ma-form"` lays the form on the page's columns: on a wide screen the field and the button
+start where the run names start, and on a phone they take the whole width. The form takes this
+from ma's tokens, so `app.css` holds only the space between the form and the list. The
+[CSS reference](../reference/css.md#ma-form) shows a form with labels beside their fields.
+
 Try it:
 
 1. Press **Start run** with the field empty. The field shakes once, its outline turns colour A
@@ -316,12 +315,14 @@ Check what sits on them:
 - The headline, the field's label and the rows' text sit on baselines.
 - The headline starts at the first column: the section edge.
 - The field, the button and the run names start at the same later column: the reading edge.
+  (In a window narrower than about 900 px, the field and the button start at the section edge
+  instead and take the whole width.)
 - The state shapes sit in the first column. The failed run's bar is outside the columns, to the
   left of the first one: the one thing on the page that leaves the grid, because it is the thing
   to see.
 
 Make the window narrower than about 900 px. The margins and gutters get smaller and the reading
-edge moves one column to the right, all from ma's tokens.
+edge moves one column to the right, and the form widens to the whole width, all from ma's tokens.
 
 Remove `data-ma-structure` again when you have finished looking.
 

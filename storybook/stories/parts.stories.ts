@@ -49,6 +49,20 @@ export const Sheet = () => {
     </dialog>`);
 };
 
+/** A form on the page's columns: labels above their fields on a phone, beside them on a wide screen, the
+    fields from where row names start. A label that wraps, a textarea, a checkbox, an ma-field and the actions. */
+export const Form = () => html`<main class="ma-grid" style="padding-block: var(--ma-lh)">
+  <form class="ma-form" @submit=${(e: Event) => e.preventDefault()}>
+    <label for="s-branch">Branch</label><input id="s-branch" name="branch" placeholder="feat/tokens" required>
+    <label for="s-runner">The runner that takes the run</label><select id="s-runner" name="runner"><option>the next free one</option><option>ci-vm-2</option></select>
+    <label for="s-why">Why</label><textarea id="s-why" name="why" placeholder="what this run checks"></textarea>
+    <label><input type="checkbox" name="failed" checked> Only the failed jobs</label>
+    <ma-field label="Target" name="target" placeholder="staging"></ma-field>
+    <div class="ma-form-actions"><button>Start run</button><button type="reset" class="ma-quiet">Clear</button></div>
+  </form>
+  <div class="ma-sub" style="margin-top: var(--ma-lh)"><ma-row state="passed"><span slot="id">#4812</span>main<span slot="end">3 min</span></ma-row></div>
+</main>`;
+
 export const CalloutAndBanner = () => frame(html`
   <p class="ma-callout" data-tone="problem">Runner ci-vm-3 hasn't answered for 12 minutes · <a href="#">Check it ›</a></p>
   <p class="ma-banner">Showing 14:02; the server isn't answering.</p>`);

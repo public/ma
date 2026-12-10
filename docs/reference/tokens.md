@@ -234,6 +234,9 @@ Components have no breakpoints of their own; they read these tokens.
 | `--ma-row-main` | `4 / 10` | `3 / 10` | `<ma-row>` | `grid-column` of the name and the sub line. |
 | `--ma-row-end` | `10 / 13` | | `<ma-row>` | `grid-column` of the end slot and the progress word. |
 | `--ma-row-wide` | `4 / -1` | `3 / -1` | `<ma-row>` | `grid-column` of the conflict line. |
+| `--ma-form-label` | `1 / -1` | `1 / 3` | `.ma-form` | `grid-column` of a `label[for]`: across the form, above its field, on phones; at the section edge on wide screens. |
+| `--ma-form-field` | `1 / -1` | `3 / 10` | `.ma-form` | `grid-column` of everything else in the form (controls, `<ma-field>`, a checkbox's label, the actions): from the reading edge on wide screens, where `<ma-row>` names start. |
+| `--ma-form-beside` | `0` | `1` | `.ma-form` | `1` where labels sit beside their fields: a `label[for]` is then at least a control tall (`--ma-control` half-baselines), its words centred on the control's. Set it with the two above. |
 | `--ma-history-inset` | `calc(100% - var(--ma-lh)) 0 0 0` | `calc(var(--ma-h) * -1) 0 0 0` | `<ma-history>` | `inset` of the history field: a one-line band under the heading, or behind the heading reaching half a line above it. |
 | `--ma-history-space` | `var(--ma-lh)` | `0px` | `<ma-history>` | Room left under the heading for the band (`padding-bottom`). |
 
@@ -323,7 +326,7 @@ Set and read inside ma. They are not configuration; overriding them is not suppo
 
 | Condition | Where | Changes |
 |---|---|---|
-| `min-width: 56rem` | `tokens.css` | The one layout breakpoint: `--ma-margin`, `--ma-gutter`, `--ma-display-*`, `--ma-break-column`, `--ma-row-id`, `--ma-row-main`, `--ma-row-wide`, `--ma-history-*`, `--ma-sheet-*`, `--ma-nav-*` (see the Wide columns above). |
+| `min-width: 56rem` | `tokens.css` | The one layout breakpoint: `--ma-margin`, `--ma-gutter`, `--ma-display-*`, `--ma-break-column`, `--ma-row-id`, `--ma-row-main`, `--ma-row-wide`, `--ma-form-*`, `--ma-history-*`, `--ma-sheet-*`, `--ma-nav-*` (see the Wide columns above). |
 | `min-width: 64rem` | `tokens.css` | `--ma-root-size: 112.5%`, which `base.css` sets as `html`'s font size: every rem-based value, and so the whole scale, grows by an eighth. A size step, not a layout one: nothing moves between columns here. |
 | `pointer: coarse` | `tokens.css` | `--ma-control: 4`, `--ma-chip: calc(var(--ma-h) * 4)`. |
 | `prefers-color-scheme: dark` | `tokens.css` | Dark surface values on `:root:not(.ma-light)`. |

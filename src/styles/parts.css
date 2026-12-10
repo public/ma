@@ -27,6 +27,24 @@
   }
   :root:has(dialog.ma-sheet[open]) { overflow: hidden; }
 
+  /* A form on the page's columns: a subgrid, so it takes its container's columns and places its
+     labels and fields by tokens (--ma-form-label, --ma-form-field, --ma-form-beside). A label with
+     `for` takes the label columns; everything else (a control, an <ma-field>, a label around a
+     checkbox, the actions) takes the field columns. On phones a label is above its field; on wide
+     screens beside it, a control tall with its words centred on the control's. The controls are the
+     browser's, styled by controls.css and nothing here; half a baseline after each field.
+       <form class="ma-form"><label for="branch">Branch</label><input id="branch" name="branch">
+         <div class="ma-form-actions"><button>Start run</button></div></form> */
+  :where(.ma-form) { display: grid; grid-template-columns: subgrid; align-items: start; margin: 0; }
+  :where(.ma-sub) > :where(.ma-form) { grid-column: 1 / -1; }   /* in .ma-grid it takes the content columns, as any child does */
+  :where(.ma-form) > * { grid-column: var(--ma-form-field); min-width: 0; }
+  :where(.ma-form) > :where(:not(label[for], :last-child)) { margin-block-end: var(--ma-h); }
+  :where(.ma-form) > :where(label[for]) {
+    grid-column: var(--ma-form-label); display: grid; align-content: center; min-height: calc(var(--ma-h) * var(--ma-control) * var(--ma-form-beside));
+    font: var(--ma-weight-medium) var(--ma-size-micro) / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); letter-spacing: .02em;
+  }
+  :where(.ma-form-actions) { display: flex; flex-wrap: wrap; gap: var(--ma-h) var(--ma-r2); align-items: center; }
+
   /* Cards: a ruled section of the page, not a floating box. Problems are tinted; routine is not.
        <article class="ma-card"> … </article>   <article class="ma-card" data-tone="problem"> */
   :where(.ma-card) { display: grid; row-gap: var(--ma-h); padding: var(--ma-lh) 0; box-shadow: inset 0 1px var(--ma-rule); }
