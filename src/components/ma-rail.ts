@@ -1,7 +1,6 @@
 import { LitElement, html, css } from 'lit';
 import type { PropertyValues } from 'lit';
 import { base } from '../core/shared.js';
-import '../elements/ma-button.js';
 
 /** What a mark on the rail stands for: a problem at a line, someone's read of a range, or the viewer's own read. */
 export type MaRailKind = 'problem' | 'read' | 'own';

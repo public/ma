@@ -1,7 +1,5 @@
 import { LitElement, html, css, nothing } from 'lit';
 import type { PropertyValues } from 'lit';
-import '../elements/ma-status.js';
-import '../elements/ma-moire.js';
 import { hexOf, watchTheme, unwatchTheme } from './ma-mark.js';
 import { hash } from '../core/hand.js';
 import { rendererFor, themeOf, inkImage, levelStroke, motionCollapsed, forcedColors, useInk, forgetInk } from '../core/ink-renderer.js';

@@ -13,8 +13,10 @@ parts and tokens are in the [components reference](../reference/components.md).
   placement. Two expose parts: `<ma-field>` (`label`, `input`, `message`) and `<ma-button>`
   (`control`). A subclass is for a change those can't make.
 - Import the class from `ma/components/…`, not `ma/elements/…`. The `elements` modules register
-  the default tag (`ma-button`) as a side effect; the `components` modules export the class. One
-  exception: `ma/components/ma-row.js` registers `<ma-status>` and `<ma-moire>`, which it draws.
+  the default tag (`ma-button`) as a side effect; the `components` modules export the class and
+  register nothing. A component that draws others in its shadow root needs those registered too:
+  a subclass of `MaRow` needs `ma/elements/ma-status.js` and `ma/elements/ma-moire.js`, one of
+  `MaRail` needs `ma/elements/ma-button.js`.
 
 ## Steps
 

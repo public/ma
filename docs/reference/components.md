@@ -11,9 +11,9 @@ default tag.
 
 | Import path | What it does |
 | --- | --- |
-| `ma/elements/<tag>.js` | Registers the default tag with [`define()`](./core.md#define) and re-exports the class. |
+| `ma/elements/<tag>.js` | Registers the default tag with [`define()`](./core.md#define) and re-exports the class. `ma-row` and `ma-rail` also register the tags their shadow roots draw (see each). |
 | `ma/elements/all.js` | Imports every `ma/elements/*` entry point, so every default tag is registered. |
-| `ma/components/<tag>.js` | Exports the class only. Nothing is registered, except where noted under [ma-row](#ma-row). |
+| `ma/components/<tag>.js` | Exports the class only. Nothing is registered. |
 
 ```js
 import 'ma/elements/ma-button.js';                       // registers <ma-button>
@@ -295,9 +295,10 @@ marker in the gutter to its left.
 - Class: `MaRow`
 - Import: `ma/elements/ma-row.js` (registers `ma-row`), `ma/components/ma-row.js` (class)
 
-`ma/components/ma-row.js` imports `ma/elements/ma-status.js` and `ma/elements/ma-moire.js`, so
-loading the class also registers `ma-status` and `ma-moire` under their default tags. The row's
-shadow root uses both.
+The row's shadow root draws `<ma-status>` and `<ma-moire>`. `ma/elements/ma-row.js` registers both
+under their default tags along with `ma-row`; `ma/components/ma-row.js` registers nothing, so an
+app that registers the class itself also imports `ma/elements/ma-status.js` and
+`ma/elements/ma-moire.js` (or registers its own classes under those tags).
 
 **Layout.** The host spans `grid-column: 1 / -1` with `grid-template-columns: subgrid`, so put rows
 in a subgrid container that spans the twelve columns, for example
@@ -972,8 +973,9 @@ it; click it to jump there.
 - Class: `MaRail`
 - Import: `ma/elements/ma-rail.js` (registers `ma-rail`), `ma/components/ma-rail.js` (class)
 
-`ma/components/ma-rail.js` imports `ma/elements/ma-button.js` for its next-problem control, so
-loading the class also registers `ma-button`.
+The rail's next-problem control is an `<ma-button>`. `ma/elements/ma-rail.js` registers it along
+with `ma-rail`; `ma/components/ma-rail.js` registers nothing, so an app that registers the class
+itself also imports `ma/elements/ma-button.js`.
 
 **Layout.** From the top: the head (the `head` slot, then the **Next problem** control at the end),
 the content and the rail side by side, a sideways strip while the content is wider than its view,
