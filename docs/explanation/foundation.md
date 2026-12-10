@@ -116,8 +116,8 @@ not have.
 
 ## Why components have no breakpoints of their own
 
-ma has one breakpoint, in `tokens.css`. Everything that changes between a phone and a wide screen
-changes there, by setting tokens: the margin and gutter, display sizes and how many baselines they
+ma has one layout breakpoint, in `tokens.css`. Everything that changes in layout between a phone and
+a wide screen changes there, by setting tokens: the margin and gutter, display sizes and how many baselines they
 span, where a row's columns go, where the sheet appears, where the place nav sits.
 
 Components read those tokens instead of carrying media queries. The usual alternative, each
@@ -141,7 +141,8 @@ and four where it is a finger (`pointer: coarse`). It is a count, not a length, 
 The usual approach is a fixed minimum such as 44 px. That meets the touch-target guideline but
 lands controls off the baseline, so every form on a phone drifts out of rhythm. Counting
 half-baselines keeps controls on the rhythm at both sizes, and with the default scale four
-half-baselines is comfortably above the 44 px minimum. Chips (`--ma-chip`) follow the same switch.
+half-baselines is comfortably above the 44 px minimum. Filters (`--ma-chip`, the height of `button.ma-filter`) follow the same switch; a `.ma-chip` is a
+label, not a target, and stays one baseline.
 Because the value is a count, using `--ma-control` directly as a length is silently ignored by the
 browser; [the CSS reference](../reference/css.md) shows the controls that read it.
 

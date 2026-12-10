@@ -21,6 +21,8 @@ import { SettleController } from '../core/settle.js';
  * A refusal is said in the field's message line, so the browser's own validation bubble is not
  * shown; an invalid submit focuses the first refused field of the form.
  * @csspart label @csspart input @csspart message
+ * @cssprop --ma-control - the control's height in half-baselines    @cssprop --ma-a-text - a refusal's colour
+ * @cssprop --ma-t4 @cssprop --ma-settle - the jolt    @cssprop --ma-disabled-bg @cssprop --ma-disabled-fg @cssprop --ma-disabled-edge
  */
 export class MaField extends LitElement {
   static formAssociated = true;

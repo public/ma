@@ -17,6 +17,8 @@ const WORDS: Record<MaState, string> = { passed: 'passed', failed: 'failed', run
  * queued are both quiet rings.
  * @attr {"passed"|"failed"|"running"|"queued"|"needs-you"|"skipped"} state
  * @attr label - what to announce (defaults to the state, in words: "needs you")
+ * @cssprop --ma-a-text @cssprop --ma-b-text @cssprop --ma-live @cssprop --ma-live-text @cssprop --ma-fg-2 - the shapes' colours
+ * @cssprop --ma-spin - one turn of the running arc (0s with reduced motion: it stops)
  */
 export class MaStatus extends LitElement {
   static properties = { state: { reflect: true }, label: {} };

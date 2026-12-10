@@ -1,6 +1,8 @@
 import { css } from 'lit';
 
-/* Styles every ma component starts from: shadow-side helpers that read the global tokens. */
+/* Styles a component with its own controls starts from (ma-button, ma-field, ma-band, ma-history,
+   ma-coachmark, ma-term, ma-rail): box sizing, the squircle (.sq) and the focus ring, read from the
+   global tokens. Components that draw no control of their own do without. */
 export const base = css`
   :host { box-sizing: border-box; }
   *, *::before, *::after { box-sizing: inherit; }

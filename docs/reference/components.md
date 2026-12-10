@@ -1054,7 +1054,7 @@ line, the view and the ends are `aria-hidden`.
 | Slot | Content |
 | --- | --- |
 | (default) | The content: one child element per line. |
-| `head` | A title for the content. Styled `600 .9375rem / --ma-lh` in the interface voice by default; it wraps. |
+| `head` | A title for the content. Styled `--ma-weight-strong`, `--ma-size-control` / `--ma-lh` in the interface voice by default; it wraps. |
 
 ### CSS parts
 

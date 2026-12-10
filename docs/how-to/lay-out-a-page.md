@@ -12,7 +12,7 @@ edges is in [the foundation](../explanation/foundation.md).
 
 `ma.css` is loaded on the page. Placement uses the tokens `--ma-row-id`, `--ma-row-main`,
 `--ma-row-end`, `--ma-row-wide` and `--ma-break-column` ([tokens reference](../reference/tokens.md#placement-and-size)),
-which change at ma's one breakpoint, so your layout needs no media queries.
+which change at ma's one layout breakpoint, so your layout needs no media queries.
 
 ## Steps
 
@@ -57,8 +57,8 @@ which change at ma's one breakpoint, so your layout needs no media queries.
    class RunSummary extends LitElement {
      static styles = [base, css`
        :host { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
-       .id { grid-column: var(--ma-row-id); font: 400 .8125rem / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); }
-       .text { grid-column: var(--ma-row-main); font: 400 1rem / var(--ma-lh) var(--ma-sans); }
+       .id { grid-column: var(--ma-row-id); font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); }
+       .text { grid-column: var(--ma-row-main); font: var(--ma-weight) var(--ma-size-body) / var(--ma-lh) var(--ma-sans); }
      `];
      render() { return html`<span class="id"><slot name="id"></slot></span><span class="text"><slot></slot></span>`; }
    }

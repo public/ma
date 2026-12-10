@@ -33,6 +33,13 @@ describe('foundation', () => {
   });
 });
 
+describe('root size', () => {
+  it('is a token with a value of its own below the wide step, not an unset fallback', () => {
+    const v = getComputedStyle(document.documentElement).getPropertyValue('--ma-root-size').trim();
+    expect(v).to.equal(matchMedia('(min-width: 64rem)').matches ? '112.5%' : '100%');
+  });
+});
+
 describe('measure', () => {
   it('--ma-measure caps the grid and centres it; none leaves it the window\'s width', async () => {
     const w = mount('<div style="width:1400px"><main class="ma-grid" style="--ma-measure:60rem">x</main><main class="ma-grid">y</main></div>');

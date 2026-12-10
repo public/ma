@@ -6,6 +6,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
  * and its side note. Pointing at or focusing either gives both the same colour wash: these two are
  * one thing. Place notes beside their paragraph on the subgrid. A ref and its note find each other
  * by id and class, so either can be registered under another tag (a subclass).
+ * @cssprop --ma-b @cssprop --ma-b-text - the pair's tint and the reference's colour    @cssprop --ma-t2 @cssprop --ma-glide - the tint's fade
  */
 const lit = (on: boolean, ...els: (Element | null | undefined)[]) => els.forEach(e => e?.toggleAttribute('lit', on));
 

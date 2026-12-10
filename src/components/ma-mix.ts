@@ -10,6 +10,8 @@ import { SettleController } from '../core/settle.js';
  * @attr unsettled - layers apart; it moves through SettleController (as --ma-off), so a controller
  *   of the app's own on the same element and the attribute agree
  * @attr organic - uneven coverage; use once per page, on the thing that matters most
+ * @cssprop --ma-a @cssprop --ma-b - the two layers' colours    @cssprop --ma-off - how far apart they sit
+ * @cssprop --ma-mix-layers @cssprop --ma-mix-src - layers shown (light) or plain text (dark)    @cssprop --ma-t3 @cssprop --ma-settle - how they move
  */
 export class MaMix extends LitElement {
   static properties = {

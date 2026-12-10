@@ -5,6 +5,7 @@ import { LitElement, html, css } from 'lit';
  * (a half-baseline of air, one line, a half-baseline of air), ruled above and below. It sits
  * before an open headline so the eye is released into space after it.
  * Put each fact in its own element: <ma-meta><span>notes/014</span><span>6 min</span></ma-meta>
+ * @cssprop --ma-mono @cssprop --ma-fg-2 @cssprop --ma-rule - its voice, its colour and its rule
  */
 export class MaMeta extends LitElement {
   static styles = css`

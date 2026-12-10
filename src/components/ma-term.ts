@@ -28,6 +28,7 @@ const dayMonth = (d: Date) => `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
  * @prop format - (date: Date) => string, how dates are written (default "1 Dec", in UTC)
  * @csspart note - the line above the bar    @csspart bar - the bar
  * @csspart start - the start's words    @csspart end - the end's words
+ * @cssprop --ma-fg @cssprop --ma-fg-2 @cssprop --ma-b-text - its colours    @cssprop --ma-sans @cssprop --ma-mono - its voices
  */
 export class MaTerm extends LitElement {
   static properties = {

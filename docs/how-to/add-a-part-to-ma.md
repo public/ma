@@ -31,7 +31,7 @@ reference and reviewed.
    /* A divider between groups of a list, with its label: <p class="ma-divider">Earlier today</p> */
    :where(.ma-divider) {
      display: flex; align-items: center; gap: var(--ma-r2); height: var(--ma-lh); margin: 0;
-     font: 600 .764rem / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2);
+     font: var(--ma-weight-strong) var(--ma-size-micro) / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2);
    }
    :where(.ma-divider)::after { content: ""; flex: 1; height: 1px; background: var(--ma-rule); }
    ```

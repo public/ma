@@ -27,6 +27,8 @@ export type MaBandState = 'moving' | 'complete';
  * @slot - the words after the figure: "jobs waiting · sized for 24"
  * @csspart words - the line of words    @csspart value - the figure    @csspart over - the count over
  * @csspart track - the band's track    @csspart cut - the limit's cut
+ * @cssprop --ma-b-text @cssprop --ma-live-text @cssprop --ma-a-text - a count, a band that moves, the count over
+ * @cssprop --ma-productive @cssprop --ma-expressive - how long it moves, by motion (with their -spatial and -effects curves)
  */
 export class MaBand extends LitElement {
   static properties = {

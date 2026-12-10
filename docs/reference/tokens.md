@@ -323,8 +323,8 @@ Set and read inside ma. They are not configuration; overriding them is not suppo
 
 | Condition | Where | Changes |
 |---|---|---|
-| `min-width: 56rem` | `tokens.css` | The one breakpoint for tokens: `--ma-margin`, `--ma-gutter`, `--ma-display-*`, `--ma-break-column`, `--ma-row-id`, `--ma-row-main`, `--ma-row-wide`, `--ma-history-*`, `--ma-sheet-*`, `--ma-nav-*` (see the Wide columns above). |
-| `min-width: 64rem` | `base.css` | `html { font-size: 112.5% }`: every rem-based value, and so the whole scale, grows by an eighth. |
+| `min-width: 56rem` | `tokens.css` | The one layout breakpoint: `--ma-margin`, `--ma-gutter`, `--ma-display-*`, `--ma-break-column`, `--ma-row-id`, `--ma-row-main`, `--ma-row-wide`, `--ma-history-*`, `--ma-sheet-*`, `--ma-nav-*` (see the Wide columns above). |
+| `min-width: 64rem` | `tokens.css` | `--ma-root-size: 112.5%`, which `base.css` sets as `html`'s font size: every rem-based value, and so the whole scale, grows by an eighth. A size step, not a layout one: nothing moves between columns here. |
 | `pointer: coarse` | `tokens.css` | `--ma-control: 4`, `--ma-chip: calc(var(--ma-h) * 4)`. |
 | `prefers-color-scheme: dark` | `tokens.css` | Dark surface values on `:root:not(.ma-light)`. |
 | `prefers-reduced-motion: reduce` | `tokens.css` | Durations to `1ms` (`--ma-afterglow` kept); `--ma-spin` to `0s`. |

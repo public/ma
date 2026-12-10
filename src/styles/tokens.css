@@ -18,9 +18,11 @@
     /* controls: how many half-baselines a control is tall. Three where the pointer is fine; four
        where it is a finger (52px on a phone, above the 44px touch-target minimum) */
     --ma-control: 3;
-    --ma-chip: var(--ma-lh);                   /* a chip's height: one baseline, a control's on a touch screen */
+    --ma-chip: var(--ma-lh);                   /* a filter's height (button.ma-filter): one baseline, a control's on a touch screen.
+                                                  A .ma-chip is a label, not a control: it stays one baseline */
 
     /* the grid */
+    --ma-root-size: 100%;                      /* the root font size: every rem in ma follows it (112.5% from 64rem) */
     --ma-columns: 12;
     --ma-margin: var(--ma-r3);
     --ma-gutter: var(--ma-r2);
@@ -117,7 +119,8 @@
 
   @media (pointer: coarse) { :root { --ma-control: 4; --ma-chip: calc(var(--ma-h) * 4); } }
 
-  /* the one breakpoint: everything that changes on wide screens changes here */
+  /* the one layout breakpoint: everything that changes in layout on wide screens changes here. (The
+     root size steps up once more, at 64rem, at the end of this file: a size, not a layout.) */
   @media (min-width: 56rem) {
     :root {
       --ma-margin: var(--ma-r5); --ma-gutter: var(--ma-r4);

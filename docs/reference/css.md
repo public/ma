@@ -64,8 +64,8 @@ Fraunces has an optical size axis (9 to 144). The voices that use them are `--ma
 | Selector | Styles |
 |---|---|
 | `*, *::before, *::after` | `box-sizing: border-box`. |
-| `html` | `-webkit-text-size-adjust: 100%`; `scrollbar-gutter: stable`, so the page does not shift sideways between long and short views. At `min-width: 64rem`, `font-size: 112.5%`. |
-| `body` | No margin; `--ma-bg` background, `--ma-fg` text; `400 1rem / var(--ma-lh) var(--ma-serif)`; `font-optical-sizing: auto`. |
+| `html` | `-webkit-text-size-adjust: 100%`; `scrollbar-gutter: stable`, so the page does not shift sideways between long and short views. `font-size: var(--ma-root-size)`: 100%, and 112.5% from `min-width: 64rem`. |
+| `body` | No margin; `--ma-bg` background, `--ma-fg` text; `var(--ma-weight) var(--ma-size-body) / var(--ma-lh) var(--ma-serif)`; `font-optical-sizing: auto`. |
 | `.ma-dark`, `.ma-light` | `--ma-bg` background and `--ma-fg` text, so a forced surface paints itself. |
 | `:where(h1, h2, h3, p, blockquote, figure)` | `margin: 0`. |
 | `:where([hidden]:not([hidden="until-found"]))` | `display: none !important`, so `hidden` hides an element even where a part, `.ma-sub` or a component's `:host` sets `display`. |
@@ -124,7 +124,7 @@ accessibility and ids stay. Heights come from `--ma-control`.
 
 `button` and `.ma-btn` (for a link or other element that acts as a button): filled with
 `--ma-act-bg`, text `--ma-act-fg`, squircle corners (`border-radius: var(--ma-r3)`, or
-`var(--ma-r1)` where `corner-shape` is not supported), a control tall, sans 600 at .875rem. Hover
+`var(--ma-r1)` where `corner-shape` is not supported), a control tall, sans 600 at `--ma-size-label`. Hover
 (when not disabled) fills it with `--ma-act-hover`; pressing scales it to 97%. A `.ma-link` takes
 neither.
 
@@ -150,7 +150,7 @@ No button variant takes colour A.
 
 ### `label.ma-label`
 
-A label around a control: its words on one baseline line in sans 500 at .764rem and `--ma-fg-2`,
+A label around a control: its words on one baseline line in sans 500 at `--ma-size-micro` and `--ma-fg-2`,
 the control under it.
 
 ```html
@@ -161,7 +161,7 @@ the control under it.
 
 `input` of any type except `checkbox`, `radio`, `range`, `color`, `file`, `hidden`, `submit`,
 `button`, `reset` and `image`, and `select`: a control tall, `--ma-raised` fill with a 1px `--ma-rule` inset outline,
-mono 400 at .9375rem, squircle corners. `:focus` changes the outline to 1.5px `--ma-fg-2`.
+mono 400 at `--ma-size-control`, squircle corners. `:focus` changes the outline to 1.5px `--ma-fg-2`.
 
 `select` also drops the native arrow (`appearance: none`) and draws its own in `--ma-fg-2`.
 
@@ -172,7 +172,7 @@ mono 400 at .9375rem, squircle corners. `:focus` changes the outline to 1.5px `-
 
 ### `textarea`
 
-Block, at least two controls tall, resizes vertically. Lines are mono 400 at .8125rem on the
+Block, at least two controls tall, resizes vertically. Lines are mono 400 at `--ma-size-small` on the
 baseline, with a quarter-baseline of padding above and below. Same fill and outline as inputs;
 corners `var(--ma-r2)`.
 
@@ -196,7 +196,7 @@ outline. The class `ma-jolt` on any element shakes it sideways once (`ma-jolt` k
 (filled `--ma-fg` with a tick when checked), a radio as a circle (a dot when checked).
 
 A `label` with a checkbox or radio as a direct child is a control tall, inline-flex, sans 400 at
-.9375rem, so the whole line is the target. Disabled, the box's outline (and a checked box's fill or a
+`--ma-size-control`, so the whole line is the target. Disabled, the box's outline (and a checked box's fill or a
 radio's dot) is `--ma-disabled-edge`, and the label's words are `--ma-disabled-fg`.
 
 ```html
@@ -206,7 +206,7 @@ radio's dot) is `--ma-disabled-edge`, and the label's words are `--ma-disabled-f
 ### `label.ma-choice`
 
 A radio card: a choice with what it means under it. The input sits in the first column; every
-other child sits in the second. A `small` inside is the description, in sans 400 at .8125rem and
+other child sits in the second. A `small` inside is the description, in sans 400 at `--ma-size-small` and
 `--ma-fg-2`. It has a 1px `--ma-rule` outline; when its input is checked, a 1.5px `--ma-fg` outline
 and the `--ma-raised` fill.
 
@@ -246,7 +246,7 @@ bottom with rounded top corners, a grab handle, and at most 85% of the viewport 
 ### `.ma-card`
 
 A ruled section of the page: a grid with half-baseline row gaps, a baseline of padding above and
-below, ruled above. A direct child `h3` or `.ma-headline` is sans 600 at 1.0625rem.
+below, ruled above. A direct child `h3` or `.ma-headline` is sans 600 at `--ma-size-large`.
 
 | Attribute | Effect |
 |---|---|
@@ -263,7 +263,7 @@ Any `data-tone` drops the rule and adds side padding and rounded corners.
 
 ### `.ma-quote`
 
-What a person wrote: serif 400 at 1rem, `--ma-fg-2`, upright, between curly quotation marks drawn by
+What a person wrote: serif 400 at `--ma-size-body`, `--ma-fg-2`, upright, between curly quotation marks drawn by
 `::before` and `::after`. Do not type the marks.
 
 ```html
@@ -272,7 +272,7 @@ What a person wrote: serif 400 at 1rem, `--ma-fg-2`, upright, between curly quot
 
 ### `.ma-meta-line`
 
-A line of metadata: flex, wrapping, `--ma-r3` apart, mono 400 at .764rem, `--ma-fg-2`.
+A line of metadata: flex, wrapping, `--ma-r3` apart, mono 400 at `--ma-size-micro`, `--ma-fg-2`.
 
 ```html
 <div class="ma-meta-line"><span>fix/rhythm</span><span>12 min ago</span></div>
@@ -280,9 +280,9 @@ A line of metadata: flex, wrapping, `--ma-r3` apart, mono 400 at .764rem, `--ma-
 
 ### `dl.ma-facts` and `.ma-exact`
 
-Label and value lines in two columns: `dt` in sans 500 at .764rem and `--ma-fg-2`, `dd` in sans 400
-at 1rem. `dd.ma-exact` is a value the machine reports exactly (an id, a hash, a command), in mono 400
-at .8125rem. A `div` wrapping a `dt` and its `dd` is `display: contents`, so it does not affect the
+Label and value lines in two columns: `dt` in sans 500 at `--ma-size-micro` and `--ma-fg-2`, `dd` in sans 400
+at `--ma-size-body`. `dd.ma-exact` is a value the machine reports exactly (an id, a hash, a command), in mono 400
+at `--ma-size-small`. A `div` wrapping a `dt` and its `dd` is `display: contents`, so it does not affect the
 columns.
 
 ```html
@@ -291,7 +291,7 @@ columns.
 
 ### `.ma-chip`
 
-A state or a risk, as a word and a shape. One baseline tall, sans 600 at .764rem, a faint
+A state or a risk, as a word and a shape. One baseline tall, sans 600 at `--ma-size-micro`, a faint
 `--ma-fg` tint.
 
 | Attribute | Effect |
@@ -313,7 +313,7 @@ Shapes take the chip's text colour.
 
 ### `.ma-callout` and `.ma-banner`
 
-A callout is a tinted panel that says what happened and what to do: sans 400 at .875rem, a faint
+A callout is a tinted panel that says what happened and what to do: sans 400 at `--ma-size-label`, a faint
 `--ma-fg` tint and a 3px `--ma-fg-2` stripe at the left. A banner is the same across the page, for
 the state of the whole page (stale, offline): it is sticky at the top (`z-index: 20`) and ruled
 below; untoned it has no stripe. A tone sets the stripe's colour (`--ma-stripe`), so a toned
@@ -339,10 +339,10 @@ above, and padding for the bottom safe area.
 
 | Selector | Styles |
 |---|---|
-| `nav.ma-nav a` | A control tall, sans 500 at .875rem, `--ma-fg-2`, no underline. |
+| `nav.ma-nav a` | A control tall, sans 500 at `--ma-size-label`, `--ma-fg-2`, no underline. |
 | `nav.ma-nav a:hover` | `--ma-fg`. |
 | `nav.ma-nav a[aria-current]` | `--ma-fg` with a 2px rule below: the current place. |
-| `.ma-count` | A count: mono 600 at .7rem, `--ma-bg` on `--ma-fg`, half a baseline tall, at least a baseline wide. |
+| `.ma-count` | A count: mono 600 at `--ma-size-tiny`, `--ma-bg` on `--ma-fg`, half a baseline tall, at least a baseline wide. |
 | `.ma-count[data-tone="problem"]` | `--ma-a-text` background. `problem` is the only tone. |
 
 ```html
@@ -354,7 +354,7 @@ above, and padding for the bottom safe area.
 
 ### `details.ma-details`
 
-A disclosure on the baseline. The `summary` is at least a baseline tall, sans 500 at .875rem,
+A disclosure on the baseline. The `summary` is at least a baseline tall, sans 500 at `--ma-size-label`,
 `--ma-fg-2`, with the native marker replaced by a triangle that turns 90 degrees when open.
 
 ```html
@@ -369,9 +369,9 @@ A strip of figures that flow on the grid: tiles at least 12rem wide, a baseline 
 | Selector | Styles |
 |---|---|
 | `.ma-stat` | One tile, ruled above. |
-| `.ma-stat-label` | Its label: sans 600 at .764rem, `--ma-fg-2`. |
-| `.ma-stat-figure` | The figure: mono 400 at 1.618rem, three half-baselines tall, tabular numbers. A `small` inside is a unit or qualifier in sans 500 at .875rem. |
-| `.ma-stat-note` | A note: sans 400 at .8125rem, `--ma-fg-2`. |
+| `.ma-stat-label` | Its label: sans 600 at `--ma-size-micro`, `--ma-fg-2`. |
+| `.ma-stat-figure` | The figure: mono 400 at `--ma-r4`, three half-baselines tall, tabular numbers. A `small` inside is a unit or qualifier in sans 500 at `--ma-size-label`. |
+| `.ma-stat-note` | A note: sans 400 at `--ma-size-small`, `--ma-fg-2`. |
 
 | Attribute on `.ma-stat` | Effect |
 |---|---|
@@ -396,10 +396,10 @@ One style for every filter and every choice of one (a time range).
 | Selector | Styles |
 |---|---|
 | `.ma-filters` | A wrapping row, half a baseline apart vertically. Consecutive `.ma-filters` rows are half a baseline apart. |
-| `button.ma-filter` | `--ma-chip` tall, sans 500 at .8125rem, a 1px `--ma-rule` outline, corners `--ma-r1`. Hover fills an unselected chip with `--ma-raised`; a selected chip keeps its fill under the pointer. |
+| `button.ma-filter` | `--ma-chip` tall, sans 500 at `--ma-size-small`, a 1px `--ma-rule` outline, corners `--ma-r1`. Hover fills an unselected chip with `--ma-raised`; a selected chip keeps its fill under the pointer. |
 | `button.ma-filter[aria-pressed="true"]`, `button.ma-filter[aria-checked="true"]` | Selected: `--ma-bg` on `--ma-fg`, no outline. |
 | `button.ma-filter:disabled` | `--ma-disabled-fg` on `--ma-disabled-bg` with a 1px `--ma-disabled-edge` outline; selected and disabled, `--ma-disabled-bg` on `--ma-disabled-edge`. Its count is at full opacity. |
-| `.ma-n` | A count after the word: mono 400 at .764rem, 70% opacity, tabular numbers. |
+| `.ma-n` | A count after the word: mono 400 at `--ma-size-micro`, 70% opacity, tabular numbers. |
 
 ```html
 <div class="ma-filters">
