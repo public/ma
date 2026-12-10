@@ -170,7 +170,8 @@ submitted and not validated.
 | `refused` | `refused` | `boolean` | `false` | yes | Set by `refuse()`, cleared by typing or reset. Colours the control and message. |
 | `message` | (none, internal state) | `string` | `''` | no | The message line's text. |
 
-The host also carries `data-jolt` while the jolt animation runs; it is removed on `animationend`.
+The host also carries `data-jolt` while the jolt animation runs (set by `SettleController.jolt()`);
+it is removed on `animationend`.
 
 ### Read-only properties
 
@@ -554,9 +555,10 @@ The slotted content stays in place (coloured `--ma-mix-src`) and each layer is a
 `aria-hidden="true"`. A `MutationObserver` re-copies the content when the children or text change.
 In the copies, every `MaMark` (under whatever tag) gets `bare` and every `id` is removed.
 
-The distance between the layers is `--ma-off`: `0px` by default, `3px` with `unsettled`. An inline
-`--ma-off` on the host, as [`SettleController`](./core.md#settlecontroller) sets, takes precedence
-over both. The layers move with `--ma-t3` and `--ma-settle`.
+The distance between the layers is `--ma-off`: `0px` by default, `3px` with `unsettled`. `unsettled`
+moves through a [`SettleController`](./core.md#settlecontroller), which sets `--ma-off` (and
+`data-unsettled`) inline on the host, so the attribute wins over an inline value left by an earlier
+settle. The layers move with `--ma-t3` and `--ma-settle`.
 
 ### Attributes and properties
 

@@ -1,12 +1,14 @@
 import { LitElement, html, css, unsafeCSS } from 'lit';
 import { coverage } from '../core/noise.js';
 import { MaMark } from './ma-mark.js';
+import { SettleController } from '../core/settle.js';
 
 /**
  * <ma-mix> — display type printed as two colour layers that multiply where they overlap.
  * Settled: the layers coincide and read as one mixed colour. Unsettled: they sit apart.
  * Only for display sizes (1.618rem and up); on dark surfaces it is plain text.
- * @attr unsettled - layers apart (or set --ma-off, as SettleController does)
+ * @attr unsettled - layers apart; it moves through SettleController (as --ma-off), so a controller
+ *   of the app's own on the same element and the attribute agree
  * @attr organic - uneven coverage; use once per page, on the thing that matters most
  */
 export class MaMix extends LitElement {
@@ -34,6 +36,7 @@ export class MaMix extends LitElement {
   declare organic: boolean;
   declare _nodes: Node[][];
 
+  #settle = new SettleController(this);
   #observer = new MutationObserver(() => this.#read());
   constructor() { super(); this.unsettled = false; this.organic = false; this._nodes = [[], []]; }
   connectedCallback() {
@@ -42,6 +45,7 @@ export class MaMix extends LitElement {
     this.#observer.observe(this, { childList: true, characterData: true, subtree: true });
   }
   disconnectedCallback() { super.disconnectedCallback(); this.#observer.disconnect(); }
+  updated(changed: Map<string, unknown>) { if (changed.has('unsettled')) { if (this.unsettled) this.#settle.unsettle(); else this.#settle.settle(); } }
   /* each layer gets its own copy of the content (italics and all); a highlighter in a copy is bare,
      so the stroke is drawn once, behind the source */
   #copy(): Node[] {

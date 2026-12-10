@@ -32,8 +32,7 @@ everywhere.
 Things that are not final sit slightly apart; when they settle, they come together.
 `SettleController` gives a component this behaviour: while unsettled, the component carries
 `data-unsettled` and an offset its styles use to set its parts apart; settling animates the offset
-back to zero. `<ma-mix>` reads the same offset for display type (or takes an `unsettled`
-attribute): a draft headline or an unsaved edit shows its colour layers apart, and saving brings
+back to zero. `<ma-mix>` moves through it for display type (its `unsettled` attribute): a draft headline or an unsaved edit shows its colour layers apart, and saving brings
 them together into one colour.
 
 This gives "not final yet" a visible form without a label or a badge, and the moment of settling

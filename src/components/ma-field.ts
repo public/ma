@@ -2,6 +2,7 @@ import { LitElement, html, css } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { base } from '../core/shared.js';
+import { SettleController } from '../core/settle.js';
 
 /**
  * <ma-field> — a labelled text input that takes part in its form. Four half-baselines plus the
@@ -64,6 +65,7 @@ export class MaField extends LitElement {
   declare refused: boolean;
 
   #internals = this.attachInternals();
+  #settle = new SettleController(this);
   constructor() {
     super();
     Object.assign(this, { label: '', value: '', placeholder: '', type: 'text', required: false, disabled: false, _formDisabled: false, message: '', refused: false });
@@ -104,7 +106,7 @@ export class MaField extends LitElement {
   /** refuse the current value (also for server-side refusals) */
   refuse(message: string) {
     this.message = message; this.refused = true;
-    this.removeAttribute('data-jolt'); void this.offsetWidth; this.setAttribute('data-jolt', '');
+    this.#settle.jolt();
     this.dispatchEvent(new CustomEvent('ma-refused', { detail: { message }, bubbles: true, composed: true }));
   }
   #clear() { this.message = ''; this.refused = false; }
@@ -117,7 +119,7 @@ export class MaField extends LitElement {
         .type=${this.type} .value=${live(this.value)} placeholder=${this.placeholder}
         ?required=${this.required} ?disabled=${this.disabled || this._formDisabled} pattern=${ifDefined(this.pattern || undefined)} name=${ifDefined(this.name || undefined)}
         aria-invalid=${this.refused ? 'true' : 'false'} aria-describedby="msg"
-        @input=${this.#onInput} @change=${this.#onChange} @animationend=${() => this.removeAttribute('data-jolt')}></label>
+        @input=${this.#onInput} @change=${this.#onChange}></label>
       <p class="msg" id="msg" part="message" role="status" aria-live="polite">${this.message}</p>`;
   }
 }

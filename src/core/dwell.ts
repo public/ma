@@ -31,6 +31,8 @@ export class Dwell {
   setOver(v: boolean) { this.over = v; this.update(); }
   /* any scroll restarts the wait to go inside */
   scrolled() { if (this.ready && !this.inside) this.#arm(this.dwell, true); }
+  /** drop a pending change: nothing fires until the next update */
+  cancel() { this.timers.clearTimeout(this.t); this.t = null; }
 }
 
 export interface Timers {
@@ -81,6 +83,7 @@ export class DwellController implements ReactiveController {
   hostDisconnected() {
     const el = this.target();
     this.io?.disconnect();
+    this.state?.cancel();
     el.removeEventListener('pointerenter', this.enter); el.removeEventListener('pointerleave', this.exit);
     removeEventListener('scroll', this.scroll);
   }

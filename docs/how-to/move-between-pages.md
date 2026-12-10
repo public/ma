@@ -129,41 +129,29 @@ switching places. Never use it for a data refresh, a filter or a sort.
    await transition(() => showSettings(), { type: 'across' });
    ```
 
-3. **To carry a label into the new view's title**, pass the label as `door`, and name the new
-   title `ma-title` inside the update. `transition()` names the label in the old view; the new
-   element is yours to name. A small helper does both directions:
+3. **To carry a label into the new view's title**, pass the label as `door`. `transition()` names
+   it in the old view and, after `update`, names the new view's `[data-ma-title]`. Going back, pass
+   the title as `door` and, as `to`, a function that finds the label it returns to:
 
    ```js
    import { transition } from 'ma/core/rooms.js';
 
-   // from: the element in the current view; to: finds its counterpart in the new view
-   async function go(update, { type, from, to }) {
-     let named;
-     await transition(() => {
-       update();
-       named = to();
-       if (named) named.style.viewTransitionName = 'ma-title';
-     }, { type, door: from });
-     if (named) named.style.viewTransitionName = '';
-   }
-
    // Into a run: the row's label becomes the run's title.
-   const openRun = id => go(() => showRun(id), {
+   const openRun = id => transition(() => showRun(id), {
      type: 'deeper',
-     from: view.querySelector(`ma-row[href="#${id}"] [data-ma-door-label]`),
-     to: () => view.querySelector('[data-ma-title]'),
+     door: view.querySelector(`ma-row[href="#${id}"] [data-ma-door-label]`),
    });
 
    // Back to the list: the title goes back into the row's label.
-   const backToList = id => go(showList, {
+   const backToList = id => transition(showList, {
      type: 'back',
-     from: view.querySelector('[data-ma-title]'),
+     door: view.querySelector('[data-ma-title]'),
      to: () => view.querySelector(`ma-row[href="#${id}"] [data-ma-door-label]`),
    });
    ```
 
    `showRun` and `showList` are your own functions that render the view. If they render
-   asynchronously, make `update` async and await them before calling `to()`.
+   asynchronously, return their promise from `update`, so `to` runs after the new view is there.
 
 4. **To keep a marker on what you followed**, give items keys with `data-ma-follow` as for separate
    pages. `transition()` marks the followed item after `update`, and moves `data-ma-depth` one step

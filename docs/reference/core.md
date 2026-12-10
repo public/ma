@@ -88,7 +88,7 @@ typically by reading `--ma-off` and transitioning with `--ma-settle`. See
 | `hostConnected()` | Called by Lit. Sets `settled` to `!host.hasAttribute('data-unsettled')`. |
 | `unsettle()` | Sets `settled = false`, adds `data-unsettled` to the host, sets the host's inline `--ma-off` to `apart`. |
 | `settle()` | Sets `settled = true`, removes `data-unsettled`, sets the host's inline `--ma-off` to `0px`. |
-| `jolt()` | Removes `data-jolt`, forces a reflow, adds `data-jolt` again, and removes it on the host's next `animationend`. It does not change `settled` or `--ma-off`; the host's styles animate `[data-jolt]`. |
+| `jolt()` | Removes `data-jolt`, forces a reflow, adds `data-jolt` again, and removes it on the next `animationend` on the host or in its shadow root. It does not change `settled` or `--ma-off`; the host's styles animate `[data-jolt]`. `ma-field` jolts through it. |
 
 None of the methods request a Lit update.
 
@@ -200,7 +200,7 @@ class DwellController implements ReactiveController {
   scroll: () => void;   // window scroll listener: state.scrolled()
   constructor(host: DwellHost, options?: DwellControllerOptions);
   hostConnected(): void;
-  hostDisconnected(): void;
+  hostDisconnected(): void;   // also drops a pending change (state.cancel())
 }
 ```
 
@@ -260,7 +260,7 @@ without them. See [Move between pages](../how-to/move-between-pages.md).
 | --- | --- | --- |
 | `data-ma-depth="<n>"` | `<html>` | The page's depth, a number. Missing means `0`. |
 | `data-ma-title` | one element | The page's title. It takes the view transition name `ma-title` only in a navigation that starts from, or returns to, a door. |
-| `data-ma-door` | any element with `href` | A door: an `<a>` or an `ma-row`. Matched to a URL by pathname and search. |
+| `data-ma-door` | any element with `href` | A door: an `<a>` or an `ma-row`. Matched to a URL by pathname, search and hash (so hash routes have doors too). |
 | `data-ma-door-label` | inside a door | The part of the door that becomes the next page's title. Without one, the door element itself. |
 | `data-ma-corridor` | any element | Read by `rooms.css`, not by the script: named `ma-corridor`, it does not animate. |
 | `data-ma-door-from` | `<html>` | Written by the script after a navigation that started from a door: the pathname and search of the page the navigation came from. |
@@ -370,6 +370,7 @@ Runs `update` inside a same-document view transition, for single-page apps.
 | `update` | none | Changes the page. It is awaited, so it may return a promise that resolves once the DOM has changed. |
 | `options.type` | `'across'` | The view transition type: `'deeper'`, `'back'`, `'across'` or any other string `rooms.css` or the app styles. |
 | `options.door` | none | A door element. It is lent the title's name (`lend()`) for the old snapshot; the name is given back before `update` runs. |
+| `options.to` | the new view's `[data-ma-title]` | With `door`: finds, after `update`, the element that takes the title's name in the new snapshot. Its name is cleared when the transition finishes. Going back, pass the door the title returns to. |
 
 After `update` it marks the followed item (`follow()`); when `update` left `data-ma-depth` as it
 was, a `'deeper'` transition raises it by one and a `'back'` transition lowers it by one (not
@@ -394,8 +395,8 @@ link.addEventListener('click', async e => {
 function doorFor(url: string, root: ParentNode = document): HTMLElement | null;
 ```
 
-Returns the first `[data-ma-door][href]` in `root` whose `href` has the same pathname and search as
-`url` (both resolved against `location.href`): its `[data-ma-door-label]` if it has one, else the
+Returns the first `[data-ma-door][href]` in `root` whose `href` has the same pathname, search and
+hash as `url` (both resolved against `location.href`): its `[data-ma-door-label]` if it has one, else the
 door itself. Returns `null` when there is no match.
 
 ### lend

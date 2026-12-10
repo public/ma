@@ -15,7 +15,8 @@
 const NAME = 'ma-title';
 const TRAIL = 'ma-follow', KEYED = 'ma-follow-keyed';
 const depth = (doc: Document = document): number => Number(doc.documentElement.dataset.maDepth || 0);
-const same = (a: string, b: string): boolean => { try { const x = new URL(a, location.href), y = new URL(b, location.href); return x.pathname === y.pathname && x.search === y.search; } catch { return false; } };
+/* the same place: path, query and, for hash routes, the hash too */
+const same = (a: string, b: string): boolean => { try { const x = new URL(a, location.href), y = new URL(b, location.href); return x.pathname === y.pathname && x.search === y.search && x.hash === y.hash; } catch { return false; } };
 
 export function doorFor(url: string, root: ParentNode = document): HTMLElement | null {
   const link = [...root.querySelectorAll<HTMLElement>('[data-ma-door][href]')].find(a => same(a.getAttribute('href')!, url));
@@ -96,7 +97,7 @@ async function focusIn(el: HTMLElement | null): Promise<void> {
 /* single-page apps: run update() (which changes state and resolves when the DOM has settled)
    inside a transition of the given type. The followed item is marked again after update(); when
    update() leaves data-ma-depth as it was, a 'deeper' or 'back' transition moves it one step. */
-export async function transition(update: () => unknown, { type = 'across', door }: { type?: string; door?: HTMLElement } = {}): Promise<void> {
+export async function transition(update: () => unknown, { type = 'across', door, to }: { type?: string; door?: HTMLElement; to?: () => HTMLElement | null } = {}): Promise<void> {
   const before = depth(), byKey = keyed;
   const run = async () => {
     await update();
@@ -106,9 +107,16 @@ export async function transition(update: () => unknown, { type = 'across', door 
   let el: HTMLElement | null = null;
   if (!document.startViewTransition) el = await run();
   else {
+    /* through a door: the door is the title in the old view; in the new, `to` (by default the new
+       view's [data-ma-title]; going back, pass the door the title returns to) */
     const giveBack = door ? lend(door) : null;
-    const vt = document.startViewTransition({ update: async () => { giveBack?.(); el = await run(); }, types: [type] });
+    let title: HTMLElement | null = null;
+    const vt = document.startViewTransition({ update: async () => {
+      giveBack?.(); el = await run();
+      if (door) { title = to ? to() : document.querySelector<HTMLElement>('[data-ma-title]'); if (title) title.style.viewTransitionName = NAME; }
+    }, types: [type] });
     await vt.finished.catch(() => {});
+    (title as HTMLElement | null)?.style.setProperty('view-transition-name', '');
   }
   if (byKey) await focusIn(el);
 }
