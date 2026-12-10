@@ -37,8 +37,8 @@ export class MaBand extends LitElement {
     :host { display: block; color: var(--ma-fg-2);
       --t: var(--ma-productive); --move: var(--ma-productive-spatial); --fade: var(--ma-productive-effects); }
     :host([motion="expressive"]) { --t: var(--ma-expressive); --move: var(--ma-expressive-spatial); --fade: var(--ma-expressive-effects); }
-    .words { margin: 0; font: var(--ma-weight-medium) .875rem / var(--ma-lh) var(--ma-sans); }
-    .value { font: var(--ma-weight-medium) 1rem / 1 var(--ma-mono); font-variant-numeric: tabular-nums; color: var(--ma-fg); }
+    .words { margin: 0; font: var(--ma-weight-medium) var(--ma-size-label) / var(--ma-lh) var(--ma-sans); }
+    .value { font: var(--ma-weight-medium) var(--ma-size-body) / 1 var(--ma-mono); font-variant-numeric: tabular-nums; color: var(--ma-fg); }
     .over { color: var(--ma-a-text); white-space: nowrap; }
     /* the track: three half-baselines, half a baseline under the words */
     .track { position: relative; height: calc(var(--ma-h) * 3); margin-top: var(--ma-h); pointer-events: none; }

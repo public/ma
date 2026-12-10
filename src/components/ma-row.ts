@@ -77,13 +77,13 @@ export class MaRow extends LitElement {
     :host([href]) { cursor: pointer; }
     :host([href]:hover), :host([href]:focus-visible) { background: var(--ma-raised); outline: 0; }
     ma-status { grid-column: 1; grid-row: 2; align-self: center; justify-self: center; z-index: 1; }
-    .id { grid-column: var(--ma-row-id); grid-row: 2; min-width: 0; overflow: hidden; white-space: nowrap; font: var(--ma-weight) .8125rem / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); z-index: 1; }
+    .id { grid-column: var(--ma-row-id); grid-row: 2; min-width: 0; overflow: hidden; white-space: nowrap; font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); z-index: 1; }
     /* The rule runs from the content edge to the row's end, under the end text; the state mark
        hangs outside it, in the first column. */
     .rule { grid-column: 2 / -1; grid-row: 5; align-self: end; height: 1px; background: var(--ma-rule); }
-    .name { grid-column: var(--ma-row-main); grid-row: 2; min-width: 0; font: var(--ma-weight-medium) .9375rem / var(--ma-lh) var(--ma-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 1; }
-    .sub { grid-column: var(--ma-row-main); grid-row: 3; min-width: 0; white-space: nowrap; overflow: clip; overflow-clip-margin: .25em; text-overflow: ellipsis; font: var(--ma-weight) .764rem / var(--ma-h) var(--ma-mono); color: var(--ma-fg-2); z-index: 1; }
-    .end { grid-column: var(--ma-row-end); grid-row: 2; justify-self: end; font: var(--ma-weight) .8125rem / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); z-index: 1; }
+    .name { grid-column: var(--ma-row-main); grid-row: 2; min-width: 0; font: var(--ma-weight-medium) var(--ma-size-control) / var(--ma-lh) var(--ma-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 1; }
+    .sub { grid-column: var(--ma-row-main); grid-row: 3; min-width: 0; white-space: nowrap; overflow: clip; overflow-clip-margin: .25em; text-overflow: ellipsis; font: var(--ma-weight) var(--ma-size-micro) / var(--ma-h) var(--ma-mono); color: var(--ma-fg-2); z-index: 1; }
+    .end { grid-column: var(--ma-row-end); grid-row: 2; justify-self: end; font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); z-index: 1; }
     /* Progress is the rule: while it runs the rule fills from the content edge, so nothing is
        squeezed between the row's text and its rule and nothing moves when the form changes. */
     .bar { grid-column: 2 / -1; grid-row: 5; align-self: end; height: calc(var(--ma-h) / 3); background: var(--ma-rule); position: relative; overflow: hidden; z-index: 1; }
@@ -101,7 +101,7 @@ export class MaRow extends LitElement {
     /* held for a person: the done steps stay live; colour A only on the held step, hollow */
     .bar.held i[data-s="now"] { background: none; box-shadow: inset 0 0 0 1px var(--ma-a-text); }
     /* the word that goes with colour A on the rule, under the end, on the sub line */
-    .word { grid-column: var(--ma-row-end); grid-row: 3; justify-self: end; white-space: nowrap; font: var(--ma-weight) .764rem / var(--ma-h) var(--ma-mono); color: var(--ma-a-text); z-index: 1; }
+    .word { grid-column: var(--ma-row-end); grid-row: 3; justify-self: end; white-space: nowrap; font: var(--ma-weight) var(--ma-size-micro) / var(--ma-h) var(--ma-mono); color: var(--ma-a-text); z-index: 1; }
     /* [mark]: the fill drawn by hand, on the rule: the renderer's pixels for the drawn part, none until they come */
     .stroke { grid-column: 2 / -1; grid-row: 5; align-self: end; justify-self: start; height: calc(var(--ma-h) / 3); z-index: 1;
       width: calc(var(--p, 0) * 100%); min-width: .6em; transition: width var(--ma-productive) var(--ma-productive-spatial);
@@ -115,7 +115,7 @@ export class MaRow extends LitElement {
     }
     /* small text, so half-baseline lines (a wrapped reason is not double-spaced), and half a baseline
        under it: one line takes a baseline, each more line half of one */
-    .why { grid-column: var(--ma-row-wide); grid-row: 4; min-width: 0; overflow-wrap: anywhere; font: var(--ma-weight) .764rem / var(--ma-h) var(--ma-mono); padding-bottom: var(--ma-h); color: var(--ma-fg); z-index: 1; }
+    .why { grid-column: var(--ma-row-wide); grid-row: 4; min-width: 0; overflow-wrap: anywhere; font: var(--ma-weight) var(--ma-size-micro) / var(--ma-h) var(--ma-mono); padding-bottom: var(--ma-h); color: var(--ma-fg); z-index: 1; }
     .why b { font-weight: inherit; color: var(--ma-a-text); }
     /* the moiré: beside the row, from the middle of the gutter to its right out to the page's edge
        (--ma-g and --ma-m come from .ma-grid), so half a gutter keeps it clear of the end text */

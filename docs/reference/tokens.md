@@ -217,6 +217,15 @@ Components have no breakpoints of their own; they read these tokens.
 | `--ma-weight` | `400` | `400` | every part | Weight of running text and the machine voice. |
 | `--ma-weight-medium` | `500` | `500` | controls, labels | Weight of interface labels and controls. |
 | `--ma-weight-strong` | `600` | `600` | emphasis, buttons, headings in parts | Weight for emphasis. |
+| `--ma-root-size` | `100%` | `112.5%` from 64rem | the page | The root font size: every rem in ma follows it. |
+| `--ma-size-body` | `var(--ma-r3)` | same | running text | Size of running text. |
+| `--ma-size-lede` | `var(--ma-b3)` | same | ledes, reading lines | Size of a lede. |
+| `--ma-size-large` | `1.0625 × --ma-unit` | same | headings inside parts, docs text | Size a step above running text. |
+| `--ma-size-control` | `0.9375 × --ma-unit` | same | inputs, row names, choices | Size of controls' text. |
+| `--ma-size-label` | `0.875 × --ma-unit` | same | buttons, labels, notes, tables | Size of labels. |
+| `--ma-size-small` | `0.8125 × --ma-unit` | same | the machine voice's ids, secondary text, code | Size of secondary text. |
+| `--ma-size-micro` | `var(--ma-b2)` | same | small machine labels | Size of the smallest labels. |
+| `--ma-size-tiny` | `0.7 × --ma-unit` | same | key caps | Size of key caps. |
 | `--ma-display-2-size` | `var(--ma-r5)` | `var(--ma-r6)` | `<ma-headline size="2">` | Font size of a size 2 headline. |
 | `--ma-display-2-lines` | `2` | `3` | `<ma-headline size="2">` | Line height of a size 2 headline, in baselines. |
 | `--ma-break-column` | `auto` | `2 / 12` | `<ma-headline break>` | `grid-column` of a headline with `break`. |

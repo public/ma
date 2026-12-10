@@ -24,18 +24,18 @@ export class MaField extends LitElement {
   };
   static styles = [base, css`
     :host { display: block; }
-    label { display: grid; font: var(--ma-weight-medium) .764rem / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); letter-spacing: .02em; }
+    label { display: grid; font: var(--ma-weight-medium) var(--ma-size-micro) / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); letter-spacing: .02em; }
     input {
       height: calc(var(--ma-h) * var(--ma-control)); margin: 0; padding: 0 var(--ma-r3); border: 0; outline: 0;
       background: var(--ma-raised); color: var(--ma-fg); box-shadow: inset 0 0 0 1px var(--ma-rule);
-      font: var(--ma-weight) .9375rem / 1 var(--ma-mono); letter-spacing: 0;
+      font: var(--ma-weight) var(--ma-size-control) / 1 var(--ma-mono); letter-spacing: 0;
       transition: box-shadow var(--ma-t2) var(--ma-glide);
     }
     input:focus { box-shadow: inset 0 0 0 1.5px var(--ma-fg-2); }
     :host([refused]) input { box-shadow: inset 0 0 0 1.5px var(--ma-a-text); }
     :host([data-jolt]) input { animation: jolt var(--ma-t4) var(--ma-settle); }
     @keyframes jolt { 18% { translate: -4px 0; } 36% { translate: 3px 0; } 54% { translate: -2px 0; } 72% { translate: 1px 0; } }
-    .msg { margin: 0; min-height: var(--ma-lh); font: var(--ma-weight) .8125rem / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); }
+    .msg { margin: 0; min-height: var(--ma-lh); font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); }
     :host([refused]) .msg { color: var(--ma-a-text); }
   `];
 

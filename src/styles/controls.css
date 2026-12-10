@@ -13,7 +13,7 @@
   :where(button, .ma-btn) {
     display: inline-flex; align-items: center; justify-content: center; gap: var(--ma-r2);
     height: calc(var(--ma-h) * var(--ma-control)); padding: 0 var(--ma-r4); border: 0; cursor: pointer;
-    font: var(--ma-weight-strong) .875rem / 1 var(--ma-sans); white-space: nowrap; text-decoration: none;
+    font: var(--ma-weight-strong) var(--ma-size-label) / 1 var(--ma-sans); white-space: nowrap; text-decoration: none;
     background: var(--ma-act-bg); color: var(--ma-act-fg);
     border-radius: var(--ma-r3); corner-shape: squircle;
     transition: background var(--ma-t2) var(--ma-glide), color var(--ma-t2), transform var(--ma-t1) var(--ma-glide);
@@ -32,13 +32,13 @@
   :where(button.ma-link:disabled) { background: none; box-shadow: none; color: var(--ma-disabled-fg); }
 
   /* a label around a control: its words on one baseline line, the control under it */
-  :where(label.ma-label) { display: grid; font: var(--ma-weight-medium) .764rem / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); letter-spacing: .02em; }
+  :where(label.ma-label) { display: grid; font: var(--ma-weight-medium) var(--ma-size-micro) / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); letter-spacing: .02em; }
 
   /* text inputs and selects */
   :where(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=hidden], [type=submit], [type=button]), select) {
     height: calc(var(--ma-h) * var(--ma-control)); padding: 0 var(--ma-r3); border: 0; outline-offset: 3px;
     background: var(--ma-raised); color: var(--ma-fg); box-shadow: inset 0 0 0 1px var(--ma-rule);
-    font: var(--ma-weight) .9375rem / 1 var(--ma-mono); letter-spacing: 0;
+    font: var(--ma-weight) var(--ma-size-control) / 1 var(--ma-mono); letter-spacing: 0;
     border-radius: var(--ma-r3); corner-shape: squircle;
     transition: box-shadow var(--ma-t2) var(--ma-glide);
   }
@@ -49,7 +49,7 @@
   :where(textarea) {
     display: block; min-height: calc(var(--ma-h) * var(--ma-control) * 2); padding: calc(var(--ma-h) / 2) var(--ma-r3); border: 0; resize: vertical;
     background: var(--ma-raised); color: var(--ma-fg); box-shadow: inset 0 0 0 1px var(--ma-rule);
-    font: var(--ma-weight) .8125rem / var(--ma-lh) var(--ma-mono); border-radius: var(--ma-r2); corner-shape: squircle;
+    font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-mono); border-radius: var(--ma-r2); corner-shape: squircle;
   }
   @supports not (corner-shape: squircle) { :where(input, select, textarea) { border-radius: var(--ma-r1); } }
   :where(input, select, textarea):focus { box-shadow: inset 0 0 0 1.5px var(--ma-fg-2); }
@@ -62,7 +62,7 @@
      words, so the whole line is the target */
   :where(label:has(> input[type=checkbox], > input[type=radio])) {
     display: inline-flex; align-items: center; gap: var(--ma-r2); min-height: calc(var(--ma-h) * var(--ma-control));
-    font: var(--ma-weight) .9375rem / var(--ma-lh) var(--ma-sans); color: var(--ma-fg); cursor: pointer;
+    font: var(--ma-weight) var(--ma-size-control) / var(--ma-lh) var(--ma-sans); color: var(--ma-fg); cursor: pointer;
   }
   :where(input[type=checkbox], input[type=radio]) {
     appearance: none; flex: none; display: inline-grid; place-items: center; width: 1.125rem; height: 1.125rem; margin: 0;
@@ -88,11 +88,11 @@
     display: grid; grid-template-columns: auto 1fr; gap: 0 var(--ma-r2); align-items: baseline;
     padding: calc(var(--ma-h) / 2) var(--ma-r3); min-height: calc(var(--ma-h) * var(--ma-control));
     box-shadow: inset 0 0 0 1px var(--ma-rule); border-radius: var(--ma-r3); corner-shape: squircle; cursor: pointer;
-    font: var(--ma-weight-medium) .9375rem / var(--ma-lh) var(--ma-sans);
+    font: var(--ma-weight-medium) var(--ma-size-control) / var(--ma-lh) var(--ma-sans);
     transition: box-shadow var(--ma-t2) var(--ma-glide), background var(--ma-t2);
   }
   :where(label.ma-choice) > input { align-self: center; }
   :where(label.ma-choice) > :not(input) { grid-column: 2; }
-  :where(label.ma-choice) small { font: var(--ma-weight) .8125rem / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); }
+  :where(label.ma-choice) small { font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); }
   :where(label.ma-choice):has(input:checked) { box-shadow: inset 0 0 0 1.5px var(--ma-fg); background: var(--ma-raised); }
 }

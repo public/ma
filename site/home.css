@@ -10,10 +10,10 @@
 .sample, .outcomes { margin-top: calc(var(--ma-lh) * 3); }
 .sample > *, .outcomes > * { grid-column: 1 / -1; }
 #runs { margin-top: var(--ma-lh); }
-.note { margin-top: var(--ma-lh); font: var(--ma-weight) .875rem / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); max-width: 40rem; }
+.note { margin-top: var(--ma-lh); font: var(--ma-weight) var(--ma-size-label) / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); max-width: 40rem; }
 .outcome { display: grid; grid-template-columns: subgrid; row-gap: 0; padding: var(--ma-h) 0; box-shadow: inset 0 -1px var(--ma-rule); }
 .outcome:first-of-type { margin-top: var(--ma-lh); box-shadow: inset 0 1px var(--ma-rule), inset 0 -1px var(--ma-rule); }
-.outcome b { grid-column: 1 / -1; font: var(--ma-weight) 1.236rem / var(--ma-lh) var(--ma-serif); }
+.outcome b { grid-column: 1 / -1; font: var(--ma-weight) var(--ma-size-lede) / var(--ma-lh) var(--ma-serif); }
 .outcome span { grid-column: 1 / -1; font-family: var(--ma-sans); color: var(--ma-fg-2); }
 @media (min-width: 64rem) {
   .outcome b { grid-column: 1 / span 5; }
