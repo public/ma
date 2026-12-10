@@ -75,7 +75,7 @@ function markdown(dir) {
 <link rel="stylesheet" href="/src/ma.css">
 <link rel="stylesheet" href="/src/styles/rooms.css">
 <link rel="stylesheet" href="/docs/docs.css">
-<script type="module" src="/docs/docs.js"></script>
+<script type="module" src="/docs/docs.js" blocking="render"></script>
 </head>
 <body class="ma-light">
 <header class="corridor" data-ma-corridor><b><a href="/">ma</a></b><nav><a href="/docs/"${rel === 'README.md' ? ' aria-current=page' : ''}>docs</a><a href="/docs/rooms.html">examples</a><a href="/storybook/">storybook</a></nav><span></span></header>
