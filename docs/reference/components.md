@@ -527,6 +527,7 @@ None.
 
 | Property | Use |
 | --- | --- |
+| `--ma-display-weight` | Weight of the headline; its optical size follows its size. |
 | `--ma-display-1-size`, `--ma-display-1-lines` | Font size and height in baselines for `size="1"`. |
 | `--ma-display-2-size`, `--ma-display-2-lines` | Font size and height in baselines for `size="2"`. |
 | `--ma-break-column` | `grid-column` with `break` set, as a child of `.ma-grid`. |

@@ -12,6 +12,7 @@
     "site": "npm run build && node scripts/site.mjs",
     "check:private": "node scripts/check-private.mjs",
     "check:type": "node scripts/check-type.mjs",
+    "check:reference": "node scripts/check-reference.mjs",
     "check:package": "node scripts/check-package.mjs"
   },
   "license": "UNLICENSED",
@@ -44,6 +45,9 @@
     "dist",
     "src/styles",
     "src/fonts",
-    "src/ma.css"
+    "src/ma.css",
+    "AGENTS.md",
+    "docs/reference",
+    "skills"
   ]
 }
