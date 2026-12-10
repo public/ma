@@ -1,0 +1,121 @@
+/* Checks an app can run on its own pages, the same ones ma's tests use: whole half-baselines,
+   text contrast, and nothing running off the page sideways. Run them in a browser test, or paste
+   `(await import('/node_modules/ma/dist/core/checks.js')).checkPage()` into the console of a page.
+   They measure what the page renders, so they catch what reading the code misses (a part clipped at
+   the window's edge, text below its contrast floor on one tint). */
+
+/** the half-baseline (--ma-h) in px, as the page resolves it */
+export function halfBaselinePx(el: Element = document.documentElement): number {
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:absolute;visibility:hidden;height:var(--ma-h)';
+  (el.shadowRoot ?? document.body).append(probe);
+  const h = probe.getBoundingClientRect().height;
+  probe.remove();
+  return h;
+}
+
+/** whether an element's height is a whole number of half-baselines */
+export function onRhythm(el: Element): { height: number; h: number; units: number; ok: boolean } {
+  const h = halfBaselinePx();
+  const height = el.getBoundingClientRect().height;
+  const units = height / h;
+  /* layout rounds each line to 1/64 px, so allow half a pixel overall, however many lines */
+  return { height, h, units, ok: Math.abs(height - Math.round(units) * h) < 0.5 && Math.round(units) > 0 };
+}
+
+/** a computed colour as [r, g, b, alpha] */
+export function rgb(c: string): [number, number, number, number] {
+  const probe = document.createElement('div');
+  probe.style.color = c; document.body.append(probe);
+  const v = getComputedStyle(probe).color; probe.remove();
+  const m = v.match(/[\d.]+/g)!.map(Number);
+  if (v.startsWith('color(srgb')) return [m[0] * 255, m[1] * 255, m[2] * 255, m[3] ?? 1];
+  return [m[0], m[1], m[2], m[3] ?? 1];
+}
+/** a colour with alpha laid over an opaque one */
+export function over(top: string, under: string): string {
+  const [r, g, b, a] = rgb(top), [R, G, B] = rgb(under);
+  return `rgb(${r * a + R * (1 - a)}, ${g * a + G * (1 - a)}, ${b * a + B * (1 - a)})`;
+}
+const lin = (v: number) => (v /= 255, v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+export const luminance = (c: string): number => { const [r, g, b] = rgb(c); return .2126 * lin(r) + .7152 * lin(g) + .0722 * lin(b); };
+/** WCAG contrast between two colours */
+export function contrast(a: string, b: string): number {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x + .05) / (y + .05);
+}
+/** the colour a custom property resolves to on an element */
+export function token(el: Element, name: string): string {
+  const probe = document.createElement('div');
+  probe.style.color = `var(${name})`; (el.shadowRoot ?? el).append(probe);
+  const v = getComputedStyle(probe).color; probe.remove();
+  return v;
+}
+
+/** the colour behind an element: its own and its ancestors' backgrounds laid over each other */
+export function backdrop(el: Element): string {
+  const layers: string[] = [];
+  for (let e: Element | null = el; e; e = e.parentElement ?? ((e.getRootNode() as ShadowRoot).host ?? null)) {
+    const bg = getComputedStyle(e).backgroundColor;
+    if (rgb(bg)[3] > 0) { layers.push(bg); if (rgb(bg)[3] >= 1) break; }
+  }
+  let colour = 'rgb(255, 255, 255)';
+  for (const c of layers.reverse()) colour = rgb(c)[3] >= 1 ? c : over(c, colour);
+  return colour;
+}
+
+export interface Finding { check: 'contrast' | 'rhythm' | 'overflow'; element: Element | null; detail: string }
+
+/* every element under root, shadow roots included */
+function* walk(root: Element | ShadowRoot): Generator<Element> {
+  for (const el of Array.from(root.children)) {
+    yield el;
+    if (el.shadowRoot) yield* walk(el.shadowRoot);
+    yield* walk(el);
+  }
+}
+/* inside a box that scrolls or clips sideways (a code block, a corridor that scrolls): reaching past the window there is by design */
+function inScroller(el: Element): boolean {
+  for (let e: Element | null = el.parentElement ?? ((el.getRootNode() as ShadowRoot).host ?? null); e && e !== document.documentElement; e = e.parentElement ?? ((e.getRootNode() as ShadowRoot).host ?? null)) {
+    if (/auto|scroll|hidden|clip/.test(getComputedStyle(e).overflowX)) return true;
+  }
+  return false;
+}
+const label = (el: Element) => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.classList.length ? '.' + [...el.classList].join('.') : '');
+
+/**
+ * Checks a page as rendered and returns what fails, empty when it passes:
+ * - contrast: every element with its own visible text against its backdrop, under `floor` (4.5);
+ * - rhythm: every block-level ma component (ma-*) and ma part (class .ma-*) whose height isn't a
+ *   whole number of half-baselines (a part an app marks data-ma-free is exempt);
+ * - overflow: the page scrolls sideways, or an element reaches past the window's edge (not inside a
+ *   box that scrolls sideways itself, and not one marked data-ma-bleed).
+ */
+export function checkPage(root: Element = document.body, { floor = 4.5 } = {}): Finding[] {
+  const found: Finding[] = [];
+  const width = document.documentElement.clientWidth;
+  if (document.documentElement.scrollWidth > width + 1) found.push({ check: 'overflow', element: null, detail: `the page scrolls sideways: ${document.documentElement.scrollWidth}px wide in a ${width}px window` });
+  for (const el of walk(root)) {
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || el.closest('[aria-hidden="true"]')) continue;
+    const box = el.getBoundingClientRect();
+    if (!box.width || !box.height) continue;
+    const text = Array.from(el.childNodes).some(n => n.nodeType === Node.TEXT_NODE && n.textContent!.trim());
+    if (text && cs.opacity !== '0') {
+      const ratio = contrast(cs.color, backdrop(el));
+      if (ratio < floor) found.push({ check: 'contrast', element: el, detail: `${label(el)}: text ${ratio.toFixed(2)}:1, under ${floor}:1` });
+    }
+    const ours = el.tagName.startsWith('MA-') || [...el.classList].some(c => c.startsWith('ma-') && c !== 'ma-grid' && c !== 'ma-sub' && c !== 'ma-light' && c !== 'ma-dark');
+    /* block-level boxes only: a glyph or chip set in a line of text (inline, inline-block…) sits on the line's rhythm */
+    /* block-level boxes a line or more tall: a glyph shorter than a line (a status shape) sits on its line */
+    if (ours && !el.hasAttribute('data-ma-free') && !cs.display.startsWith('inline') && cs.display !== 'contents' && box.height >= 2 * halfBaselinePx() - .5) {
+      const r = onRhythm(el);
+      if (!r.ok) found.push({ check: 'rhythm', element: el, detail: `${label(el)}: ${r.height.toFixed(1)}px is ${r.units.toFixed(2)} half-baselines` });
+    }
+    if (box.left < -1 || box.right > width + 1) {
+      const clipped = cs.position !== 'fixed' && !el.closest('[data-ma-bleed]') && !inScroller(el);
+      if (clipped) found.push({ check: 'overflow', element: el, detail: `${label(el)} reaches past the window: ${Math.round(box.left)}..${Math.round(box.right)}px of ${width}px` });
+    }
+  }
+  return found;
+}

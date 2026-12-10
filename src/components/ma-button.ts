@@ -4,6 +4,11 @@ import { base } from '../core/shared.js';
 /**
  * <ma-button> — something you can act on. Squircle, --ma-control half-baselines tall (three, or
  * four where the pointer is a finger).
+ * Use the filled default for the one action the screen or section exists for, and variant="quiet"
+ * for every other action: one filled button per decision, so the eye finds it first. Put it beside
+ * the thing it acts on, not in a toolbar elsewhere. Its words name the action and its object
+ * ("Rerun the failed jobs…"; an ellipsis when it asks something before acting). Going somewhere is
+ * a link, not a button.
  * @cssprop --ma-control
  * @cssprop --ma-disabled-bg @cssprop --ma-disabled-fg @cssprop --ma-disabled-edge - how it looks disabled
  * @attr {"quiet"} variant

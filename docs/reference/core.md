@@ -704,3 +704,28 @@ spanOf([{ time: '2026-12-01T10:00Z' }, { time: 1764583200000 }]);   // { from: â
 - [Components](./components.md)
 - [Motion](../explanation/motion.md)
 - [Foundation](../explanation/foundation.md)
+
+## Checks (`ma/core/checks.js`)
+
+Measures a page as the browser renders it, for an app's own tests or a page's console. The same
+helpers back ma's tests.
+
+| Export | Returns |
+| --- | --- |
+| `checkPage(root = document.body, { floor = 4.5 })` | `Finding[]`, empty when the page passes: text under the contrast `floor` against its backdrop; an ma component (`ma-*`) or part (`.ma-*`) whose height isn't a whole number of half-baselines; the page scrolling sideways, or an element reaching past the window. |
+| `onRhythm(el)` | `{ height, h, units, ok }`: whether `el` is a whole number of half-baselines tall. |
+| `halfBaselinePx(el?)` | `--ma-h` in px. |
+| `contrast(a, b)` | The WCAG ratio between two colours. |
+| `backdrop(el)` | The colour behind `el`: its own and its ancestors' backgrounds, laid over each other. |
+| `token(el, name)` | The colour a custom property resolves to on `el`. |
+| `rgb(c)`, `over(top, under)`, `luminance(c)` | Colour helpers. |
+
+A `Finding` is `{ check: 'contrast' | 'rhythm' | 'overflow', element, detail }`. Mark a deliberate
+break (something hung past the edge on purpose) `data-ma-bleed`, and a part an app sizes freely
+`data-ma-free`; the checks skip them.
+
+```js
+import { checkPage } from 'ma/core/checks.js';
+expect(checkPage()).to.deep.equal([]);
+```
+
