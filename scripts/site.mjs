@@ -72,6 +72,7 @@ function markdown(dir) {
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)} · ma</title>
+<link rel="icon" href="/assets/logos/ma/icon.svg" type="image/svg+xml"><link rel="icon" href="/assets/logos/ma/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="/assets/logos/ma/icon-180.png">
 <link rel="stylesheet" href="/src/ma.css">
 <link rel="stylesheet" href="/src/styles/rooms.css">
 <link rel="stylesheet" href="/docs/docs.css">

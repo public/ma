@@ -1,3 +1,5 @@
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/logos/ma/ma-dark.svg"><img src="assets/logos/ma/ma.svg" alt="ma" width="200"></picture>
+
 # ma
 
 A design system for Lit, built foundation first: one proportional scale, one baseline, one grid,
