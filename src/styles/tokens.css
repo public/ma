@@ -32,17 +32,18 @@
        or a variation axis of its own, and optical size always follows the type's size */
     --ma-weight: 400; --ma-weight-medium: 500; --ma-weight-strong: 600;
     --ma-display-weight: 380;
-    /* type sizes by role, from the unit (the ratio scale's own steps where a role sits on one), so a
-       different unit or typeface is tuned here once; no part of ma sets a font size of its own */
-    --ma-root-size: 100%;                      /* the page's root font size: every rem in ma follows it */
-    --ma-size-body: var(--ma-r3);              /* running text */
-    --ma-size-lede: var(--ma-b3);              /* a lede, a reading line */
-    --ma-size-large: calc(var(--ma-unit) * 1.0625);   /* headings inside parts, docs reading text */
-    --ma-size-control: calc(var(--ma-unit) * .9375);  /* inputs, row names, choices */
-    --ma-size-label: calc(var(--ma-unit) * .875);     /* buttons, labels, notes, tables */
-    --ma-size-small: calc(var(--ma-unit) * .8125);    /* the machine voice's ids, secondary text, code */
-    --ma-size-micro: var(--ma-b2);             /* small machine labels */
-    --ma-size-tiny: calc(var(--ma-unit) * .7);        /* key caps */
+    /* type sizes by role, on eighth-steps of the ratio: unit x ratio^(n / --ma-steps). Every
+       --ma-steps-th step is a whole step of the ratio scale, so text sizes and the r scale are one
+       family; a different ratio, unit or step count retunes them all. No part of ma sets a size. */
+    --ma-steps: 8;
+    --ma-size-lede: calc(var(--ma-unit) * pow(var(--ma-ratio), 4 / var(--ma-steps)));     /* a lede, a reading line */
+    --ma-size-large: calc(var(--ma-unit) * pow(var(--ma-ratio), 1 / var(--ma-steps)));    /* headings inside parts, docs reading text */
+    --ma-size-body: var(--ma-unit);                                                      /* running text */
+    --ma-size-control: calc(var(--ma-unit) * pow(var(--ma-ratio), -1 / var(--ma-steps))); /* inputs, row names, choices */
+    --ma-size-label: calc(var(--ma-unit) * pow(var(--ma-ratio), -2 / var(--ma-steps)));   /* buttons, labels, notes, tables */
+    --ma-size-small: calc(var(--ma-unit) * pow(var(--ma-ratio), -3 / var(--ma-steps)));   /* ids, secondary text, code */
+    --ma-size-micro: calc(var(--ma-unit) * pow(var(--ma-ratio), -4 / var(--ma-steps)));   /* small machine labels */
+    --ma-size-tiny: calc(var(--ma-unit) * pow(var(--ma-ratio), -6 / var(--ma-steps)));    /* key caps */
     --ma-display-2-size: var(--ma-r5); --ma-display-2-lines: 2;
     --ma-break-column: auto;                   /* where a headline with [break] starts */
     --ma-row-id: 2 / 4; --ma-row-main: 4 / 10; --ma-row-end: 10 / 13; --ma-row-wide: 4 / -1;
