@@ -2,6 +2,7 @@ import { fixture, html, expect } from '@open-wc/testing';
 import '../src/elements/ma-headline.js';
 import '../src/elements/ma-mix.js';
 import '../src/elements/ma-mark.js';
+import { setViewport } from '@web/test-runner-commands';
 import { halfBaselinePx } from './rhythm.js';
 
 describe('ma-headline', () => {
@@ -31,5 +32,27 @@ describe('ma-headline', () => {
     expect(layer.querySelector('ma-mark')!.hasAttribute('bare')).to.be.true;
     expect(mix.querySelector('ma-mark')!.hasAttribute('bare')).to.be.false;
     await expect(el).to.be.accessible();
+  });
+  describe('break, as a child of .ma-grid', () => {
+    afterEach(() => setViewport({ width: 800, height: 600 }));
+    it('takes --ma-break-column, though the grid places its other children', async () => {
+      const g = await fixture(html`<div class="ma-grid"><ma-headline break style="--ma-break-column: 3 / 6">Build less.</ma-headline></div>`);
+      const cs = getComputedStyle(g.firstElementChild!);
+      expect([cs.gridColumnStart, cs.gridColumnEnd]).to.deep.equal(['3', '6']);
+    });
+    it('sits on the content columns on a phone, and reaches out on a wide screen', async () => {
+      await setViewport({ width: 390, height: 800 });
+      const g = await fixture(html`<div class="ma-grid"><ma-headline break>Build less.</ma-headline><p>Ship.</p></div>`);
+      const [h, p] = [...g.children].map(e => e.getBoundingClientRect());
+      expect(h.left).to.equal(p.left); expect(h.right).to.equal(p.right);
+      await setViewport({ width: 1280, height: 800 });
+      expect(getComputedStyle(g.firstElementChild!).gridColumnEnd).to.equal('12');
+    });
+  });
+  it('lays its grain over a dark page instead of multiplying it away', async () => {
+    const d = await fixture(html`<div class="ma-dark"><ma-headline organic>Build less.</ma-headline></div>`);
+    const l = await fixture(html`<div class="ma-light"><ma-headline organic>Build less.</ma-headline></div>`);
+    expect(getComputedStyle(d.firstElementChild!, '::before').mixBlendMode).to.equal('normal');
+    expect(getComputedStyle(l.firstElementChild!, '::before').mixBlendMode).to.equal('multiply');
   });
 });

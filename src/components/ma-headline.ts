@@ -11,7 +11,8 @@ import { LitElement, html, css } from 'lit';
  * @attr level - heading level for assistive tech (default 1)
  * @attr {"1"|"2"} size @attr break @attr organic
  * @cssprop --ma-display-weight @cssprop --ma-display-1-size @cssprop --ma-display-1-lines @cssprop --ma-display-2-size
- * @cssprop --ma-display-2-lines @cssprop --ma-break-column - where [break] starts (default 2 / 12 on wide screens)
+ * @cssprop --ma-display-2-lines @cssprop --ma-break-column - where [break] sits as a child of .ma-grid (layout.css;
+ *   the content columns, 2 / 12 on wide screens)    @cssprop --ma-mark-blend - the grain's blend
  */
 const grain = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .4 0 0 0 0 .4 0 0 0 0 .42 0 0 0 .28 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>`).replace(/%2523/g, '%23')}")`;
 
@@ -27,7 +28,9 @@ export class MaHeadline extends LitElement {
       letter-spacing: -.035em; text-wrap: balance;
     }
     :host([organic])::before {
-      content: ""; position: absolute; pointer-events: none; mix-blend-mode: multiply; opacity: .4;
+      content: ""; position: absolute; pointer-events: none; opacity: .4;
+      /* inked into a light page; laid over a dark one, where multiply would leave no trace */
+      mix-blend-mode: var(--ma-mark-blend, multiply);
       /* Off the window's left edge (overflow that way never scrolls) and cut short of the right
          at a deliberate edge: a glimpse of a band larger than the page, not a box filled, and no
          sideways scroll. */
@@ -36,7 +39,6 @@ export class MaHeadline extends LitElement {
       -webkit-mask: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask: linear-gradient(transparent, #000 30%, #000 70%, transparent);
     }
     :host([size="2"]) { font-size: var(--ma-display-2-size); line-height: calc(var(--ma-lh) * var(--ma-display-2-lines)); letter-spacing: -.025em; }
-    :host([break]) { grid-column: var(--ma-break-column); }
   `;
   declare level: number;
   declare size: '1' | '2';

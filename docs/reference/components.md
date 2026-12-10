@@ -488,8 +488,8 @@ else `none`).
 | --- | --- | --- | --- | --- | --- |
 | `level` | `level` | `number` | `1` | no | Heading level for assistive technology (`aria-level`). |
 | `size` | `size` | `'1' \| '2'` | `'1'` | yes | Which display size and line count to use. |
-| `break` | `break` | `boolean` | `false` | yes | Place the heading at `--ma-break-column`. |
-| `organic` | `organic` | `boolean` | `false` | yes | Draw a band of noise texture behind the heading, fading out above and below. |
+| `break` | `break` | `boolean` | `false` | yes | As a child of `.ma-grid`, place the heading at `--ma-break-column` (the rule is in `layout.css`: a page's grid rule beats a component's own `:host` styles). |
+| `organic` | `organic` | `boolean` | `false` | yes | Draw a band of noise texture behind the heading, fading out above and below, blended by `--ma-mark-blend` (multiplied into a light page, laid over a dark one). |
 
 ### Slots
 
@@ -507,7 +507,8 @@ None.
 | --- | --- |
 | `--ma-display-1-size`, `--ma-display-1-lines` | Font size and height in baselines for `size="1"`. |
 | `--ma-display-2-size`, `--ma-display-2-lines` | Font size and height in baselines for `size="2"`. |
-| `--ma-break-column` | `grid-column` with `break` set. |
+| `--ma-break-column` | `grid-column` with `break` set, as a child of `.ma-grid`. |
+| `--ma-mark-blend` | The `organic` band's blend mode (default `multiply`). |
 
 Also reads `--ma-lh` and `--ma-serif`. The defaults of these tokens, and their wide-screen values,
 are listed in [Tokens](./tokens.md).

@@ -53,7 +53,7 @@ The baseline.
 The series and the baseline are declared on `:root, .ma-scale`. A custom property is computed where
 it is declared, so a different `--ma-unit` or `--ma-ratio` on part of a page takes effect only where
 the element also has the class `ma-scale`. `.ma-scale` redeclares `--ma-r1` to `--ma-r7`,
-`--ma-b2` to `--ma-b6`, `--ma-lh` and `--ma-h`. Tokens that `:root` sets from those
+`--ma-b2` to `--ma-b6`, the text sizes `--ma-size-*`, `--ma-lh` and `--ma-h`. Tokens that `:root` sets from those
 (`--ma-margin`, `--ma-gutter`, `--ma-chip`, `--ma-display-*-size`, `--ma-sheet-radius`) are not
 redeclared there and keep their `:root` values.
 
@@ -141,7 +141,7 @@ or `ma-dark` forces one, on the page or on any part of it; `base.css` also sets 
 | `--ma-disabled-edge` | `var(--ma-fg-2)` | `var(--ma-fg-2)` | Outline of a disabled button, filter, checkbox or radio (at least 3:1 on the page), and the fill of a checked one. |
 | `--ma-mix-layers` | `block` | `none` | `display` of the two colour layers in `<ma-mix>`: shown on light, hidden on dark. |
 | `--ma-mix-src` | `transparent` | `currentColor` | Colour of the source text in `<ma-mix>`: hidden under the layers on light, plain text on dark. |
-| `--ma-mark-blend` | `multiply` | `normal` | `mix-blend-mode` of `<ma-mark>`'s band (drawn by the app's ink renderer). |
+| `--ma-mark-blend` | `multiply` | `normal` | `mix-blend-mode` of `<ma-mark>`'s band (drawn by the app's ink renderer) and of `<ma-headline organic>`'s grain. |
 | `--ma-mark-opacity` | `1` | `.38` | Strength of `<ma-mark>`'s band: it mixes its colour toward `--ma-bg` by the rest. (`<ma-row mark>` draws on the rule, with no text over it, at full strength.) |
 
 Each surface block also sets `color-scheme` (`light` or `dark`), so the browser's own controls and
@@ -229,7 +229,7 @@ Components have no breakpoints of their own; they read these tokens.
 | `--ma-size-tiny` | unit × ratio^(−6/steps), 0.697 | same | key caps | Size of key caps. |
 | `--ma-display-2-size` | `var(--ma-r5)` | `var(--ma-r6)` | `<ma-headline size="2">` | Font size of a size 2 headline. |
 | `--ma-display-2-lines` | `2` | `3` | `<ma-headline size="2">` | Line height of a size 2 headline, in baselines. |
-| `--ma-break-column` | `auto` | `2 / 12` | `<ma-headline break>` | `grid-column` of a headline with `break`. |
+| `--ma-break-column` | `2 / -2` | `2 / 12` | `<ma-headline break>` in `.ma-grid` | `grid-column` of a headline with `break`: the content columns on phones. |
 | `--ma-row-id` | `2 / 4` | `2 / 3` | `<ma-row>` | `grid-column` of the id slot. |
 | `--ma-row-main` | `4 / 10` | `3 / 10` | `<ma-row>` | `grid-column` of the name and the sub line. |
 | `--ma-row-end` | `10 / 13` | | `<ma-row>` | `grid-column` of the end slot and the progress word. |
@@ -286,7 +286,7 @@ component's source documents with `@cssprop`; the others it reads without docume
 | `<ma-button>` | `--ma-control`, `--ma-disabled-bg`, `--ma-disabled-fg`, `--ma-disabled-edge` | `--ma-h`, `--ma-r2`, `--ma-r4`, `--ma-sans`, `--ma-act-bg`, `--ma-act-fg`, `--ma-act-hover`, `--ma-fg`, `--ma-b`, `--ma-t1`, `--ma-t2`, `--ma-glide` |
 | `<ma-field>` | | `--ma-control`, `--ma-h`, `--ma-lh`, `--ma-r3`, `--ma-sans`, `--ma-mono`, `--ma-fg`, `--ma-fg-2`, `--ma-raised`, `--ma-rule`, `--ma-a-text`, `--ma-t2`, `--ma-t4`, `--ma-glide`, `--ma-settle` |
 | `<ma-history>` | `--ma-history-inset`, `--ma-history-space`, `--ma-history-pitch`, `--ma-history-angle`, `--ma-history-ok`, `--ma-history-failed` | `--ma-h`, `--ma-lh`, `--ma-r1`, `--ma-b-text`, `--ma-a-text`, `--ma-productive`, `--ma-productive-effects` |
-| `<ma-headline>` | `--ma-display-1-size`, `--ma-display-1-lines`, `--ma-display-2-size`, `--ma-display-2-lines`, `--ma-break-column` | `--ma-lh`, `--ma-serif` |
+| `<ma-headline>` | `--ma-display-1-size`, `--ma-display-1-lines`, `--ma-display-2-size`, `--ma-display-2-lines`, `--ma-break-column` (from `layout.css`), `--ma-mark-blend` | `--ma-lh`, `--ma-serif` |
 | `<ma-mark>` | `--ma-a`, `--ma-mark-opacity`, `--ma-bg`, `--ma-mark-blend` | `--ma-a` (fallback `#ff48b0`), `--ma-bg` (fallback `#ffffff`) and `--ma-mark-opacity` (fallback `1`) are read by script when the band is asked for, again when the theme changes on `<html>` or in the system; call `paint()` after they change elsewhere; `--ma-mark-blend` (fallback `multiply`) |
 | `<ma-coachmark>` | `--ma-b-text`, `--ma-a-text`, `--ma-h`, `--ma-t4` | `--ma-h` and `--ma-t4` are read by script (through a probe element) when the mark is fitted and revealed |
 | `<ma-meta>` | | `--ma-h`, `--ma-lh`, `--ma-r3`, `--ma-mono`, `--ma-fg-2`, `--ma-rule` |

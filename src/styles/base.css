@@ -7,4 +7,7 @@
   body { margin: 0; background: var(--ma-bg); color: var(--ma-fg); font: var(--ma-weight) var(--ma-size-body) / var(--ma-lh) var(--ma-serif); font-optical-sizing: auto; }
   .ma-dark, .ma-light { background: var(--ma-bg); color: var(--ma-fg); }
   :where(h1, h2, h3, p, blockquote, figure) { margin: 0; }
+  /* hidden means hidden: every ma rule that sets display (.ma-sub, a part, a component's :host)
+     would otherwise beat the browser's own [hidden]. until-found keeps its own behaviour. */
+  :where([hidden]:not([hidden="until-found"])) { display: none !important; }
 }

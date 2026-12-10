@@ -24,6 +24,10 @@
   :where(.ma-quiet) { background: transparent; color: var(--ma-fg); box-shadow: inset 0 0 0 1.5px var(--ma-fg); }
   :where(.ma-quiet):hover:not(:disabled) { background: color-mix(in srgb, var(--ma-b) 14%, transparent); }
   :where(.ma-link) { background: none; color: var(--ma-b-text); padding: 0; height: auto; text-decoration: underline; text-underline-offset: .2em; font-weight: var(--ma-weight-medium); }
+  /* a link takes no fill under the pointer or press: it beats the button's hover and press above, as
+     their pseudo-classes outweigh the bare :where() */
+  :where(.ma-link):hover:not(:disabled) { background: none; }
+  :where(.ma-link):active:not(:disabled) { transform: none; }
   /* a disabled button, filled or quiet: a raised fill inside a --ma-disabled-edge outline (3:1 on the
      page), its label in --ma-disabled-fg (4.5:1 on the fill). It does not take hover or press. */
   :where(button:disabled, .ma-btn[aria-disabled="true"]) {
@@ -35,7 +39,7 @@
   :where(label.ma-label) { display: grid; font: var(--ma-weight-medium) var(--ma-size-micro) / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); letter-spacing: .02em; }
 
   /* text inputs and selects */
-  :where(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=hidden], [type=submit], [type=button]), select) {
+  :where(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=hidden], [type=submit], [type=button], [type=reset], [type=image]), select) {
     height: calc(var(--ma-h) * var(--ma-control)); padding: 0 var(--ma-r3); border: 0; outline-offset: 3px;
     background: var(--ma-raised); color: var(--ma-fg); box-shadow: inset 0 0 0 1px var(--ma-rule);
     font: var(--ma-weight) var(--ma-size-control) / 1 var(--ma-mono); letter-spacing: 0;

@@ -68,13 +68,16 @@
   /* Callouts: a tinted panel that says what happened and what to do. Banners: the same, across the
      page, for the state of the whole page (stale, offline). */
   :where(.ma-callout, .ma-banner) {
+    --ma-stripe: var(--ma-fg-2);
     padding: var(--ma-h) var(--ma-r3); font: var(--ma-weight) var(--ma-size-label) / var(--ma-lh) var(--ma-sans);
-    background: color-mix(in srgb, var(--ma-fg) 6%, transparent); box-shadow: inset 3px 0 var(--ma-fg-2);
+    background: color-mix(in srgb, var(--ma-fg) 6%, transparent); box-shadow: inset 3px 0 var(--ma-stripe);
   }
-  :where(.ma-callout[data-tone="problem"], .ma-banner[data-tone="problem"]) { background: color-mix(in srgb, var(--ma-a) 10%, transparent); box-shadow: inset 3px 0 var(--ma-a-text); }
-  :where(.ma-callout[data-tone="live"], .ma-banner[data-tone="live"]) { background: color-mix(in srgb, var(--ma-live) 18%, transparent); box-shadow: inset 3px 0 var(--ma-live-text); }
-  :where(.ma-callout[data-tone="info"], .ma-banner[data-tone="info"]) { background: color-mix(in srgb, var(--ma-b) 9%, transparent); box-shadow: inset 3px 0 var(--ma-b-text); }
-  :where(.ma-banner) { position: sticky; top: 0; z-index: 20; box-shadow: inset 0 -1px var(--ma-rule); }
+  /* a banner is ruled below; only a toned one is striped too. Tones set the stripe's colour, not the
+     shadow, so a banner keeps its rule whatever its tone */
+  :where(.ma-banner) { --ma-stripe: transparent; position: sticky; top: 0; z-index: 20; box-shadow: inset 3px 0 var(--ma-stripe), inset 0 -1px var(--ma-rule); }
+  :where(.ma-callout[data-tone="problem"], .ma-banner[data-tone="problem"]) { background: color-mix(in srgb, var(--ma-a) 10%, transparent); --ma-stripe: var(--ma-a-text); }
+  :where(.ma-callout[data-tone="live"], .ma-banner[data-tone="live"]) { background: color-mix(in srgb, var(--ma-live) 18%, transparent); --ma-stripe: var(--ma-live-text); }
+  :where(.ma-callout[data-tone="info"], .ma-banner[data-tone="info"]) { background: color-mix(in srgb, var(--ma-b) 9%, transparent); --ma-stripe: var(--ma-b-text); }
 
   /* The place nav: places with counts. A bar at the bottom of a phone, within reach of the thumb;
      in the top bar on wide screens (placed by --ma-nav-* tokens).

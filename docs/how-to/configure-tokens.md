@@ -148,7 +148,7 @@ need more, because a custom property is worked out where it is declared, and des
 the result:
 
 - **The scale.** Add the `ma-scale` class where you change `--ma-unit` or `--ma-ratio`, so the
-  steps and the baseline are worked out again there. Also set `line-height: var(--ma-lh)` on it,
+  steps, the text sizes and the baseline are worked out again there. Also set `line-height: var(--ma-lh)` on it,
   so its plain text follows the new baseline, and declare again the tokens made from the steps
   that you use inside it (the grid's margin and gutter, `--ma-chip`, the display sizes):
 

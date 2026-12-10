@@ -68,6 +68,7 @@ Fraunces has an optical size axis (9 to 144). The voices that use them are `--ma
 | `body` | No margin; `--ma-bg` background, `--ma-fg` text; `400 1rem / var(--ma-lh) var(--ma-serif)`; `font-optical-sizing: auto`. |
 | `.ma-dark`, `.ma-light` | `--ma-bg` background and `--ma-fg` text, so a forced surface paints itself. |
 | `:where(h1, h2, h3, p, blockquote, figure)` | `margin: 0`. |
+| `:where([hidden]:not([hidden="until-found"]))` | `display: none !important`, so `hidden` hides an element even where a part, `.ma-sub` or a component's `:host` sets `display`. |
 
 `tokens.css` also defines three classes and one attribute that set token values only:
 `.ma-light` and `.ma-dark` force a surface, `.ma-scale` recomputes the series where `--ma-unit` or
@@ -79,7 +80,8 @@ Fraunces has an optical size axis (9 to 144). The voices that use them are `--ma
 
 The page's grid: a margin column, `--ma-columns` columns and a margin column, with `--ma-gutter`
 between them. `max-width` is `--ma-measure`; the grid is centred when it stops growing. Children
-span the content columns (`grid-column: 2 / -2`) unless they set their own. It is
+span the content columns (`grid-column: 2 / -2`) unless they set their own; a child with a `break`
+attribute (`<ma-headline break>`) takes `--ma-break-column` instead. It is
 `position: relative` and aligns items to the start.
 
 ```html
@@ -123,7 +125,8 @@ accessibility and ids stay. Heights come from `--ma-control`.
 `button` and `.ma-btn` (for a link or other element that acts as a button): filled with
 `--ma-act-bg`, text `--ma-act-fg`, squircle corners (`border-radius: var(--ma-r3)`, or
 `var(--ma-r1)` where `corner-shape` is not supported), a control tall, sans 600 at .875rem. Hover
-(when not disabled) fills it with `--ma-act-hover`; pressing scales it to 97%.
+(when not disabled) fills it with `--ma-act-hover`; pressing scales it to 97%. A `.ma-link` takes
+neither.
 
 | Variant | Effect |
 |---|---|
@@ -156,8 +159,8 @@ the control under it.
 
 ### Text inputs and selects
 
-`input` of any type except `checkbox`, `radio`, `range`, `color`, `file`, `hidden`, `submit` and
-`button`, and `select`: a control tall, `--ma-raised` fill with a 1px `--ma-rule` inset outline,
+`input` of any type except `checkbox`, `radio`, `range`, `color`, `file`, `hidden`, `submit`,
+`button`, `reset` and `image`, and `select`: a control tall, `--ma-raised` fill with a 1px `--ma-rule` inset outline,
 mono 400 at .9375rem, squircle corners. `:focus` changes the outline to 1.5px `--ma-fg-2`.
 
 `select` also drops the native arrow (`appearance: none`) and draws its own in `--ma-fg-2`.
@@ -313,13 +316,14 @@ Shapes take the chip's text colour.
 A callout is a tinted panel that says what happened and what to do: sans 400 at .875rem, a faint
 `--ma-fg` tint and a 3px `--ma-fg-2` stripe at the left. A banner is the same across the page, for
 the state of the whole page (stale, offline): it is sticky at the top (`z-index: 20`) and ruled
-below instead of striped.
+below; untoned it has no stripe. A tone sets the stripe's colour (`--ma-stripe`), so a toned
+banner has its stripe and its rule.
 
 | Attribute | Effect |
 |---|---|
-| `data-tone="problem"` | Colour A tint; on a callout, an `--ma-a-text` stripe. |
-| `data-tone="live"` | Live tint; on a callout, an `--ma-live-text` stripe. |
-| `data-tone="info"` | Colour B tint; on a callout, a `--ma-b-text` stripe. |
+| `data-tone="problem"` | Colour A tint and an `--ma-a-text` stripe. |
+| `data-tone="live"` | Live tint and an `--ma-live-text` stripe. |
+| `data-tone="info"` | Colour B tint and a `--ma-b-text` stripe. |
 
 ```html
 <div class="ma-callout" data-tone="problem">The runner went offline. Rerun the job.</div>

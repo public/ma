@@ -11,6 +11,9 @@
     max-width: var(--ma-measure, none); margin-inline: auto;
   }
   .ma-grid > * { grid-column: 2 / -2; }
+  /* a headline's deliberate break (<ma-headline break>), placed here: a rule outside its shadow root
+     beats its own :host styles, so the break must be in the page's grid rules to take effect */
+  .ma-grid > [break] { grid-column: var(--ma-break-column); }
 
   .ma-sub { display: grid; grid-template-columns: subgrid; }
 
