@@ -364,8 +364,8 @@ There is no moiré over the row: under its text it took secondary text under 4.5
 
 When `conflict` clears, the reason and the moiré are kept, the moiré with `leaving` set, until it
 has faded out, so the row closes up once, after nothing else is moving; a conflict that comes back before then takes it back. When `conflict` or `moire`
-changes, every `ma-row[conflict]` in the same parent calls `place()` on its moiré on the next
-frame.
+changes, every row with `conflict` in the same parent (any `MaRow`, under whatever tag it is
+registered) calls `place()` on its moiré on the next frame.
 
 ### Attributes and properties
 
@@ -552,7 +552,7 @@ up). Where `--ma-mix-layers` is `none` (dark surfaces, by default) it shows plai
 
 The slotted content stays in place (coloured `--ma-mix-src`) and each layer is a copy of it, marked
 `aria-hidden="true"`. A `MutationObserver` re-copies the content when the children or text change.
-In the copies, every `ma-mark` gets `bare` and every `id` is removed.
+In the copies, every `MaMark` (under whatever tag) gets `bare` and every `id` is removed.
 
 The distance between the layers is `--ma-off`: `0px` by default, `3px` with `unsettled`. An inline
 `--ma-off` on the host, as [`SettleController`](./core.md#settlecontroller) sets, takes precedence
@@ -623,7 +623,7 @@ when the theme changes.
 | --- | --- | --- | --- | --- | --- |
 | `seed` | `seed` | `number` | `0` | yes | A whole number that gives this mark its own stroke (its centreline and the renderer's `seed`); the same seed, the same stroke. Changing it asks again. |
 | `renderer` | (none) | `MaInkRenderer \| null \| undefined` | `undefined` | no | Draws the band (see [ink-renderer](./core.md#ink-renderer)). Unset: the page's renderer, if any. `null`: none. |
-| (none) | `bare` | boolean attribute | absent | n/a | Same box, never drawn: a bare mark is never sent to a renderer. `ma-mix` sets it on its copies. There is no property. |
+| `bare` | `bare` | `boolean` | `false` | yes | Same box, never drawn: a bare mark is never sent to a renderer, and setting it drops a band already drawn. `ma-mix` sets it on its copies. |
 
 ### Slots
 
@@ -678,17 +678,19 @@ uses it.
 
 ## ma-ref and ma-note
 
-A reference in the text and its side note. Pointing at either, or focusing the reference, gives both
+A reference in the text and its side note. Pointing at either, or focusing either (or something in
+the note), gives both
 the same background tint.
 
 - Classes: `MaRef`, `MaNote`
 - Import: `ma/elements/ma-ref.js` (registers `ma-ref` and `ma-note`), `ma/components/ma-ref.js`
   (both classes)
 
-`MaRef` renders `<a href="#<for>" aria-describedby="<for>">`. On pointer enter or focus it sets the
-`lit` attribute on itself and on the element with id `for` in the same root; on pointer leave or
-blur it removes it. `MaNote` sets `role="note"` and, on pointer enter and leave, toggles `lit` on
-itself and on every `ma-ref[for="<its id>"]` in the same root. Notes are placed beside their
+`MaRef` renders `<a href="#<for>" aria-describedby="<for>">` (with no `for`, neither attribute). On
+pointer enter or focus it sets the `lit` attribute on itself and on the element with id `for` in the
+same root; on pointer leave or blur it removes it. `MaNote` sets `role="note"` and, on pointer enter
+and leave and on focus moving in and out of it, toggles `lit` on itself and on every `MaRef` (under
+whatever tag) with `for="<its id>"` in the same root. Notes are placed beside their
 paragraph on the subgrid by the page.
 
 ### ma-ref attributes and properties
@@ -929,7 +931,7 @@ None.
 
 | Property | Use | Default |
 | --- | --- | --- |
-| `--ma-moire-angle` | Direction of the lines pattern, in degrees. | `60` |
+| `--ma-moire-angle` | Direction of the lines pattern, in degrees; `0` is horizontal, not unset. | `60` |
 | `--ma-live`, `--ma-a-light` | The two screens' colours. | none |
 | `--ma-bg` | The page under it: the screens' strength is set against it. | none |
 | `--ma-h` | How far the cut ends slant. | |

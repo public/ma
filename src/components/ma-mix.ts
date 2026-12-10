@@ -1,5 +1,6 @@
 import { LitElement, html, css, unsafeCSS } from 'lit';
 import { coverage } from '../core/noise.js';
+import { MaMark } from './ma-mark.js';
 
 /**
  * <ma-mix> — display type printed as two colour layers that multiply where they overlap.
@@ -46,7 +47,7 @@ export class MaMix extends LitElement {
   #copy(): Node[] {
     return [...this.childNodes].map(n => {
       const c = n.cloneNode(true);
-      if (c.nodeType === 1) [c as Element, ...(c as Element).querySelectorAll('*')].forEach(e => { if (e.localName === 'ma-mark') e.setAttribute('bare', ''); e.removeAttribute?.('id'); });
+      if (c.nodeType === 1) [c as Element, ...(c as Element).querySelectorAll('*')].forEach(e => { if (e instanceof MaMark) e.setAttribute('bare', ''); e.removeAttribute?.('id'); });
       return c;
     });
   }

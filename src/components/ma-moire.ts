@@ -196,7 +196,7 @@ export class MaMoire extends LitElement {
        their pitch's frequency on the diagonal */
     const K = Math.max(1, Math.floor(.45 * dpr * P / (kind === 'dots' ? Math.SQRT2 : 1)));
     const pr = profile(K), k = f.k, [cx, cy] = f.centre;
-    const ang = (parseFloat(cs.getPropertyValue('--ma-moire-angle')) || 60) * Math.PI / 180, la = Math.cos(ang), lb = Math.sin(ang);
+    const given = parseFloat(cs.getPropertyValue('--ma-moire-angle')), ang = (Number.isFinite(given) ? given : 60) * Math.PI / 180, la = Math.cos(ang), lb = Math.sin(ang);
     const t = TURN * k, ct = Math.cos(t), st = Math.sin(t);
     /* rings: centred far to the left of the field; the second centre moves down until the fringes
        across the field are `fringe` apart */

@@ -7,7 +7,7 @@ import { hash } from '../core/hand.js';
 import { rendererFor, themeOf, inkImage, levelStroke, motionCollapsed, forcedColors, useInk, forgetInk } from '../core/ink-renderer.js';
 import type { MaInkRenderer, InkMark } from '../core/ink-renderer.js';
 import type { MaState } from './ma-status.js';
-import type { MaMoirePattern } from './ma-moire.js';
+import type { MaMoire, MaMoirePattern } from './ma-moire.js';
 
 /** What a running item knows about how far it has got, and so the form its progress takes. */
 export type MaProgressKind = 'count' | 'steps' | 'estimate' | 'held';
@@ -155,7 +155,8 @@ export class MaRow extends LitElement {
   #gone = () => { this.#drawn = false; this._leaving = false; };
   updated(changed: PropertyValues<this>) {
     /* rows move when siblings come and go: re-place every conflict plane in this list */
-    if (changed.has('conflict') || changed.has('moire')) requestAnimationFrame(() => this.parentElement?.querySelectorAll<MaRow>('ma-row[conflict]').forEach(r => r.renderRoot.querySelector('ma-moire')?.place()));
+    /* rows by class, not tag, so rows registered under other names (subclasses) are found too */
+    if (changed.has('conflict') || changed.has('moire')) requestAnimationFrame(() => this.parentElement?.querySelectorAll('[conflict]').forEach(r => { if (r instanceof MaRow) r.renderRoot.querySelector<MaMoire>('ma-moire')?.place(); }));
     if (this.href) { this.setAttribute('role', 'link'); this.tabIndex = 0; } else { this.removeAttribute('role'); this.removeAttribute('tabindex'); }
     this.style.setProperty('--p', String(this.#shown().f));
     const stroke = this.renderRoot.querySelector('.stroke');

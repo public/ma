@@ -57,7 +57,7 @@ function listen() {
 const BAND = { height: .38, at: .81 };
 
 export class MaMark extends LitElement {
-  static properties = { seed: { type: Number, reflect: true }, renderer: { attribute: false } };
+  static properties = { seed: { type: Number, reflect: true }, bare: { type: Boolean, reflect: true }, renderer: { attribute: false } };
   static styles = css`
     :host { display: inline; }
     /* the renderer's band: one image laid across the lines as if they were one (slice), so each
@@ -71,6 +71,8 @@ export class MaMark extends LitElement {
     @media (forced-colors: active) { span { forced-color-adjust: none; } }
   `;
   declare seed: number;
+  /** same box, never drawn (ma-mix sets it on the marks in its colour layers) */
+  declare bare: boolean;
   /** draws the band (see src/core/ink-renderer.ts): unset, the page's renderer (setInkRenderer);
       null, none */
   declare renderer: MaInkRenderer | null | undefined;
@@ -79,10 +81,10 @@ export class MaMark extends LitElement {
   #ro?: ResizeObserver;
   #lines = '';
   #fonts = () => this.#relaid();
-  constructor() { super(); this.seed = 0; }
+  constructor() { super(); this.seed = 0; this.bare = false; }
   connectedCallback() { super.connectedCallback(); watchTheme(this); useInk(this); document.fonts?.addEventListener('loadingdone', this.#fonts); requestAnimationFrame(() => this.paint()); }
   disconnectedCallback() { super.disconnectedCallback(); unwatchTheme(this); forgetInk(this); document.fonts?.removeEventListener('loadingdone', this.#fonts); this.#drop(); this.#ro?.disconnect(); this.#ro = undefined; }
-  updated(changed: Map<string, unknown>) { if ((changed.has('seed') && changed.get('seed') !== undefined) || (changed.has('renderer') && this.hasUpdated && this.isConnected)) this.paint(); }
+  updated(changed: Map<string, unknown>) { if ((changed.has('seed') && changed.get('seed') !== undefined) || (changed.has('bare') && changed.get('bare') !== undefined && this.isConnected) || (changed.has('renderer') && this.hasUpdated && this.isConnected)) this.paint(); }
   inkChanged() { this.paint(); }
   /* repaints itself when the theme changes on <html> or in the system; call it after colour A, the
      surface or the mark's opacity change anywhere else (a theme class on part of the page) */

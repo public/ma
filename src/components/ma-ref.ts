@@ -1,9 +1,11 @@
 import { LitElement, html, css } from 'lit';
+import { ifDefined } from 'lit/directives/if-defined.js';
 
 /**
  * <ma-ref for="n1">1</ma-ref> and <ma-note id="n1" n="1">…</ma-note> — a reference in the text
  * and its side note. Pointing at or focusing either gives both the same colour wash: these two are
- * one thing. Place notes beside their paragraph on the subgrid.
+ * one thing. Place notes beside their paragraph on the subgrid. A ref and its note find each other
+ * by id and class, so either can be registered under another tag (a subclass).
  */
 const lit = (on: boolean, ...els: (Element | null | undefined)[]) => els.forEach(e => e?.toggleAttribute('lit', on));
 
@@ -23,7 +25,7 @@ export class MaRef extends LitElement {
   #on = () => lit(true, this, this.#note());
   #off = () => lit(false, this, this.#note());
   render() {
-    return html`<a href="#${this.for}" aria-describedby=${this.for} @pointerenter=${this.#on} @pointerleave=${this.#off} @focus=${this.#on} @blur=${this.#off}><slot></slot></a>`;
+    return html`<a href=${ifDefined(this.for ? `#${this.for}` : undefined)} aria-describedby=${ifDefined(this.for || undefined)} @pointerenter=${this.#on} @pointerleave=${this.#off} @focus=${this.#on} @blur=${this.#off}><slot></slot></a>`;
   }
 }
 
@@ -39,12 +41,22 @@ export class MaNote extends LitElement {
     b { font: var(--ma-weight-strong) var(--ma-size-micro) / 1 var(--ma-sans); color: var(--ma-b-text); margin-right: .3em; }
   `;
   declare n: string | undefined;
-  #refs() { return [...(this.getRootNode() as Node & Partial<ParentNode>).querySelectorAll?.(`ma-ref[for="${this.id}"]`) ?? []]; }
+  #refs(): Element[] {
+    if (!this.id) return [];
+    const all = (this.getRootNode() as Node & Partial<ParentNode>).querySelectorAll?.(`[for="${CSS.escape(this.id)}"]`) ?? [];
+    return [...all].filter(r => r instanceof MaRef);
+  }
+  constructor() {
+    super();
+    /* once, in the constructor: listeners on the host itself survive being moved */
+    const on = () => lit(true, this, ...this.#refs()), off = () => lit(false, this, ...this.#refs());
+    this.addEventListener('pointerenter', on); this.addEventListener('pointerleave', off);
+    /* focus inside the note (a link in it) lights the pair, as focus on the ref does */
+    this.addEventListener('focusin', on); this.addEventListener('focusout', off);
+  }
   connectedCallback() {
     super.connectedCallback();
     this.setAttribute('role', 'note');
-    this.addEventListener('pointerenter', () => lit(true, this, ...this.#refs()));
-    this.addEventListener('pointerleave', () => lit(false, this, ...this.#refs()));
   }
   render() { return html`${this.n ? html`<b>${this.n}</b>` : ''}<slot></slot>`; }
 }
