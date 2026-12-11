@@ -53,6 +53,7 @@ Research notes:
 - [What an app needs before it can assist in context](explanation/research/03-contextual-assistance-architecture.md): a design note on the pieces (context, signals, policy, places, source), and where each lives: ma, a separate assistance package, or the app (2026-12-06).
 - [Generate ma's coachmarks from sigma-lognormal strokes](explanation/research/04-stroke-humanisation.md): making hand-drawn marks feel human, from ABCurves to motor-control models, and a design for ma's stroke engine (2026-12-06).
 - [Match ma's ink effects to the scale of each mark](explanation/research/05-pen-and-ink.md): pen marks, the highlighter band, large marks on display type and the ink-in-water field, each with what's worth simulating and what to avoid (2026-12-06).
+- [Fix ma's lifecycles by hand; add no Lit package yet](explanation/research/06-advanced-lit.md): observer controllers, a theme controller, `@lit/task`, server rendering, `@lit/context`, signals, motion and directives, each spiked or weighed against ma's code, with the bugs the spikes found, what holds the homepage's first paint, and an ordered plan (2026-12-11).
 
 ## Examples
 
