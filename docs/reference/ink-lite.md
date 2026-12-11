@@ -86,17 +86,18 @@ and 2, light and dark, on a coachmark's loop (172 by 56 CSS px) and a two-line s
 | A reveal frame, main thread | 0.2 to 0.5 ms (dark), 0.4 to 0.9 ms (light, with the wet ink); 0.5 to 1.5 ms of tasks in all | about 0.1 ms to answer and 0.5 to 0.9 ms of tasks in all (dark); 1 to 1.4 ms to answer and 3 to 5 ms in all, with style and paint (light) |
 | A reveal frame, raster | none: the canvas is shown as it is | 2 to 8 ms (dark), 15 to 60 ms (light): the browser runs the picture's filters again each frame the mask changes |
 | Frame rate during a reveal | 60 fps throughout | 60 fps dark; 23 to 48 fps light |
-| Browser zoom (dpr change, no refit) | the pixels are scaled | drawn again at the new resolution, but the picture's grain and edges were made for the old ratio; looks much the same as scaled |
-| Memory | one canvas per mark, two per stroke during a reveal | no canvas |
+| A dpr change with no refit (measured as CSS zoom 2 on a mark drawn at dpr 1) | the pixels are scaled | drawn again at the new resolution, but the picture's grain and edges were made for the old ratio: about as soft as the scaled pixels |
+| Canvases | one kept per mark (and one per stroke for a reveal of several), plus two or three made for each reveal frame | none |
 
 A band or a progress stroke is drawn once, still: in `'svg'` it costs a little more on the main
 thread (the SVG is set as a background) and its raster happens off it.
 
 So `'canvas'` is the default: in `'svg'`, the browser does not keep the filtered picture of an
 `<image>` as pixels while a mask over it changes, so each reveal frame rasterises the filters again,
-which costs more than the canvas's whole frame and drops frames on light surfaces. On a page whose
-raster runs on the GPU the filters cost less, but they still run every frame. Use `'svg'` where a
-canvas is not wanted (no canvas memory, SVG all the way through) and marks are mostly still.
+which costs more than the canvas's whole frame (2 to 8 ms a frame for the picture alone, on a dark
+surface), and on a light surface the wet ink draws it again once per wetness, which drops frames.
+GPU raster was not measured. Use `'svg'` where a canvas is not wanted (SVG all the way through) and
+marks are mostly still.
 
 `timeout` is 3000 ms. The first mark on a page takes longer while the browser warms up. With
 software rendering a large mark can take several times as long.

@@ -299,7 +299,7 @@ export function inkLite({ output = 'canvas' }: InkLiteOptions = {}): InkLite {
     const frame = document.createElementNS(NS, 'g');
     el.append(defs, frame);
     e.el = el; e.frame = frame; e.strokes = urls.length - 1;
-    // decoded before the first frame, so it is not shown empty
+    // the pictures are decoded before the first frame is answered
     e.ready = Promise.all(urls.map(url => { const img = new Image(); img.src = url; return img.decode(); })).then(() => {
       e.done = true; e.ms = performance.now() - t0;
     });
