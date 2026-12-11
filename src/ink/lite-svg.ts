@@ -39,6 +39,12 @@ const f2 = (x: number) => (Math.round(x * 100) / 100).toString();
 let probe: CanvasRenderingContext2D | null = null;
 /** any CSS colour as 0-1 sRGB channels */
 export function rgbOf(css: string): RGB {
+  // the forms ma gives (#rrggbb, rgb()) are read as they are; anything else through a canvas's colour parser
+  const s = css.trim();
+  if (/^#[\da-f]{6}$/i.test(s)) return [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16) / 255) as RGB;
+  if (/^#[\da-f]{3}$/i.test(s)) return [1, 2, 3].map(i => parseInt(s[i] + s[i], 16) / 255) as RGB;
+  const m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)\s*(?:[,/]\s*[\d.]+%?\s*)?\)$/i.exec(s);
+  if (m) return [m[1], m[2], m[3]].map(n => Math.min(255, Number(n)) / 255) as RGB;
   probe ??= document.createElement('canvas').getContext('2d');
   if (!probe) return [0, 0, 0];
   probe.fillStyle = '#000'; probe.fillStyle = css;
