@@ -50,7 +50,7 @@
     --ma-sheet-inset: auto 0 0 0; --ma-sheet-width: 100%; --ma-sheet-height: auto; --ma-sheet-max-height: 85dvh;
     --ma-sheet-radius: var(--ma-r4) var(--ma-r4) 0 0; --ma-sheet-from: 0 100%; --ma-sheet-handle: block;
     /* the place nav: a bar at the bottom, in reach of the thumb, on phones; in the top bar on wide screens */
-    --ma-nav-position: fixed; --ma-nav-inset: auto 0 0 0; --ma-nav-justify: space-around;
+    --ma-nav-position: fixed; --ma-nav-inset: auto 0 0 0; --ma-nav-justify: space-around; --ma-nav-gap: var(--ma-r2);
     /* a heading's history field (<ma-history>): a one-line band under the heading on phones, where
        there is no room beside the words; behind the heading, reaching half a line above it, on wide screens */
     --ma-history-inset: calc(100% - var(--ma-lh)) 0 0 0; --ma-history-space: var(--ma-lh);
@@ -135,7 +135,7 @@
       --ma-form-label: 1 / 3; --ma-form-field: 3 / 10; --ma-form-beside: 1;
       --ma-sheet-inset: 0 calc(100% - 100vw) 0 auto;   /* out over the scrollbar's gutter, to the window's edge */ --ma-sheet-width: 480px; --ma-sheet-height: 100dvh; --ma-sheet-max-height: 100dvh;
       --ma-sheet-radius: 0; --ma-sheet-from: 100% 0; --ma-sheet-handle: none;
-      --ma-nav-position: static; --ma-nav-inset: auto; --ma-nav-justify: flex-start;
+      --ma-nav-position: static; --ma-nav-inset: auto; --ma-nav-justify: flex-start; --ma-nav-gap: var(--ma-r4);
       --ma-history-inset: calc(var(--ma-h) * -1) 0 0 0; --ma-history-space: 0px;
     }
   }

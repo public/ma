@@ -314,6 +314,8 @@ Shapes take the chip's text colour.
 <span class="ma-chip" data-tone="problem" data-shape="triangle">Pushes code</span>
 ```
 
+On a card, callout or banner tinted with the same tone, a toned chip takes no tint of its own: the surface already says it, and two tints stacked would take the chip's words under their contrast floor. Its shape and word stay.
+
 ### `.ma-callout` and `.ma-banner`
 
 A callout is a tinted panel that says what happened and what to do: sans 400 at `--ma-size-label`, a faint

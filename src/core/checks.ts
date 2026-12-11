@@ -19,8 +19,10 @@ export function onRhythm(el: Element): { height: number; h: number; units: numbe
   const h = halfBaselinePx();
   const height = el.getBoundingClientRect().height;
   const units = height / h;
-  /* layout rounds each line to 1/64 px, so allow half a pixel overall, however many lines */
-  return { height, h, units, ok: Math.abs(height - Math.round(units) * h) < 0.5 && Math.round(units) > 0 };
+  /* layout rounds each line, and the measured --ma-h, to 1/64 px: allow half a pixel, and 1/64 px
+     more for each half-baseline, so a tall heading isn't failed by rounding alone */
+  const n = Math.round(units);
+  return { height, h, units, ok: Math.abs(height - n * h) < 0.5 + n / 64 && n > 0 };
 }
 
 /** a computed colour as [r, g, b, alpha] */
