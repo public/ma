@@ -25,9 +25,9 @@ export function fake(answer: (mark: InkMark, f: InkFrame) => unknown = (m, f) =>
 export const markOf = (r: Fake, el: Element) => r.marks.filter(m => m.element === el).at(-1);
 /** whether a canvas has any ink */
 export const inked = (c: HTMLCanvasElement) => { const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return true; return false; };
-/** a coachmark's centreline points in the viewport, from its shown canvas and its latest mark */
+/** a coachmark's centreline points in the viewport, from its shown canvas or SVG and its latest mark */
 export function inkPoints(r: Fake, el: Element) {
-  const m = markOf(r, el)!, c = el.shadowRoot!.querySelector('canvas')!.getBoundingClientRect();
+  const m = markOf(r, el)!, c = (el.shadowRoot!.querySelector('[part=ink]:not([hidden])') ?? el.shadowRoot!.querySelector('canvas')!).getBoundingClientRect();
   return m.strokes.map(s => s.points.map(p => ({ x: c.left + p.x, y: c.top + p.y })));
 }
 export function bbox(pts: { x: number; y: number }[]) {

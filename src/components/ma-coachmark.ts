@@ -4,7 +4,7 @@ import { base } from '../core/shared.js';
 import { mark, fromPath, handOf, tickWidth, pressures, hash, MIN_WIDTH } from '../core/hand.js';
 import type { Shape, Box, Trace, PathPoint } from '../core/hand.js';
 import { rendererFor, themeOf, inkFrame, forcedColors, useInk, forgetInk, settleOf } from '../core/ink-renderer.js';
-import type { MaInkRenderer, InkMark } from '../core/ink-renderer.js';
+import type { MaInkRenderer, InkMark, InkShown } from '../core/ink-renderer.js';
 import { hexOf, watchTheme, unwatchTheme } from './ma-mark.js';
 
 export type CoachmarkTone = 'person' | 'check';
@@ -21,7 +21,7 @@ interface Drawn { tr: Trace; width: number; hand: ReturnType<typeof handOf>; box
  *
  * ma draws no ink itself: an app's ink renderer does (renderer, or setInkRenderer() for the page,
  * src/core/ink-renderer.ts). ma fits the mark, keeps the clock and fires ma-drawn, and asks the
- * renderer for pixels at each frame of the reveal and for the finished mark (only the finished one
+ * renderer for a frame (pixels or SVG) at each frame of the reveal and for the finished mark (only the finished one
  * under reduced motion). With no renderer, or one that fails, the mark shows nothing.
  *
  * Where it goes:
@@ -42,7 +42,7 @@ interface Drawn { tr: Trace; width: number; hand: ReturnType<typeof handOf>; box
  *   colour A, check this (the default for loop and under)
  * @attr for - the id of the element to mark, when it does not wrap its content
  * @slot - what a loop, strike or underline marks (a tick takes no content)
- * @csspart ink - the <canvas> the renderer's pixels are shown in
+ * @csspart ink - the <canvas> the renderer's pixels are shown in, or the <svg> it answered, in the same place
  * @cssprop --ma-b-text @cssprop --ma-a-text - the colour given to the renderer, by tone    @cssprop --ma-h - its padding and weight
  * @cssprop --ma-t4 - the pen's clock: one second of the model's time (reduced motion makes it instant)
  * @fires ma-drawn - when a reveal has finished and the mark is still
@@ -59,11 +59,12 @@ export class MaCoachmark extends LitElement {
     :host([data-wraps]) { position: relative; top: auto; left: auto; display: inline-block; width: auto; height: auto; pointer-events: auto; }
     /* a tick: in the line, as wide as the tick */
     :host([shape="tick"]) { position: relative; top: auto; left: auto; display: inline-block; width: auto; height: 0; vertical-align: baseline; }
-    /* the renderer's pixels, over the mark's frame; its colour is the one the renderer is given */
-    canvas { position: absolute; left: 0; top: 0; pointer-events: none; color: var(--ma-b-text); }
-    canvas.check { color: var(--ma-a-text); }
-    canvas[hidden] { display: none; }
-    @media (forced-colors: active) { canvas, canvas.check { forced-color-adjust: none; color: CanvasText; } }
+    /* the renderer's frame, over the mark's frame: its pixels in the canvas, or its SVG in the canvas's
+       place; the canvas's colour is the one the renderer is given */
+    canvas, svg.ink { position: absolute; left: 0; top: 0; pointer-events: none; color: var(--ma-b-text); }
+    canvas.check, svg.ink.check { color: var(--ma-a-text); }
+    canvas[hidden], svg.ink[hidden] { display: none; }
+    @media (forced-colors: active) { canvas, canvas.check, svg.ink { forced-color-adjust: none; color: CanvasText; } }
     .room { display: inline-block; height: 0; vertical-align: baseline; }
     .probe { position: absolute; visibility: hidden; width: 0; height: var(--ma-h); transition-duration: var(--ma-t4); }
   `];
@@ -93,6 +94,8 @@ export class MaCoachmark extends LitElement {
      or a new drawing moves on (late pixels from an older one are dropped), the frame in flight and
      the latest time wanted meanwhile, and whether the renderer has failed this mark */
   #ink?: { mark: InkMark; renderer: MaInkRenderer; x: number; y: number };
+  /* the renderer's SVG, shown in the canvas's place when it answers with SVG */
+  #svg?: SVGSVGElement;
   #gen = 0;
   #flight?: AbortController;
   #want: number | null = null;
@@ -202,7 +205,7 @@ export class MaCoachmark extends LitElement {
   #prepare(probe: HTMLElement | null) {
     this.#drop();
     const renderer = rendererFor(this.renderer), canvas = this.#canvas();
-    if (!renderer || !canvas || !this.#marks.length) { if (canvas) canvas.hidden = true; return; }
+    if (!renderer || !canvas || !this.#marks.length) { this.#hide(); return; }
     const pad = Math.max(...this.#marks.map(m => m.width));
     const all = this.#marks.flatMap(m => m.tr.points);
     const x = Math.floor(Math.min(...all.map(p => p.x)) - pad), y = Math.floor(Math.min(...all.map(p => p.y)) - pad);
@@ -235,6 +238,28 @@ export class MaCoachmark extends LitElement {
     if (this.#ink) { try { this.#ink.renderer.release?.(this.#ink.mark); } catch { /* the renderer's own affair */ } this.#ink = undefined; }
   }
   #canvas() { return this.renderRoot.querySelector('canvas'); }
+  /* nothing shown: neither the canvas nor the renderer's SVG */
+  #hide() {
+    const canvas = this.#canvas();
+    if (canvas) canvas.hidden = true;
+    this.#svg?.setAttribute('hidden', '');
+  }
+  /* a frame shown: the canvas's pixels (true) or the renderer's SVG in the canvas's place, over the mark's frame */
+  #show(shown: true | SVGSVGElement, ink: { mark: InkMark; x: number; y: number }, canvas: HTMLCanvasElement) {
+    const el = shown === true ? canvas : shown;
+    if (shown !== true && shown !== this.#svg) {
+      this.#svg?.remove();
+      this.#svg = shown;
+      shown.setAttribute('part', 'ink'); shown.setAttribute('aria-hidden', 'true');
+      canvas.after(shown);
+    }
+    if (this.#svg) {
+      this.#svg.setAttribute('class', `ink ${canvas.classList.contains('check') ? 'check' : 'person'}`);
+      if (shown === true) this.#svg.setAttribute('hidden', ''); else this.#svg.removeAttribute('hidden');
+    }
+    Object.assign(el.style, { left: `${ink.x}px`, top: `${ink.y}px`, width: `${ink.mark.width}px`, height: `${ink.mark.height}px` });
+    canvas.hidden = shown !== true;
+  }
   #paint(upto: number) {
     /* after a failed frame, only the finished one is asked for (at the end of the reveal) */
     if (this.#ink && (!this.#failed || upto === Infinity)) this.#ask(upto);
@@ -245,20 +270,18 @@ export class MaCoachmark extends LitElement {
     if (!canvas) return;
     if (this.#flight) { this.#want = t; return; }
     const gen = this.#gen, flight = new AbortController();
-    const got = (ok: boolean) => {
+    const got = (shown: InkShown) => {
       if (gen !== this.#gen) return;
-      if (ok) {
-        Object.assign(canvas.style, { left: `${ink.x}px`, top: `${ink.y}px`, width: `${ink.mark.width}px`, height: `${ink.mark.height}px` });
-        canvas.hidden = false;
-      } else { this.#failed = true; canvas.hidden = true; }
+      if (shown) this.#show(shown, ink, canvas);
+      else { this.#failed = true; this.#hide(); }
     };
     const res = inkFrame(ink.renderer, ink.mark, t, canvas, { signal: flight.signal });
-    if (typeof res === 'boolean') { got(res); return; }
+    if (!(res instanceof Promise)) { got(res); return; }
     this.#flight = flight;
-    res.then(ok => {
+    res.then(shown => {
       if (gen !== this.#gen) return;
       this.#flight = undefined;
-      got(ok);
+      got(shown);
       const next = this.#want; this.#want = null;
       if (next !== null && (!this.#failed || next === Infinity)) this.#ask(next);
     });
@@ -278,8 +301,7 @@ export class MaCoachmark extends LitElement {
     if (drawn * scale < .02) { finish(); return; }
     cancelAnimationFrame(this.#frame);
     this.#revealing = { start: performance.now(), scale };
-    const canvas = this.#canvas();
-    if (canvas && this.#ink) canvas.hidden = true;   // the still mark goes as the new one starts
+    if (this.#ink) this.#hide();   // the still mark goes as the new one starts
     const step = (now: number) => {
       if (!this.#revealing) return;
       const t = (now - this.#revealing.start) / 1000 / this.#revealing.scale;

@@ -3,12 +3,12 @@ import type { Box, Plan, Shape } from './hand.js';
 
 /* The ink renderer: every hand-drawn mark in ma (<ma-coachmark>'s strokes, <ma-mark>'s highlighter
    band, <ma-row mark>'s progress stroke) is drawn by a renderer an app installs (a brush, an ink or
-   paper simulation, anything that turns a stroke into pixels). ma ships none and draws no ink
+   paper simulation, anything that turns a stroke into pixels or SVG). ma ships none and draws no ink
    itself. Plain TypeScript, no Lit.
 
    ma computes the mark (its centreline in time, speed and pressure, its box, its colour by role,
    the theme, reduced motion and forced colours), asks the renderer for a frame at a time on ma's
-   own clock, and shows the pixels it returns. With no renderer, or one that throws, rejects,
+   own clock, and shows the frame it returns: pixels, or SVG. With no renderer, or one that throws, rejects,
    returns nothing usable or takes too long, the mark shows nothing: marks are aria-hidden
    decoration, and their meaning is always in words. */
 
@@ -66,7 +66,9 @@ export interface InkMark {
 /** One frame asked for, at `t` (s, in the mark's time; `final` once t reaches its duration plus the renderer's
     `settle`). `canvas` is a fresh, cleared canvas of the frame's pixel size and `context`
     its 2D context, scaled so one unit is one CSS pixel; draw into it and return it, or return pixels
-    of your own. `signal` aborts when the frame is no longer wanted (a newer frame, a refit, a timeout). */
+    of your own, or SVG. The canvas is made only when `canvas` or `context` is first read, so a renderer
+    that answers with SVG allocates none. `signal` aborts when the frame is no longer wanted (a newer
+    frame, a refit, a timeout). */
 export interface InkFrame {
   t: number; final: boolean;
   canvas: HTMLCanvasElement; context: CanvasRenderingContext2D;
@@ -74,12 +76,18 @@ export interface InkFrame {
 }
 /** pixels for a frame: drawn over the whole frame, scaled to it if their size differs */
 export type InkPixels = HTMLCanvasElement | OffscreenCanvas | ImageBitmap;
+/** SVG for a frame: an <svg> element or its markup, its user units the frame's CSS pixels (a viewBox of
+    0 0 width height), shown over the whole frame. A renderer may return the same element for every frame
+    of a mark, changed in place: ma places it once. */
+export type InkSvg = SVGSVGElement | string;
+/** what a frame may be: pixels or SVG */
+export type InkResult = InkPixels | InkSvg;
 /** A renderer: draws a mark at a time, at once or asynchronously. */
 export interface MaInkRenderer {
-  /** Draw `mark` as it stands at `frame.t`. Returning anything other than pixels, throwing or
+  /** Draw `mark` as it stands at `frame.t`, as pixels or as SVG. Returning anything else, throwing or
       rejecting leaves the mark empty until it is fitted again (a coachmark still asks for its
       finished frame at the end of a reveal). */
-  frame(mark: InkMark, frame: InkFrame): InkPixels | Promise<InkPixels>;
+  frame(mark: InkMark, frame: InkFrame): InkResult | Promise<InkResult>;
   /** how long a frame may take, ms, before ma counts it as failed (default 1000) */
   timeout?: number;
   /** how long ink takes to settle after the pen lifts, s (default 0, at most 2): a coachmark's reveal goes on
@@ -128,6 +136,14 @@ export function themeOf(el: Element): 'light' | 'dark' {
 
 const isPixels = (v: unknown): v is InkPixels =>
   v instanceof HTMLCanvasElement || (typeof OffscreenCanvas !== 'undefined' && v instanceof OffscreenCanvas) || (typeof ImageBitmap !== 'undefined' && v instanceof ImageBitmap);
+const isSvg = (v: unknown): v is InkSvg =>
+  v instanceof SVGSVGElement || (typeof v === 'string' && /^\s*(<\?xml[^>]*\?>\s*)?<svg[\s>]/.test(v));
+/** SVG markup as an element of this document, or null when it is not an <svg> */
+function svgElement(v: InkSvg): SVGSVGElement | null {
+  if (typeof v !== 'string') return v;
+  const root = new DOMParser().parseFromString(v, 'image/svg+xml').documentElement;
+  return root?.namespaceURI === 'http://www.w3.org/2000/svg' && root.localName === 'svg' ? document.importNode(root, true) as unknown as SVGSVGElement : null;
+}
 const isThenable = (v: unknown): v is PromiseLike<unknown> => !!v && typeof (v as PromiseLike<unknown>).then === 'function';
 
 /** The level stroke a band or a progress stroke is drawn with, along `box` (a line's band), from ma's
@@ -146,43 +162,77 @@ export function motionCollapsed(el: Element): boolean {
   const v = getComputedStyle(el).getPropertyValue('--ma-t4').trim(), s = v.endsWith('ms') ? parseFloat(v) / 1000 : parseFloat(v);
   return Number.isFinite(s) && s < .02;
 }
-/** The finished mark from a renderer as a CSS url() of PNG pixels (a data: URL, which ma's CSP
-    guidance already allows), at once or later; null when the renderer gave nothing usable. */
+/** The finished mark from a renderer as a CSS url(): PNG pixels, or the renderer's SVG as it is (both
+    data: URLs, which ma's CSP guidance already allows), at once or later; null when the renderer gave
+    nothing usable. */
 export function inkImage(r: MaInkRenderer, mark: InkMark, signal?: AbortSignal): string | null | Promise<string | null> {
-  const out = document.createElement('canvas');
-  const url = (ok: boolean) => { if (!ok) return null; try { return `url("${out.toDataURL('image/png')}")`; } catch { return null; } };
-  const res = inkFrame(r, mark, Infinity, out, { signal });
-  return typeof res === 'boolean' ? url(res) : res.then(url);
+  const url = (got: Got) => {
+    if (!got) return null;
+    if ('svg' in got) {
+      const text = typeof got.svg === 'string' ? got.svg : new XMLSerializer().serializeToString(got.svg);
+      return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}")`;
+    }
+    const out = document.createElement('canvas');
+    if (!paint(got.pixels, out, mark)) return null;
+    try { return `url("${out.toDataURL('image/png')}")`; } catch { return null; }
+  };
+  const res = ask(r, mark, Infinity, signal);
+  return isThenable(res) ? (res as Promise<Got>).then(url) : url(res as Got);
 }
 
-/** One frame from a renderer, put into `out` (sized to the frame) only once it is whole. Returns true
-    or false at once when the renderer answered at once, else a promise of the same; false when it
-    threw, rejected, gave no pixels, took longer than its timeout or was aborted. */
-export function inkFrame(r: MaInkRenderer, mark: InkMark, t: number, out: HTMLCanvasElement, { signal }: { signal?: AbortSignal } = {}): boolean | Promise<boolean> {
+/** what a frame came to: pixels, SVG, or nothing usable */
+type Got = { pixels: InkPixels } | { svg: InkSvg } | null;
+/** pixels into `out`, sized to the frame; false when there is no 2D context */
+function paint(px: InkPixels, out: HTMLCanvasElement, mark: InkMark): boolean {
   const w = Math.max(1, Math.ceil(mark.width * mark.dpr)), h = Math.max(1, Math.ceil(mark.height * mark.dpr));
-  const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
-  const context = canvas.getContext('2d');
-  if (!context) return false;
-  context.setTransform(mark.dpr, 0, 0, mark.dpr, 0, 0);
+  if (out.width !== w) out.width = w;
+  if (out.height !== h) out.height = h;
+  const c = out.getContext('2d');
+  if (!c) return false;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.drawImage(px, 0, 0, w, h);
+  return true;
+}
+/** One frame from a renderer: what it answered, at once when it answered at once, else a promise of the
+    same; null when it threw, rejected, gave neither pixels nor SVG, took longer than its timeout or was
+    aborted. The frame's canvas is made only if the renderer reads it. */
+function ask(r: MaInkRenderer, mark: InkMark, t: number, signal?: AbortSignal): Got | Promise<Got> {
+  const w = Math.max(1, Math.ceil(mark.width * mark.dpr)), h = Math.max(1, Math.ceil(mark.height * mark.dpr));
+  let canvas: HTMLCanvasElement | undefined, context: CanvasRenderingContext2D | null = null;
+  const made = () => {
+    if (canvas) return;
+    canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
+    context = canvas.getContext('2d');
+    context?.setTransform(mark.dpr, 0, 0, mark.dpr, 0, 0);
+  };
   const abort = new AbortController();
   signal?.addEventListener('abort', () => abort.abort(), { once: true, signal: abort.signal });
-  const show = (px: unknown) => {
-    if (abort.signal.aborted || !isPixels(px)) return false;
-    if (out.width !== w) out.width = w;
-    if (out.height !== h) out.height = h;
-    const c = out.getContext('2d');
-    if (!c) return false;
-    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.drawImage(px, 0, 0, w, h);
-    return true;
+  const frame: InkFrame = {
+    t, final: t >= mark.duration + settleOf(r), signal: abort.signal,
+    get canvas() { made(); return canvas!; },
+    get context() { made(); return context!; },
   };
+  const take = (got: unknown): Got => abort.signal.aborted ? null : isPixels(got) ? { pixels: got } : isSvg(got) ? { svg: got } : null;
   let got: unknown;
-  try { got = r.frame(mark, { t, final: t >= mark.duration + settleOf(r), canvas, context, signal: abort.signal }); }
-  catch { abort.abort(); return false; }
-  if (!isThenable(got)) return show(got);
+  try { got = r.frame(mark, frame); }
+  catch { abort.abort(); return null; }
+  if (!isThenable(got)) return take(got);
   const pending = Promise.resolve(got);
-  return new Promise<boolean>(done => {
-    const timer = setTimeout(() => { abort.abort(); done(false); }, r.timeout ?? 1000);
-    abort.signal.addEventListener('abort', () => { clearTimeout(timer); done(false); }, { once: true });
-    pending.then(px => { clearTimeout(timer); done(show(px)); }, () => { clearTimeout(timer); abort.abort(); done(false); });
+  return new Promise<Got>(done => {
+    const timer = setTimeout(() => { abort.abort(); done(null); }, r.timeout ?? 1000);
+    abort.signal.addEventListener('abort', () => { clearTimeout(timer); done(null); }, { once: true });
+    pending.then(v => { clearTimeout(timer); done(take(v)); }, () => { clearTimeout(timer); abort.abort(); done(null); });
   });
+}
+
+/** what inkFrame showed: true for pixels put into its canvas, the <svg> element to show in its place, or
+    false for nothing usable */
+export type InkShown = boolean | SVGSVGElement;
+/** One frame from a renderer. Pixels are put into `out` (sized to the frame) only once they are whole,
+    and it answers true; SVG answers the <svg> element to show instead of `out` (markup is parsed into
+    one; `out` is left as it was). At once when the renderer answered at once, else as a promise; false
+    when it threw, rejected, gave neither pixels nor SVG, took longer than its timeout or was aborted. */
+export function inkFrame(r: MaInkRenderer, mark: InkMark, t: number, out: HTMLCanvasElement, { signal }: { signal?: AbortSignal } = {}): InkShown | Promise<InkShown> {
+  const show = (got: Got): InkShown => !got ? false : 'svg' in got ? svgElement(got.svg) ?? false : paint(got.pixels, out, mark);
+  const res = ask(r, mark, t, signal);
+  return isThenable(res) ? (res as Promise<Got>).then(show) : show(res as Got);
 }

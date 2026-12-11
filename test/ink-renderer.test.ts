@@ -7,6 +7,7 @@ import type { MaCoachmark } from '../src/components/ma-coachmark.js';
 import type { MaMark } from '../src/components/ma-mark.js';
 import { setInkRenderer, inkRenderer, settleOf } from '../src/core/ink-renderer.js';
 import { fake, solid, inked, markOf } from './ink.js';
+import type { InkMark } from '../src/core/ink-renderer.js';
 
 const settled = async (el: MaCoachmark) => { await el.updateComplete; await nextFrame(); await nextFrame(); };
 const canvasOf = (el: Element) => el.shadowRoot!.querySelector('canvas')!;
@@ -17,6 +18,12 @@ function forcing<T>(run: () => Promise<T>): Promise<T> {
   window.matchMedia = ((q: string) => q.includes('forced-colors: active') ? { matches: true, media: q, addEventListener() {}, removeEventListener() {} } : real.call(window, q)) as typeof matchMedia;
   return run().finally(() => { window.matchMedia = real; });
 }
+/** an SVG answer: the centreline up to t as a path, in the mark's colour; markup, or an element */
+const svgOf = (m: InkMark, t: number) => `<svg xmlns="http://www.w3.org/2000/svg" width="${m.width}" height="${m.height}" viewBox="0 0 ${m.width} ${m.height}">${m.strokes.map(s => {
+  const pts = s.points.filter(p => p.t <= t - s.start);
+  return pts.length < 2 ? '' : `<path fill="none" stroke="${m.colour}" stroke-width="${s.width}" stroke-linecap="round" d="M${pts.map(p => `${p.x} ${p.y}`).join('L')}"/>`;
+}).join('')}</svg>`;
+const svgElementOf = (m: InkMark, t: number) => new DOMParser().parseFromString(svgOf(m, t), 'image/svg+xml').documentElement as unknown as SVGSVGElement;
 const failing = [
   ['throws', () => { throw new Error('no'); }],
   ['rejects', () => Promise.reject(new Error('no'))],
@@ -77,6 +84,53 @@ describe('ink renderer: ma-coachmark', () => {
     expect(c.width).to.equal(Math.ceil(r.marks.at(-1)!.width * devicePixelRatio));
     expect(c.getAttribute('aria-hidden')).to.equal('true');
     expect(getComputedStyle(c).pointerEvents).to.equal('none');
+  });
+
+  for (const [form, answer] of [['markup', svgOf], ['an element', svgElementOf]] as const) {
+    it(`a renderer that answers with SVG (${form}): shown in the canvas's place, the same box, aria-hidden; no canvas made`, async () => {
+      const made: string[] = [], real = document.createElement.bind(document);
+      const r = fake((m, f) => answer(m, f.t));
+      const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="loop" seed="x" .renderer=${r}>#4812</ma-coachmark>`);
+      document.createElement = ((tag: string, o?: ElementCreationOptions) => { if (tag.toLowerCase() === 'canvas') made.push(tag); return real(tag, o); }) as typeof document.createElement;
+      try { await settled(el); await el.draw(); await settled(el); } finally { document.createElement = real; }
+      expect(made, 'the frame\'s canvas is made only when a renderer reads it').to.have.length(0);
+      const svg = el.shadowRoot!.querySelector<SVGSVGElement>('svg.ink')!, c = canvasOf(el), m = r.marks.at(-1)!;
+      expect(svg).to.not.equal(null);
+      expect(c.hidden, 'the canvas is hidden while SVG shows').to.be.true;
+      expect(svg.hasAttribute('hidden')).to.be.false;
+      expect(svg.getAttribute('part')).to.equal('ink'); expect(svg.getAttribute('aria-hidden')).to.equal('true');
+      expect(svg.previousElementSibling, 'in the canvas\'s place').to.equal(c);
+      const box = svg.getBoundingClientRect(), host = el.getBoundingClientRect();
+      expect(box.width).to.be.closeTo(m.width, .5); expect(box.height).to.be.closeTo(m.height, .5);
+      expect(getComputedStyle(svg).position).to.equal('absolute'); expect(getComputedStyle(svg).pointerEvents).to.equal('none');
+      expect(box.left - host.left).to.be.closeTo(parseFloat(svg.style.left), .5);
+      expect(svg.querySelectorAll('path').length).to.be.at.least(1);
+      expect(el.shadowRoot!.querySelectorAll('svg.ink')).to.have.length(1);
+    });
+  }
+
+  it('a renderer that keeps one SVG element for a mark: it is placed once and replaces the last; pixels after it hide it; a failure hides it', async () => {
+    const one = new Map<InkMark, SVGSVGElement>();
+    let mode: 'svg' | 'pixels' | 'fail' = 'svg';
+    const r = fake((m, f) => {
+      if (mode === 'fail') return undefined;
+      if (mode === 'pixels') { solid(f.context, m, f.t); return f.canvas; }
+      const el = one.get(m) ?? svgElementOf(m, Infinity); one.set(m, el); return el;
+    });
+    const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="tick" seed="x" .renderer=${r}></ma-coachmark>`);
+    await settled(el);
+    await el.draw(); await settled(el);
+    /* every frame of the reveal answered the mark's one element: it is the one shown, and the only one */
+    expect(r.frames.filter(f => f.mark === r.marks.at(-1)).length).to.be.above(2);
+    expect(el.shadowRoot!.querySelectorAll('svg.ink')).to.have.length(1);
+    expect(el.shadowRoot!.querySelector('svg.ink')).to.equal(one.get(r.marks.at(-1)!));
+    mode = 'pixels'; el.seed = 'y'; await settled(el);
+    expect(canvasOf(el).hidden).to.be.false; expect(inked(canvasOf(el))).to.be.true;
+    expect(el.shadowRoot!.querySelector('svg.ink')!.hasAttribute('hidden')).to.be.true;
+    mode = 'svg'; el.seed = 'z'; await settled(el);
+    mode = 'fail'; el.seed = 'w'; await settled(el);
+    expect(canvasOf(el).hidden).to.be.true;
+    expect([...el.shadowRoot!.querySelectorAll('svg.ink')].every(s => s.hasAttribute('hidden'))).to.be.true;
   });
 
   it('draw() asks for frames along the reveal on ma\'s clock, then the finished one; ma-drawn fires', async () => {
@@ -241,6 +295,16 @@ describe('ink renderer: ma-mark', () => {
     expect(band(el)).to.match(/^url\("data:image\/png/);
   });
 
+  it('a renderer that answers with SVG: the band is that SVG as a data: URL background', async () => {
+    for (const answer of [svgOf, svgElementOf]) {
+      const r = fake(m => answer(m, Infinity));
+      const el = await fixture<MaMark>(html`<ma-mark .renderer=${r}>build less</ma-mark>`);
+      await painted();
+      expect(el.style.getPropertyValue('--ink')).to.match(/^url\("data:image\/svg\+xml;charset=utf-8,%3Csvg/);
+      expect(band(el)).to.match(/^url\("data:image\/svg\+xml/);
+    }
+  });
+
   for (const [name, answer] of failing) {
     it(`a renderer that ${name}: no band`, async () => {
       const el = await fixture<MaMark>(html`<ma-mark .renderer=${fake(answer)}>build less</ma-mark>`);
@@ -335,6 +399,14 @@ describe('ink renderer: ma-row mark', () => {
     expect(r.frames.every(f => f.final)).to.be.true;
     expect(getComputedStyle(s).backgroundImage).to.match(/^url\("data:image\/png/);
     expect(s.getAttribute('role')).to.equal('progressbar');
+  });
+
+  it('a renderer that answers with SVG: the stroke is that SVG as a data: URL background', async () => {
+    const r = fake(m => svgOf(m, Infinity));
+    const g = await row(r);
+    await nextFrame(); await nextFrame();
+    expect(getComputedStyle(strokeOf(g)).backgroundImage).to.match(/^url\("data:image\/svg\+xml/);
+    expect(barOf(g)).to.equal(null);
   });
 
   it('asks again when the stroke grows', async () => {
