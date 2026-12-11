@@ -226,7 +226,9 @@ describe('light ink (ma/ink/lite)', () => {
     expect(made).to.have.length(0);
   });
 
-  it('svg and canvas output look the same: finished, mid-reveal and wet, light and dark', async () => {
+  it('svg and canvas output look the same: finished, mid-reveal and wet, light and dark', async function (this: { timeout(ms: number): void }) {
+    /* renders every kind of mark in both outputs, several moments each: seconds on CI's slower runner */
+    this.timeout(20000);
     const first = loopStroke(0), second = loopStroke(first.duration + .1, 180);
     const marks = [makeMark('stroke'), makeMark('stroke', 'dark'), makeMark('band'), makeMark('progress', 'dark'),
       makeMark('stroke', 'light', 1, { strokes: [first, second], width: 340, duration: second.start + second.duration })];
