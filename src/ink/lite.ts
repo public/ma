@@ -26,7 +26,8 @@ const dryingTime = (speed: number) => speed <= 600 ? 15 : 2.5 * Math.exp(-(speed
 const SETTLE = { holds: .27, dry: .62, seconds: 1 };
 const afterLift = (s: number) => { const u = clamp((s - SETTLE.holds) / (SETTLE.dry - SETTLE.holds)); return 1 - u * u * (3 - 2 * u); };
 
-interface Entry { canvas: HTMLCanvasElement | null; ready: Promise<HTMLCanvasElement>; transmittance: [number, number, number] | null; lines: LitePoint[][]; ms: number }
+/* strokes: each pen stroke's own picture, for a mark of more than one stroke (empty otherwise) */
+interface Entry { canvas: HTMLCanvasElement | null; strokes: HTMLCanvasElement[]; ready: Promise<HTMLCanvasElement>; transmittance: [number, number, number] | null; lines: LitePoint[][]; ms: number }
 
 /** Forced colours: a plain line in the system colour, with no texture; a band becomes a thin line under its text. */
 function plain(mark: InkMark, ctx: CanvasRenderingContext2D) {
@@ -78,17 +79,24 @@ export function inkLite(): InkLite {
     const known = cache.get(mark);
     if (known) return known;
     const t0 = performance.now();
-    const { svg, lines } = markPicture(mark);
-    const img = new Image();
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    const e: Entry = {
-      canvas: null, ms: 0, lines,
-      transmittance: mark.theme === 'dark' ? null : transmittance(rgbOf(mark.surface), rgbOf(mark.colour)),
-      ready: img.decode().then(() => {
+    const { svg, lines, strokeSvgs } = markPicture(mark);
+    const draw = (src: string) => {
+      const img = new Image();
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src);
+      return img.decode().then(() => {
         const c = document.createElement('canvas');
         c.width = Math.ceil(mark.width * mark.dpr); c.height = Math.ceil(mark.height * mark.dpr);
         c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
-        e.canvas = c; e.ms = performance.now() - t0;
+        return c;
+      });
+    };
+    /* the strokes' own pictures are only for a reveal: a finished or still mark needs the whole one alone */
+    const reveals = mark.kind === 'stroke' && !mark.reducedMotion && strokeSvgs.length > 1;
+    const e: Entry = {
+      canvas: null, strokes: [], ms: 0, lines,
+      transmittance: mark.theme === 'dark' ? null : transmittance(rgbOf(mark.surface), rgbOf(mark.colour)),
+      ready: Promise.all([draw(svg), ...(reveals ? strokeSvgs.map(draw) : [])]).then(([c, ...own]) => {
+        e.canvas = c; e.strokes = own; e.ms = performance.now() - t0;
         return c;
       }),
     };
@@ -106,6 +114,32 @@ export function inkLite(): InkLite {
       if (e.transmittance) wetStage(mark, f, e);
       return f.canvas;
     }
+    const ctx = f.context;
+    if (e.strokes.length) {
+      // each stroke from its own picture, through its own mask, laid in stroke order: where a later stroke
+      // starts on an earlier one, its ink shows only once its own pen gets there
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, f.canvas.width, f.canvas.height);
+      const [one, o] = sibling(f.canvas), [mask, m] = sibling(f.canvas);
+      mark.strokes.forEach((st, k) => {
+        const pts = drawnSoFar(e.lines[k]?.length ? e.lines[k] : st.points, f.t - st.start);
+        if (!pts.length || !e.strokes[k]) return;
+        // the stroke's mask on a canvas of its own, applied as an image: a path that draws nothing (the
+        // instant the pen lands) would not mask at all if stroked straight onto the picture
+        m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, mask.width, mask.height);
+        m.setTransform(mark.dpr, 0, 0, mark.dpr, 0, 0);
+        m.lineCap = 'round'; m.lineJoin = 'round'; m.strokeStyle = '#000';
+        m.lineWidth = st.width * 1.08 + 2 / mark.dpr;
+        m.beginPath(); pts.forEach((p, i) => (i ? m.lineTo(p.x, p.y) : m.moveTo(p.x, p.y))); m.stroke();
+        o.globalCompositeOperation = 'source-over';
+        o.clearRect(0, 0, one.width, one.height); o.drawImage(e.strokes[k], 0, 0, one.width, one.height);
+        o.globalCompositeOperation = 'destination-in'; o.drawImage(mask, 0, 0);
+        ctx.drawImage(one, 0, 0);
+      });
+      ctx.restore();
+      if (e.transmittance) wetStage(mark, f, e);
+      return f.canvas;
+    }
     // one mask for every stroke the pen has reached (masking stroke by stroke would erase the earlier ones)
     const [mask, m] = sibling(f.canvas);
     m.setTransform(mark.dpr, 0, 0, mark.dpr, 0, 0);
@@ -120,7 +154,6 @@ export function inkLite(): InkLite {
       m.lineWidth = st.width * 1.08 + 2 / mark.dpr;
       m.beginPath(); pts.forEach((p, i) => (i ? m.lineTo(p.x, p.y) : m.moveTo(p.x, p.y))); m.stroke();
     });
-    const ctx = f.context;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, f.canvas.width, f.canvas.height);
     ctx.drawImage(pic, 0, 0, f.canvas.width, f.canvas.height);

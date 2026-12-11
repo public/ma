@@ -174,9 +174,13 @@ const poly = (q: Point[], a: number, b: number, off: (i: number) => [number, num
 export interface LitePoint { x: number; y: number; t: number; w: number; rel: number; speed: number }
 /** The finished mark as an SVG document, width·dpr by height·dpr pixels, its user units CSS px. */
 export function markSvg(mark: InkMark): string { return markPicture(mark).svg; }
-/** The SVG, and each pen stroke's centreline with its ink (empty for a band), for the reveal's wet ink. */
-export function markPicture(mark: InkMark): { svg: string; lines: LitePoint[][] } {
+/** The SVG, and each pen stroke's centreline with its ink (empty for a band), for the reveal's wet ink, and,
+    for a mark of more than one pen stroke, each stroke's own picture: the same ink, made in the same pass (the
+    same randomness and filters), so a reveal can uncover each stroke from its own picture and a later stroke
+    that starts on an earlier one doesn't show before the pen reaches it. */
+export function markPicture(mark: InkMark): { svg: string; lines: LitePoint[][]; strokeSvgs: string[] } {
   const lines: LitePoint[][] = [];
+  const own: { cov: string; paint: string; channels: string; marks: string }[] = [];
   const { width: W, height: H, dpr } = mark;
   const dev = 1 / dpr; // one device pixel, in CSS px
   const rand = prng(mark.seed ^ 0x9e3779b9);
@@ -191,7 +195,12 @@ export function markPicture(mark: InkMark): { svg: string; lines: LitePoint[][] 
   const flex = clamp((markWidest - markNarrowest) / Math.max(markWidest + markNarrowest, 1e-3) / 1.1, 0, 1.35);
 
   for (const st of mark.strokes) {
-    if (!st.points?.length) continue;
+    const from = { cov: cov.length, paint: paint.length, channels: channels.length, marks: marks.length };
+    try { if (st.points?.length) drawStroke(st); } finally {
+      own.push({ cov: cov.slice(from.cov), paint: paint.slice(from.paint), channels: channels.slice(from.channels), marks: marks.slice(from.marks) });
+    }
+  }
+  function drawStroke(st: InkStroke) {
     widest = Math.max(widest, st.width);
     const q = fillIn(st.points, band ? .6 : .3);
     const n1 = noise1(rand, band ? 9 : 6), n2 = noise1(rand, 1.6);
@@ -232,7 +241,7 @@ export function markPicture(mark: InkMark): { svg: string; lines: LitePoint[][] 
         for (let k = 12; k >= 0; k--) { const [x, y] = at(i, -1.05 + 2.1 * k / 12), dd = depth * (1 + .1 * wob(k * 1.5)); pts.push([x + inward * dd * tx, y + inward * dd * ty]); }
         marks += `<path fill="${colourAt(2.1)}" fill-opacity="${f2(.8 + rand() * .1)}" d="M${pts.map(p => p.map(f2).join(' ')).join('L')}Z"/>`;
       }
-      continue;
+      return;
     }
 
     // A pen: a fountain pen for coachmarks (shading, pooled ends, a dried ring where it lifts), a rollerball for progress (even, pooled ends).
@@ -300,7 +309,7 @@ export function markPicture(mark: InkMark): { svg: string; lines: LitePoint[][] 
   const toAxis = axis.map(v => `${f2(v)} 0 0 0 ${f2(.5 - .5 * v)}`).join(' ') + ' 0 0 0 0 1';
   const grey = '1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1', redToAlpha = '0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0';
   const fr = `filterUnits="userSpaceOnUse" x="0" y="0" width="${f2(W)}" height="${f2(H)}" color-interpolation-filters="sRGB"`;
-  const defs = `<defs>
+  const defs = (cov: string) => `<defs>
 <filter id="edge" ${fr}><feGaussianBlur in="SourceAlpha" stdDeviation="${edgeBlur}" result="b"/><feTurbulence type="fractalNoise" baseFrequency="${edgeF}" numOctaves="2" seed="${seed}"/><feColorMatrix type="matrix" values="${redToAlpha}" result="n"/><feComposite in="b" in2="n" operator="arithmetic" k1="0" k2="${f2(k2)}" k3="${f2(k3)}" k4="${f2(k4)}"/><feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0"/></filter>
 <filter id="chan" ${fr}><feGaussianBlur stdDeviation="${f2(dev * .6)}"/></filter>
 <filter id="soft" ${fr}><feGaussianBlur stdDeviation="${f2(streakBlur)}"/></filter>
@@ -320,6 +329,9 @@ export function markPicture(mark: InkMark): { svg: string; lines: LitePoint[][] 
 <g id="cov" fill="#fff" stroke="${band ? 'none' : '#fff'}" stroke-linecap="round" stroke-linejoin="round">${band ? cov : cov.replaceAll('<path ', '<path fill="none" ')}</g>
 <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="${f2(W)}" height="${f2(H)}"><use href="#cov" filter="url(#edge)"/></mask>
 </defs>`;
-  const body = `<use href="#cov" filter="url(#halo)"/><g mask="url(#m)"><g filter="url(#tex)"><g fill="none" stroke-linecap="round" stroke-linejoin="round">${paint}${streaks ? `<g filter="url(#soft)">${streaks}</g>` : ''}${channels ? `<g filter="url(#chan)">${channels}</g>` : ''}${marks}</g>${band ? `<rect width="${f2(W)}" height="${f2(H)}" fill="#fff" filter="url(#speck)"/>` : ''}</g><use href="#cov" filter="url(#rim)"/></g>`;
-  return { svg: `<svg xmlns="${NS}" width="${Math.ceil(W * dpr)}" height="${Math.ceil(H * dpr)}" viewBox="0 0 ${f2(W)} ${f2(H)}">${defs}${body}</svg>`, lines };
+  const body = (paint: string, streaks: string, channels: string, marks: string) => `<use href="#cov" filter="url(#halo)"/><g mask="url(#m)"><g filter="url(#tex)"><g fill="none" stroke-linecap="round" stroke-linejoin="round">${paint}${streaks ? `<g filter="url(#soft)">${streaks}</g>` : ''}${channels ? `<g filter="url(#chan)">${channels}</g>` : ''}${marks}</g>${band ? `<rect width="${f2(W)}" height="${f2(H)}" fill="#fff" filter="url(#speck)"/>` : ''}</g><use href="#cov" filter="url(#rim)"/></g>`;
+  const svgOf = (cv: string, pt: string, sk: string, ch: string, mk: string) =>
+    `<svg xmlns="${NS}" width="${Math.ceil(W * dpr)}" height="${Math.ceil(H * dpr)}" viewBox="0 0 ${f2(W)} ${f2(H)}">${defs(cv)}${body(pt, sk, ch, mk)}</svg>`;
+  const strokeSvgs = mark.kind === 'stroke' && own.length > 1 ? own.map(o => svgOf(o.cov, o.paint, '', o.channels, o.marks)) : [];
+  return { svg: svgOf(cov, paint, streaks, channels, marks), lines, strokeSvgs };
 }

@@ -60,7 +60,7 @@ canvas, which is kept. On a desktop GPU a mark takes a few milliseconds (a headl
 the largest, about 40 to 50 ms); the first mark on a page takes longer while the browser warms up.
 Reveal and settle frames after the first are drawn at once from the kept picture, in about 1 to 3 ms
 with wet ink (a line at 2x) and under 1 ms without.
-`timeout` is 3000 ms.
+`timeout` is 3000 ms. A mark of more than one stroke also keeps each stroke's own picture, made in the same pass, and a reveal uncovers each stroke from its own: where a later stroke starts on an earlier one, its ink shows only once its pen gets there.
 
 The SVG filters are drawn by the browser; with software rendering a large mark can take several
 times as long.

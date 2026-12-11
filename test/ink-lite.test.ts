@@ -140,4 +140,38 @@ describe('light ink (ma/ink/lite)', () => {
     r.release!(m);
     expect(r.timings(m)).to.equal(null);
   });
+
+  it('reveals each stroke from its own ink: a later stroke that starts on an earlier one shows only once its pen gets there', async () => {
+    /* a stem drawn down, then a second stroke that starts on the stem, lingers there (it pools) and leaves to the right */
+    const down = Array.from({ length: 41 }, (_, i) => ({ x: 40, y: 10 + i * 2, t: i * .01, v: 200, p: .6 }));
+    const right = [...Array.from({ length: 30 }, (_, i) => ({ x: 40, y: 50, t: i * .01, v: 0, p: .9 })),
+      ...Array.from({ length: 40 }, (_, i) => ({ x: 40 + i * 3, y: 50, t: .3 + i * .01, v: 300, p: .6 }))];
+    const box = (pts: { x: number; y: number }[]) => ({ x: Math.min(...pts.map(p => p.x)), y: Math.min(...pts.map(p => p.y)), width: Math.max(...pts.map(p => p.x)) - Math.min(...pts.map(p => p.x)), height: Math.max(...pts.map(p => p.y)) - Math.min(...pts.map(p => p.y)) });
+    const strokes = [
+      { points: down, start: 0, duration: .4, width: 8, min: 4, box: box(down) },
+      { points: right, start: .9, duration: .69, width: 8, min: 4, box: box(right) },
+    ];
+    const m = { ...makeMark('stroke'), strokes, duration: 1.6, width: 200, height: 100 };
+    const c = await draw(inkLite(), m, .7);   // the stem is drawn; the second stroke hasn't started
+    const d = c.getContext('2d')!;
+    const ink = (x: number, y: number) => { const p = d.getImageData(x - 2, y - 2, 5, 5).data; let a = 0; for (let i = 3; i < p.length; i += 4) a += p[i]; return a / (p.length / 4) / 255; };
+    const dark = (x: number, y: number) => { const p = d.getImageData(x - 2, y - 2, 5, 5).data; let l = 0, n = 0; for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 200) { l += p[i] + p[i + 1] + p[i + 2]; n++; } return n ? l / n / 3 : 255; };
+    expect(ink(40, 30), 'the stem is there').to.be.above(.8);
+    // where the second stroke will start, the stem looks as it does elsewhere: no pooled start showing early
+    // (with the whole mark's picture behind one mask, the pool showed: 14 levels darker, and spreading past the stem's edge)
+    expect(Math.abs(dark(40, 50) - dark(40, 30)), 'no early pool').to.be.below(6);
+    expect(ink(44, 50), 'nothing of the pool past the stem').to.be.below(.45);
+    expect(ink(60, 50), 'nothing of the second stroke beyond the stem').to.be.below(.05);
+  });
+
+  it('shows nothing of a stroke at the instant its pen lands, before it has moved', async () => {
+    const a = Array.from({ length: 21 }, (_, i) => ({ x: 20, y: 10 + i * 4, t: i * .01, v: 400, p: .6 }));
+    const b = Array.from({ length: 21 }, (_, i) => ({ x: 120, y: 10 + i * 4, t: i * .01, v: 400, p: .6 }));
+    const box = (pts: { x: number; y: number }[]) => ({ x: Math.min(...pts.map(p => p.x)), y: Math.min(...pts.map(p => p.y)), width: 1, height: Math.max(...pts.map(p => p.y)) - Math.min(...pts.map(p => p.y)) });
+    const m = { ...makeMark('stroke'), strokes: [{ points: a, start: 0, duration: .2, width: 8, min: 4, box: box(a) }, { points: b, start: .5, duration: .2, width: 8, min: 4, box: box(b) }], duration: .7, width: 160, height: 100 };
+    const c = await draw(inkLite(), m, .5);   // the second pen has just landed
+    const p = c.getContext('2d')!.getImageData(110, 30, 20, 60).data;
+    let inked = 0; for (let i = 3; i < p.length; i += 4) if (p[i] > 30) inked++;
+    expect(inked, 'none of the second stroke').to.equal(0);
+  });
 });
