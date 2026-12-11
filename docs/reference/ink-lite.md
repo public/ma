@@ -2,7 +2,7 @@
 
 Light ink is an ink renderer for ma's hand-drawn marks: the coachmarks' strokes (`ma-coachmark`),
 the highlighter band (`ma-mark`) and a row's progress stroke (`ma-row mark`). It is made of SVG
-filters and a 2D canvas, with no WebGL. No ma component imports it. An app installs it once, for
+filters, with no WebGL, and answers with pixels from a 2D canvas (the default) or with SVG. No ma component imports it. An app installs it once, for
 every mark on the page:
 
 ```js
@@ -47,29 +47,66 @@ thin line under its text. With reduced motion ma asks only for the finished mark
 
 ## Options
 
-`inkLite()` takes none. One renderer is enough for a page: it keeps each mark's finished
-picture while the mark is shown, and lets it go when ma calls `release(mark)`.
+`inkLite({ output })`:
 
-The returned renderer also has `timings(mark)`, how long the mark's finished picture took
-(`{ ms }`, once drawn), and `svgOf(mark)`, the mark's picture as SVG, for inspection.
+| Option | Values | Default | What it does |
+| --- | --- | --- | --- |
+| `output` | `'canvas'`, `'svg'` | `'canvas'` | What each frame is: pixels composited on a canvas from the mark's kept picture, or SVG with no canvas. |
+
+Both outputs draw the same picture (one builder makes it) and reveal and settle it the same way;
+they differ in where the work is done:
+
+- **`'canvas'`**: the mark's SVG, at the frame's device-pixel size, goes through an `<img>` into a
+  canvas once, which is kept. Each reveal frame masks that picture to the part of each stroke the
+  pen has reached, on a canvas, and multiplies the wet ink in pixel by pixel. The browser only shows
+  the finished pixels.
+- **`'svg'`**: every frame is SVG and no canvas is made. Each stroke's picture is an `<image>` of its
+  own SVG (a `data:` URL); the reveal is a mask of paths along the drawn-so-far centreline, one per
+  stroke (so a later stroke cannot show early); the wet ink is a copy of what is shown, its colour
+  multiplied by more of the same dye (a colour matrix), in place of it where the wet runs are (each
+  pixel the runs touch, as on the canvas). A coachmark is answered with one `<svg>` element per mark,
+  changed in place each frame; a band or progress stroke with its picture's SVG markup. The browser
+  draws the filters when it paints the frame.
+
+One renderer is enough for a page: it keeps each mark's picture while the mark is shown, and lets
+it go when ma calls `release(mark)`.
+
+The returned renderer also has `output`, `timings(mark)`, how long the mark's picture took
+(`{ ms }`, once made), and `svgOf(mark)`, the mark's picture as SVG, for inspection.
 
 ## Cost
 
-Each mark is drawn once: its SVG, at the frame's device-pixel size, goes through an `<img>` into a
-canvas, which is kept. On a desktop GPU a mark takes a few milliseconds (a headline's band at 2x,
-the largest, about 40 to 50 ms); the first mark on a page takes longer while the browser warms up.
-Reveal and settle frames after the first are drawn at once from the kept picture, in about 1 to 3 ms
-with wet ink (a line at 2x) and under 1 ms without.
-`timeout` is 3000 ms. A mark of more than one stroke also keeps each stroke's own picture, made in the same pass, and a reveal uncovers each stroke from its own: where a later stroke starts on an earlier one, its ink shows only once its pen gets there.
+Measured in headless Chrome 158 on a desktop (a GTX 1060 for WebGL; the page itself was rasterised
+and composited in software, which is what headless Chrome does here even with GPU flags), at dpr 1
+and 2, light and dark, on a coachmark's loop (172 by 56 CSS px) and a two-line strike:
 
-The SVG filters are drawn by the browser; with software rendering a large mark can take several
-times as long.
+| | `'canvas'` | `'svg'` |
+| --- | --- | --- |
+| A mark's picture, main thread | 3 to 6 ms to make, ready in 6 to 15 ms (the filters run on the main thread, drawn into the canvas) | 4 to 7 ms to make and decode; then 3 to 10 ms of raster to show it, off the main thread |
+| A reveal frame, main thread | 0.2 to 0.5 ms (dark), 0.4 to 0.9 ms (light, with the wet ink); 0.5 to 1.5 ms of tasks in all | about 0.1 ms to answer and 0.5 to 0.9 ms of tasks in all (dark); 1 to 1.4 ms to answer and 3 to 5 ms in all, with style and paint (light) |
+| A reveal frame, raster | none: the canvas is shown as it is | 2 to 8 ms (dark), 15 to 60 ms (light): the browser runs the picture's filters again each frame the mask changes |
+| Frame rate during a reveal | 60 fps throughout | 60 fps dark; 23 to 48 fps light |
+| Browser zoom (dpr change, no refit) | the pixels are scaled | drawn again at the new resolution, but the picture's grain and edges were made for the old ratio; looks much the same as scaled |
+| Memory | one canvas per mark, two per stroke during a reveal | no canvas |
+
+A band or a progress stroke is drawn once, still: in `'svg'` it costs a little more on the main
+thread (the SVG is set as a background) and its raster happens off it.
+
+So `'canvas'` is the default: in `'svg'`, the browser does not keep the filtered picture of an
+`<image>` as pixels while a mask over it changes, so each reveal frame rasterises the filters again,
+which costs more than the canvas's whole frame and drops frames on light surfaces. On a page whose
+raster runs on the GPU the filters cost less, but they still run every frame. Use `'svg'` where a
+canvas is not wanted (no canvas memory, SVG all the way through) and marks are mostly still.
+
+`timeout` is 3000 ms. The first mark on a page takes longer while the browser warms up. With
+software rendering a large mark can take several times as long.
 
 ## Content Security Policy
 
-Light ink needs `img-src data:` and nothing else: the picture is a `data:` image drawn into a
-canvas. Images from `data:` URLs do not taint a canvas, so ma's `inkImage` (which the band uses)
-can read it. See [Serve under a strict CSP](../how-to/serve-under-a-strict-csp.md).
+Light ink needs `img-src data:` and nothing else: the picture is a `data:` image, drawn into a
+canvas (`'canvas'`) or shown as an SVG `<image>` (`'svg'`, which uses no `style` attributes).
+Images from `data:` URLs do not taint a canvas, so ma's `inkImage` (which the band uses) can read
+it. See [Serve under a strict CSP](../how-to/serve-under-a-strict-csp.md).
 
 ## Limits
 

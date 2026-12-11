@@ -16,8 +16,9 @@ default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; f
   `font-src 'self'`.
 - **Images from `data:` URLs.** Some marks are drawn with SVG data URLs (`<ma-headline organic>`,
   `<ma-mix organic>`), and an ink renderer's band and progress stroke (`<ma-mark>`,
-  `<ma-row mark>`) are shown as PNG data URLs, and light ink (`ma/ink/lite`) draws each mark from an
-  SVG data URL. Allow `img-src 'self' data:`.
+  `<ma-row mark>`) are shown as PNG or SVG data URLs, and light ink (`ma/ink/lite`) draws each mark
+  from an SVG data URL. An ink renderer's SVG carries its styling as attributes, so it needs no
+  `style-src` either. Allow `img-src 'self' data:`.
 - **Nothing for the components' styles.** Lit applies component styles as constructable
   stylesheets, and components set custom properties through `element.style.setProperty()`.
   Neither is blocked by `style-src 'self'`.

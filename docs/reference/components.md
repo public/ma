@@ -341,7 +341,8 @@ part of the rule (kind `progress`, with `progress` from 0 to 1): one level strok
 bar and as wide as the progress, in `--ma-live-text` (tone `live`; `--ma-a-text`, tone `overrun`,
 once an estimate overruns), not lightened, so a stroke in it is at least 3:1 on the page in both
 themes. It asks again as the stroke grows or the row resizes, and when the page's theme changes,
-and shows the pixels as `--mk-ink` on the progress part; while the stroke grows it is asked again
+and shows the frame as `--mk-ink` on the progress part (its pixels as a PNG `data:` URL, or its
+SVG as an SVG `data:` URL); while the stroke grows it is asked again
 once, when it comes to rest. With no renderer, or one that fails, the fill is the ordinary bar:
 progress is information, not decoration. The progress bar's role and values are the same either
 way. It is an organic moment: give it to one row at a time, the one a person is waiting on. Steps and held
@@ -616,7 +617,8 @@ read over it; on light it is at full strength. In forced colours the renderer is
 text colour and `forcedColors: true`. A renderer that wants the ends to slant with italic text
 reads the element's computed font style.
 
-The band's pixels are set as `--ink` on the host and laid behind the text across its lines as if
+The band's frame is set as `--ink` on the host (its pixels as a PNG `data:` URL, or a renderer's SVG
+as an SVG `data:` URL) and laid behind the text across its lines as if
 they were one (`box-decoration-break: slice`), so each line shows its own stroke; a wrapped mark
 has its padding at its two ends only. It asks again when its parent's width changes (a rewrap) and
 when the theme changes.
@@ -753,7 +755,7 @@ the ink of neither: both, and `ma-row`'s hand-drawn progress, are drawn by the a
 [ink renderer](./core.md#ink-renderer). ma ships none, so with no renderer installed the marks
 show nothing and the words carry the meaning, as they always do.
 
-**The words carry the meaning.** The mark's `<canvas>` is `aria-hidden` and takes no pointer, so the
+**The words carry the meaning.** The mark's `<canvas>` (or a renderer's `<svg>`) is `aria-hidden` and takes no pointer, so the
 meaning must be in text beside it ("approved by sam at 13:20", "revoked", "check before you
 allow", "new · first failure"). Wrapped content stays readable and reachable: only the mark is
 hidden, and the host still takes clicks on what it wraps.
@@ -787,9 +789,10 @@ mark to the new geometry and never draws it again.
 
 **Through the renderer.** ma fits the mark, keeps the clock and fires `ma-drawn`, and asks the
 app's [ink renderer](./core.md#ink-renderer) (the `renderer` property, or `setInkRenderer()` for the
-page) for pixels at each frame of the reveal and for the finished mark (kind `stroke`, with the
-`shape`); under reduced motion, only for the finished one. They are shown in a `<canvas>` over the
-mark's frame. With no renderer, or one that fails, the mark shows nothing; the clock still runs.
+page) for a frame at each step of the reveal and for the finished mark (kind `stroke`, with the
+`shape`); under reduced motion, only for the finished one. Pixels are shown in a `<canvas>` over the
+mark's frame; a renderer that answers with SVG has its `<svg>` shown in the canvas's place, the same
+box, with the canvas hidden. With no renderer, or one that fails, the mark shows nothing; the clock still runs.
 
 **How often: one per page, plus the event happening now.** At rest a page shows at most one
 hand-drawn mark, at the thing that matters most. Besides it, an event that happens while someone is
@@ -821,7 +824,7 @@ See [the one organic moment](../explanation/voices-and-colour.md#the-one-organic
 
 | Part | Element |
 | --- | --- |
-| `ink` | The `<canvas>` the renderer's pixels are shown in, over the mark's frame; hidden while there are none. `aria-hidden`. |
+| `ink` | The `<canvas>` the renderer's pixels are shown in, over the mark's frame, or the renderer's `<svg>` in its place when it answers with SVG; hidden while there are none. `aria-hidden`. |
 
 ### Events
 

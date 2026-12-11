@@ -15,7 +15,7 @@ modules, and an app's own components can use them too.
 | `ma/core/noise.js` | `coverage` |
 | `ma/core/events.js` | `timeOf`, `spanOf`, `given`, `TimedEvent` (type) |
 | `ma/core/hand.js` | `mark`, `trace`, `handOf`, `fromPath`, `pressures`, `tickWidth`, `hash`, `prng`, `erf`, `MIN_WIDTH`, and the types `Shape`, `Box`, `Fit`, `Lognormal`, `Sample`, `Trace`, `Plan`, `Hand`, `PathPoint` |
-| `ma/core/ink-renderer.js` | `setInkRenderer`, `inkRenderer`, `rendererFor`, `forcedColors`, `inkFrame`, `inkImage`, `settleOf`, `levelStroke`, `themeOf`, `motionCollapsed`, `useInk`, `forgetInk`, and the types `MaInkRenderer`, `InkMark`, `InkStroke`, `InkSample`, `InkFrame`, `InkPixels`, `InkKind`, `InkTone`, `InkUser` |
+| `ma/core/ink-renderer.js` | `setInkRenderer`, `inkRenderer`, `rendererFor`, `forcedColors`, `inkFrame`, `inkImage`, `settleOf`, `levelStroke`, `themeOf`, `motionCollapsed`, `useInk`, `forgetInk`, and the types `MaInkRenderer`, `InkMark`, `InkStroke`, `InkSample`, `InkFrame`, `InkPixels`, `InkSvg`, `InkResult`, `InkShown`, `InkKind`, `InkTone`, `InkUser` |
 
 ## define
 
@@ -552,12 +552,13 @@ const p = pressures(tr);   // one pressure per sample, 0 to 1
 ## ink-renderer
 
 **ma ships no ink renderer and draws no ink: an app must install one** for its hand-drawn marks to
-show. A renderer is anything that turns a stroke into pixels: a brush, an ink or paper simulation.
+show. A renderer is anything that turns a stroke into pixels or SVG: a brush, an ink or paper
+simulation, a WebGL simulation that returns pixels, or SVG drawn as it is or cached on a canvas.
 Every hand-drawn mark in ma goes through it: [`ma-coachmark`](./components.md#ma-coachmark)'s
 strokes (kind `stroke`), [`ma-mark`](./components.md#ma-mark)'s highlighter band (kind `band`) and
 [`ma-row`](./components.md#ma-row)'s `mark` progress stroke (kind `progress`). ma computes the mark
 (its centreline in time with speed and pressure, its box, its colour by role, the theme, reduced
-motion and forced colours), keeps the clock and fires its events; the renderer gives the pixels.
+motion and forced colours), keeps the clock and fires its events; the renderer gives the frame.
 Plain TypeScript, no Lit, no dependencies.
 
 With no renderer the coachmarks and the band show nothing. Nothing is lost for anyone: they are
@@ -582,8 +583,10 @@ interface InkMark {
 }
 interface InkFrame { t: number; final: boolean; canvas: HTMLCanvasElement; context: CanvasRenderingContext2D; signal: AbortSignal }
 type InkPixels = HTMLCanvasElement | OffscreenCanvas | ImageBitmap;
+type InkSvg = SVGSVGElement | string;   // an <svg> element, or its markup
+type InkResult = InkPixels | InkSvg;
 interface MaInkRenderer {
-  frame(mark: InkMark, frame: InkFrame): InkPixels | Promise<InkPixels>;
+  frame(mark: InkMark, frame: InkFrame): InkResult | Promise<InkResult>;
   timeout?: number;            // ms a frame may take, default 1000
   settle?: number;             // s the ink takes to settle after the pen lifts, default 0, at most 2
   release?(mark: InkMark): void;
@@ -624,9 +627,22 @@ new seed, a theme change); `release(mark)` is called for the old one.
 
 `frame(mark, { t, final, canvas, context, signal })` draws the mark as it stands at `t` seconds of
 the model's time. `canvas` is a fresh, cleared canvas of the frame's pixel size and `context` its
-2D context, scaled so one unit is one CSS pixel: draw into it and return it, or return pixels of
-your own (a canvas, an `OffscreenCanvas` or an `ImageBitmap`), which ma scales to the frame. It may
-answer at once or with a promise. `signal` aborts when the frame is no longer wanted.
+2D context, scaled so one unit is one CSS pixel: draw into it and return it, or return pixels
+of your own (a canvas, an `OffscreenCanvas` or an `ImageBitmap`), which ma scales to the frame, or
+return SVG. The canvas is made only when `canvas` or `context` is first read, so a renderer that
+answers with SVG allocates none. It may answer at once or with a promise. `signal` aborts when the
+frame is no longer wanted.
+
+SVG is an `<svg>` element or its markup (a string starting `<svg`), its user units the frame's CSS
+pixels (`viewBox="0 0 width height"`); ma shows it over the whole frame, at the frame's CSS size, and
+the browser draws it at the screen's resolution. A renderer may return the same element for every
+frame of a mark, changed in place: ma places it once, and the element is on screen as soon as it is
+changed, so change it only in `frame()`. Markup is parsed into an element; like the renderer's own code, it is trusted, not sanitised.
+Give it presentation attributes, not `style` attributes, which a strict `style-src` drops. A
+coachmark shows the `<svg>` in its canvas's place (part `ink`, `aria-hidden`, the canvas hidden), so
+an app styling `::part(ink)` styles either; a band and a progress stroke are shown as an SVG `data:`
+URL background, so ids in it need be unique only within it. Every consumer handles both kinds, and a
+renderer may answer one frame with pixels and the next with SVG.
 
 - `ma-coachmark` asks for frames along its reveal, on its own clock (one second of the model's
   time is `--ma-t4`). If the renderer has a `settle`, it goes on asking for that long after the pen
@@ -638,12 +654,16 @@ answer at once or with a promise. `signal` aborts when the frame is no longer wa
 - `ma-mark` and `ma-row` ask only for the finished mark, again when it is fitted again: a band
   when its lines move (a rewrap, a font loading, a new size, new text, a mark that was hidden being
   shown), a progress stroke when it comes to rest after growing or the row resizes; both on a theme
-  or forced-colours change. Their pixels are shown as a PNG `data:` URL
-  background, which the [strict CSP](../how-to/serve-under-a-strict-csp.md) already allows.
+  or forced-colours change. Their frame is shown as a `data:` URL background (pixels as a PNG, SVG
+  as it is), which the [strict CSP](../how-to/serve-under-a-strict-csp.md) already allows.
+- No element asks again when only the device pixel ratio changes (a browser zoom, a window moved to
+  another screen): pixels drawn for the old ratio are scaled, and SVG is drawn again by the browser
+  at the new resolution, its contents as they were made for the old ratio. A refit (a resize, a theme
+  change) asks again at the new ratio.
 
 ### When a renderer fails
 
-A renderer that throws, rejects, returns anything that is not pixels, or takes longer than
+A renderer that throws, rejects, returns anything that is neither pixels nor SVG, or takes longer than
 `timeout` ms has failed that frame. A coachmark is then hidden and asked only for its finished
 frame, at the end of its reveal (so one slow frame does not blank it); a band is hidden; a row's
 progress goes back to its ordinary bar. Each is asked again when it is fitted again (a resize, a
@@ -661,15 +681,17 @@ nothing.
 
 The other exports are what the elements use, for an app's own element that wants the same hook:
 `rendererFor(own)` (the renderer an element draws with), `forcedColors()`, `inkFrame(r, mark, t,
-out, { signal? })` (one frame into a canvas, `true` or `false` at once or as a promise),
-`inkImage(r, mark, signal?)` (the finished mark as a CSS `url()`, or `null`), `settleOf(r)` (a renderer's `settle`, read from 0 to 2 s), `levelStroke(box, item, start, min?)` (the level stroke a band
+out, { signal? })` (one frame: `true` once pixels are in `out`, the `<svg>` element to show in its
+place when the renderer answered with SVG, or `false`; at once or as a promise; type `InkShown`),
+`inkImage(r, mark, signal?)` (the finished mark as a CSS `url()` of a PNG or an SVG, or `null`), `settleOf(r)` (a renderer's `settle`, read from 0 to 2 s), `levelStroke(box, item, start, min?)` (the level stroke a band
 is drawn with), `themeOf(el)`, `motionCollapsed(el)`, and `useInk(u)`/`forgetInk(u)` (call
 `u.inkChanged()` when the page's renderer changes).
 
 ### Light ink
 
 `ma/ink/lite` is a renderer made of SVG filters, with no WebGL: install it with
-`setInkRenderer(inkLite())`. Its options, cost, limits and CSP needs are in [ink-lite.md](ink-lite.md).
+`setInkRenderer(inkLite())`. It answers with pixels from a canvas it caches each mark's picture in
+(the default), or with SVG and no canvas (`inkLite({ output: 'svg' })`). Its options, cost, limits and CSP needs are in [ink-lite.md](ink-lite.md).
 
 ```js
 import { setInkRenderer } from 'ma/core/ink-renderer.js';
