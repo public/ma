@@ -71,7 +71,10 @@ function inked(c: HTMLCanvasElement, from = 0, to = c.width) {
   return n;
 }
 
-describe('light ink (ma/ink/lite)', () => {
+describe('light ink (ma/ink/lite)', function (this: { timeout(ms: number): void }) {
+  /* every test draws marks by decoding SVG pictures (both outputs): seconds each on CI's slower runner,
+     where mocha's 2 s timed out tests at random (runs 3459, 3461) */
+  this.timeout(15000);
   it('is an ink renderer: frame, release and a timeout; output is canvas unless asked for svg', () => {
     const r: MaInkRenderer = inkLite();
     expect(r.frame).to.be.a('function');
