@@ -294,8 +294,9 @@ columns.
 
 ### `.ma-chip`
 
-A state or a risk, as a word and a shape. One baseline tall, sans 600 at `--ma-size-micro`, a faint
-`--ma-fg` tint.
+A state or a risk, as a word and a shape. One baseline tall, sans 600 at `--ma-size-micro`. With no
+tone it is the default state (settled, passed): just its shape and word, no tint, so a tint always
+means a state that isn't the default. A tone adds its tint and padding.
 
 | Attribute | Effect |
 |---|---|

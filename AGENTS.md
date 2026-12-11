@@ -39,7 +39,9 @@ Design for these first. A screen that follows every rule below but misses one of
    the sans. What the machine reports (ids, hashes, timings, counts, requests): the mono.
 6. **Colour by role, with a word and a shape.** Colour A: needs you, or a problem. Colour B:
    information, settled. Live: running. Never colour alone, never a whole sentence coloured.
-7. **Put the one hand-made touch on the one thing that matters**, if anywhere. One per page.
+7. **Put the one hand-made touch on the one thing that matters**, if anywhere: one per page at
+   rest, plus the event happening now (an approval drawn as it happens, plain afterwards). A list
+   never fills with hand-drawn marks.
 8. **Move only when something happens**, by the motion tokens. Nothing on load or on a timer
    unless something is really happening; frequent actions barely move; keyboard actions never.
 9. **Check it** in a browser at a phone width and a wide one (below), then review it against
@@ -59,6 +61,13 @@ Design for these first. A screen that follows every rule below but misses one of
 - **The action sits where the thing is,** not in a toolbar elsewhere.
 - **Dim, don't darken,** what recedes. Motion follows real events and dwell, never scroll alone.
 - **Real values over abstraction.** Show the actual id, count or name.
+- **Every flourish has a motive:** it says a state changed or leads to the action that matters.
+  If it is there because it looks finished, delete it.
+- **Labels in the interface's voice.** Mono is for the machine's own values (ids, hashes, timings,
+  counts, requests), not for labels above headings.
+- **Tint only what isn't the default.** A settled or passed state is its word and shape; a tint,
+  badge or animation is for a problem, something running, or something that needs someone.
+- **Copy about the person's task,** literally: not how the page is built, not hype.
 
 ## Failures seen so far
 

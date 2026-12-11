@@ -791,10 +791,12 @@ page) for pixels at each frame of the reveal and for the finished mark (kind `st
 `shape`); under reduced motion, only for the finished one. They are shown in a `<canvas>` over the
 mark's frame. With no renderer, or one that fails, the mark shows nothing; the clock still runs.
 
-**How often.** ma does not ration coachmarks. Whether a page shows at most one at a time (ma's
-once-per-page rule for organic moments), or one per event (a tick on every approval in a list), is
-an open question, kept open on purpose until there is evidence; an app decides, with a reason. See
-[the one organic moment](../explanation/voices-and-colour.md#the-one-organic-moment).
+**How often: one per page, plus the event happening now.** At rest a page shows at most one
+hand-drawn mark, at the thing that matters most. Besides it, an event that happens while someone is
+watching (an approval, a check that passes) may be drawn by hand as it happens; earlier events of
+the same kind, in a list or on the next visit, are their plain shape (`<ma-status>`). So in a list of
+approvals only the one approved just now gets a drawn tick, and a list never fills with drawn marks.
+See [the one organic moment](../explanation/voices-and-colour.md#the-one-organic-moment).
 
 ### Attributes and properties
 

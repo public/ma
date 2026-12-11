@@ -82,14 +82,17 @@ breakpoint, or a token used for a role it isn't (an act colour on information).
    no scale.
 6. **Hard structure, rare organic moments.** The structure is precise (grid, flat colour, the
    machine voice, squircles). Organic touches (a hand-drawn mark, uneven colour coverage, grain)
-   appear once per page, at the thing that matters most, framed by the structure.
+   appear once per page at rest, at the thing that matters most, framed by the structure; besides
+   it, an event happening while someone watches (an approval) may be drawn as it happens, and is
+   its plain shape afterwards. A list of drawn marks is decoration.
 7. **No islands.** Content sits on the page in ruled sections, not in floating rounded boxes with
    shadows. Only a panel inside a section, or something genuinely over the page (a sheet), gets a
    surface of its own. Only problems are tinted.
 8. **Three voices**, whatever fonts they are set to. The authored voice (`--ma-serif`) for what a
    person or an agent wrote: reading headlines, quotes, someone's reason. The interface voice
    (`--ma-sans`) for the interface. The machine voice (`--ma-mono`) for what the machine reports:
-   ids, hashes, timings, counts, exact requests.
+   ids, hashes, timings, counts, exact requests. Never for labels: a small mono label over a
+   heading or a card is decoration dressed as the machine.
 9. **Colour by role, never alone.** Colour A (`--ma-a`): needs you, or a problem. Colour B
    (`--ma-b`): information, settled. Live (`--ma-live`): running, or wider than asked. Text uses
    the `-text` forms, which follow the theme. Every colour comes with a word, and a state with a
@@ -178,7 +181,10 @@ Do all of these on the real screen, not on the code alone.
     name what makes it ma (the two edges, the three voices, colour by role, the one organic moment)
     and where it is missing. ma's own marks (ruled sections, the machine voice for machine values,
     an authored headline) are not themselves "generic tells": judge by ma's principles, not by
-    another skill's list of clichés.
+    another skill's list of clichés. Do flag the habits generated interfaces fall into: a flourish
+    with no motive (it changes no state and leads nowhere), copy about how the page is built
+    instead of the person's task, a badge, tint or animation on a default state (passed, synced,
+    verified), mono labels over headings, hype words.
 
 ## Tools to use, not to copy
 

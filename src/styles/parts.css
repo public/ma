@@ -67,13 +67,17 @@
   :where(dl.ma-facts) :where(dd) { margin: 0; font: var(--ma-weight) var(--ma-size-body) / var(--ma-lh) var(--ma-sans); overflow-wrap: anywhere; }
   :where(dl.ma-facts) :where(dd.ma-exact) { font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-mono); }
 
-  /* Chips: a state or a risk, always as a word and a shape, never colour alone.
-       <span class="ma-chip" data-tone="problem" data-shape="triangle">Pushes code</span> */
+  /* Chips: a state or a risk, always as a word and a shape, never colour alone. Only a state that
+     isn't the default gets a tint (data-tone); the default (settled, passed) is just its word and
+     shape, so a tint means something.
+       <span class="ma-chip" data-tone="problem" data-shape="triangle">Pushes code</span>
+       <span class="ma-chip" data-shape="circle">Passed</span> */
   :where(.ma-chip) {
-    display: inline-flex; align-items: center; gap: var(--ma-r1); height: var(--ma-lh); padding: 0 var(--ma-r2);
+    display: inline-flex; align-items: center; gap: var(--ma-r1); height: var(--ma-lh); padding: 0;
     font: var(--ma-weight-strong) var(--ma-size-micro) / 1 var(--ma-sans); white-space: nowrap; color: var(--ma-fg);
-    background: color-mix(in srgb, var(--ma-fg) 7%, transparent); border-radius: var(--ma-r1); corner-shape: squircle;
+    border-radius: var(--ma-r1); corner-shape: squircle;
   }
+  :where(.ma-chip[data-tone]) { padding: 0 var(--ma-r2); }
   :where(.ma-chip[data-tone="problem"]) { background: color-mix(in srgb, var(--ma-a) 14%, transparent); color: var(--ma-a-text); }
   :where(.ma-chip[data-tone="info"]) { background: color-mix(in srgb, var(--ma-b) 12%, transparent); color: var(--ma-b-text); }
   :where(.ma-chip[data-tone="live"]) { background: color-mix(in srgb, var(--ma-live) 22%, transparent); }

@@ -145,15 +145,17 @@ ma computes the marks and draws none of the ink: the pixels of every hand-drawn 
 the highlighter band, a row's progress stroke) come from an
 [ink renderer](../reference/core.md#ink-renderer) the app installs. ma ships none, so a page with no
 renderer shows the words and no marks, which loses nothing that matters, since no mark carries
-meaning on its own.
+meaning on its own. (ma does ship one renderer, light ink at `ma/ink/lite`, but installs none.)
 
-How often a page may show one is **an open question**. ma's once-per-page rule says one organic
-moment per page; the coachmarks were designed around once per event (a tick on every approval in a
-list of deploys). Which holds is left open on purpose until there is evidence, and ma does not
-enforce either: an app chooses, and records its reason as for any reflex rule. The research note
-behind the marks (research 04, stroke humanisation) lists the empirical questions still to test:
-real durations for these gestures, whether a fluent tick changes trust in an approval, and when
-repetition turns the marks into decoration.
+How often: **one per page, plus the event happening now** (Alex, 2026-12-11). At rest a page has
+at most one organic moment, at the thing that matters most. Besides it, an event that happens while
+someone watches (an approval, a check that passes) may be drawn by hand as it happens, because that
+moment is worth noticing; once it has happened it is the plain shape like its peers, in the list and
+on the next visit. So the hand marks *now*, never *always*: a list of approvals has plain ticks,
+and only the one approved just now is drawn. Repetition is what turns a mark into decoration, and
+this keeps it from repeating. The research note behind the marks (research 04, stroke
+humanisation) lists what is still to test: real durations for these gestures, and whether a fluent
+tick changes trust in an approval.
 
 ## Colour layers, only on display type
 
