@@ -111,6 +111,18 @@ freely, `data-ma-free`. `onRhythm(el)` and `contrast(a, b)` are there for your o
 
 ## Changing ma itself
 
+Once per clone of ma's repository (a new worktree shares its clone's), and safe to run again:
+
+```sh
+mf setup            # credentials, Beads, the hooks that run mf prime, the microforge skill
+fp install-hooks    # fp's advice when a branch for an issue starts, and before each commit
+```
+
+Before changing files, `fp plan FILE...` says *consider refactoring first* or *fine to change*,
+which files usually change with them, and where to test; before a commit, the pre-commit hook
+prints `fp review`'s advice. Both are advice, not rules: act on them within your task, or say why
+not in the issue.
+
 [docs/how-to/develop-ma.md](docs/how-to/develop-ma.md) has the build, the tests and every check CI
 runs. A new attribute, slot, part or token on a component goes into the components reference in the
 same change, and into its JSDoc (what it is for, what it is not for); `npm run check:reference`
