@@ -49,3 +49,5 @@ In a page:
 
 Developing ma: [docs/how-to/develop-ma.md](docs/how-to/develop-ma.md). Adding to it:
 [docs/how-to/add-a-part-to-ma.md](docs/how-to/add-a-part-to-ma.md).
+
+Licence: MIT ([LICENSE](LICENSE)). The fonts in `src/fonts` are under the SIL Open Font License 1.1.
