@@ -68,6 +68,9 @@ ma-headline { margin-top: var(--ma-lh); }
 /* Spacing and type the pages used to set inline (the site's CSP allows no style attributes). */
 .ma-docs-gap-h { margin-top: var(--ma-h); }
 .ma-docs-gap-1 { margin-top: var(--ma-lh); }
+.ma-docs-span { grid-column: 1 / -1; }
+.ma-docs-half { grid-column: 1 / -1; }
+@media (min-width: 56rem) { .ma-docs-half { grid-column: 1 / 7; } }
 .ma-docs-gap-2 { margin-top: calc(var(--ma-lh) * 2); }
 .ma-docs-gap-3 { margin-top: calc(var(--ma-lh) * 3); }
 .ma-docs-h3 { font: var(--ma-weight-strong) var(--ma-size-large) / var(--ma-lh) var(--ma-sans); }

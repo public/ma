@@ -62,6 +62,15 @@ the SIL Open Font Licence. `scripts/fonts.sh` rebuilds the files.
 Fraunces has an optical size axis (9 to 144). The voices that use them are `--ma-serif` and
 `--ma-sans` ([Tokens: voices](tokens.md#voices)).
 
+### Serving the fonts
+
+`fonts.css` finds the files at `../fonts/` from itself. Serve `ma/styles/fonts.css` and
+`ma/fonts/` (the package exports both) as they are, at fixed paths beside each other, and link
+`fonts.css` from every page, including a page bundled on its own. A bundler that renames files by
+their content breaks the relative path: keep the font files out of the bundle, or copy them and
+`fonts.css` together to one fixed place. The faces are the same on every page that links them, so
+the browser downloads them once.
+
 ## Base
 
 | Selector | Styles |
@@ -70,7 +79,8 @@ Fraunces has an optical size axis (9 to 144). The voices that use them are `--ma
 | `html` | `-webkit-text-size-adjust: 100%`; `scrollbar-gutter: stable`, so the page does not shift sideways between long and short views. `font-size: var(--ma-root-size)`: 100%, and 112.5% from `min-width: 64rem`. |
 | `body` | No margin; `--ma-bg` background, `--ma-fg` text; `var(--ma-weight) var(--ma-size-body) / var(--ma-lh) var(--ma-serif)`; `font-optical-sizing: auto`. |
 | `.ma-dark`, `.ma-light` | `--ma-bg` background and `--ma-fg` text, so a forced surface paints itself. |
-| `:where(h1, h2, h3, p, blockquote, figure)` | `margin: 0`. |
+| `:where(h1, h2, h3, h4, p, blockquote, figure)` | `margin: 0`. |
+| `:where(h2)`, `:where(h3)`, `:where(h4)` | Headings below the page's title (an `<ma-headline>`), in the interface voice, one baseline each: `h2` a section (`--ma-weight-strong`, `--ma-h2-size`), `h3` a group in it (`--ma-weight-strong`, `--ma-h3-size`), `h4` an item (`--ma-weight-medium`, `--ma-h4-size`). A heading never falls back to body text or the machine voice. |
 | `:where([hidden]:not([hidden="until-found"]))` | `display: none !important`, so `hidden` hides an element even where a part, `.ma-sub` or a component's `:host` sets `display`. |
 
 `tokens.css` also defines three classes and one attribute that set token values only:
@@ -367,6 +377,9 @@ A disclosure on the baseline. The `summary` is at least a baseline tall, sans 50
 <details class="ma-details"><summary>Details</summary><p>…</p></details>
 ```
 
+A `details.ma-details` with nothing but its summary says so: the summary is plain words followed by
+"none", without its marker, and a click does nothing. Better still, don't draw an empty one.
+
 ### `.ma-stats`
 
 A strip of figures that flow on the grid: tiles at least 12rem wide, a baseline apart vertically and
@@ -412,6 +425,97 @@ One style for every filter and every choice of one (a time range).
   <button class="ma-filter" aria-pressed="true">Failed <span class="ma-n">3</span></button>
   <button class="ma-filter" aria-pressed="false">Passed <span class="ma-n">41</span></button>
 </div>
+```
+
+### `.ma-section-head`
+
+What separates one group from the next (a project, a place, a day): its heading, a count, an optional
+state chip and its actions.
+
+| Selector | Styles |
+|---|---|
+| `.ma-section-head` | Across its grid; a wrapping row, one baseline tall at least, a baseline above it and half a baseline of air inside its top, ruled above with 2px of `--ma-fg`: stronger than the rules between rows, so groups read apart. |
+| `.ma-section-head > .ma-n` | The count, at `--ma-size-small` in `--ma-fg-2`. |
+| `.ma-section-head > .ma-row-actions` | The actions, pushed to the end. |
+
+```html
+<header class="ma-section-head"><h2>Builds</h2><span class="ma-n">4</span>
+  <span class="ma-chip" data-tone="problem" data-shape="triangle">1 problem</span>
+  <div class="ma-row-actions"><button>Pause all</button></div></header>
+```
+
+### `.ma-list`
+
+A list of records (builds, keys, files, people) as rows on the page's columns. It is a subgrid: put
+it where an `<ma-row>` would go (in `.ma-grid`, or a `.ma-sub` spanning its 12 columns). On wide
+screens a row's places are an `<ma-row>`'s, so the two line up; on phones its id and state share the
+first line and its name, facts and actions each take the width under them (`--ma-list-*` tokens).
+
+| Selector | Styles |
+|---|---|
+| `.ma-list` | A subgrid across its container, no bullets. |
+| `.ma-list > li` | A row: a subgrid, its cells at the top of their line (each one baseline), half a baseline of air above and below, ruled above with 1px of `--ma-rule`. Cells fill gaps (`grid-auto-flow: row dense`), so the actions sit beside the facts on wide screens. |
+| `.ma-list > li[data-tone="problem"]` | A triangle in `--ma-a-text` in the first column, as `<ma-row>` marks one. |
+| `.ma-list-id` | `--ma-list-id`; the machine voice at `--ma-size-small` in `--ma-fg-2`, cut with an ellipsis. |
+| `.ma-list-name` | `--ma-list-name`; sans 500 at `--ma-size-control`; long words wrap onto the next baseline rather than widen the page. |
+| `.ma-list-end` | `--ma-list-end`, at the end; the machine voice at `--ma-size-small` in `--ma-fg-2`, for a state chip or a time. |
+| `.ma-list-sub` | `--ma-list-sub`; the row's facts as a wrapping line, sans at `--ma-size-small` in `--ma-fg-2`. |
+| `.ma-list > li > .ma-row-actions` | `--ma-list-actions`, aligned by `--ma-list-actions-justify`. |
+
+```html
+<ul class="ma-list">
+  <li data-tone="problem"><span class="ma-list-id">b-9fx1</span><span class="ma-list-name">Release candidate</span>
+    <span class="ma-list-end"><span class="ma-chip" data-tone="problem" data-shape="triangle">Needs you</span></span>
+    <span class="ma-list-sub"><span>manual</span><span>12 min</span></span>
+    <span class="ma-row-actions"><button>Open</button><button>Stop</button></span></li>
+</ul>
+```
+
+### `.ma-row-actions`
+
+What can be done to one row (Open, Renew, Revoke): small and quiet, so they never outweigh what the
+row says. Removing is an ordinary choice: no action takes colour A for it.
+
+| Selector | Styles |
+|---|---|
+| `.ma-row-actions` | A wrapping row at the end, half a baseline apart vertically. |
+| `.ma-row-actions > button`, `.ma-row-actions > .ma-btn` | `--ma-chip` tall, sans 500 at `--ma-size-small`, no fill, a 1px `--ma-rule` outline, corners `--ma-r1`; `--ma-raised` under the pointer. The same for every action. |
+
+### `.ma-id`
+
+What the machine calls a thing (a run, a commit, a key): short, in the machine voice at the size of
+the line it sits in, never a smaller monospace inside larger text. The full id goes in `title`; on a
+`<button>` with `data-full`, [`copyIds()`](core.md#ids) copies it on a click.
+
+| Selector | Styles |
+|---|---|
+| `.ma-id` | `--ma-mono` at the line's own size and weight, in the line's colour; breaks anywhere rather than widen its line. |
+| `button.ma-id` | Inline, no fill, no edge, the line's own size; a dotted underline and a copy cursor. |
+| `.ma-id[data-ma-copied]` | " copied" after it, in the interface voice; `[data-ma-copied="failed"]`: " not copied". |
+
+```html
+<code class="ma-id" title="4e1d0c3b2a19">4e1d0c3</code>
+<button type="button" class="ma-id" data-full="b-9fx1c02e77a4" title="b-9fx1c02e77a4">b-9fx1</button>
+```
+
+### `.ma-usage`
+
+How much of a limit is used: its words, its numbers and a bar, the browser's own `<meter>`, so its
+value, its limits and its good or bad range are native and read out. Set `high` and `optimum` on the
+meter: colour B while it is well within the limit, colour A from its high mark. Say it in words too
+when it matters (a chip beside it).
+
+| Selector | Styles |
+|---|---|
+| `.ma-usage` | Two columns, each cell one baseline at the top of its line: the label, then the figure at the end; the bar under both. |
+| `.ma-usage-label` | Sans 500 at `--ma-size-label` in `--ma-fg-2`. |
+| `.ma-usage-figure` | `--ma-mono` at `--ma-size-small`, tabular numbers; its `small` (the total) in `--ma-fg-2`. |
+| `.ma-usage > meter` | Full width, half a baseline tall; the bar a third of that, `--ma-rule`; the fill `--ma-b-text`, or `--ma-a-text` past the meter's `high`. |
+
+```html
+<div class="ma-usage"><span class="ma-usage-label">Build minutes this month</span>
+  <span class="ma-usage-figure">54 <small>of 300</small></span>
+  <meter min="0" max="300" high="270" optimum="0" value="54">54 of 300</meter></div>
 ```
 
 ### `.ma-form`

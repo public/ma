@@ -42,6 +42,12 @@
     --ma-display-2-size: var(--ma-r5); --ma-display-2-lines: 2;
     --ma-break-column: 2 / -2;                 /* a headline with [break] in .ma-grid: the content columns; on wide screens it reaches out */
     --ma-row-id: 2 / 4; --ma-row-main: 4 / 10; --ma-row-end: 10 / 13; --ma-row-wide: 4 / -1;
+    /* a .ma-list row's places: on phones its id and state share the first line and its name, facts and
+       actions each take the width under them; on wide screens they take <ma-row>'s columns */
+    --ma-list-id: 2 / 7; --ma-list-end: 7 / 13; --ma-list-name: 2 / -1; --ma-list-sub: 2 / -1;
+    --ma-list-actions: 2 / -1; --ma-list-actions-justify: flex-start;
+    /* headings below the page's title, by role: h2 a section, h3 a group in it, h4 an item */
+    --ma-h2-size: var(--ma-size-lede); --ma-h3-size: var(--ma-size-large); --ma-h4-size: var(--ma-size-body);
     /* a form (.ma-form): on phones each label above its field, both across the form; on wide screens
        the label at the section edge and the field from the reading edge, where row names start.
        --ma-form-beside is 1 where labels sit beside their fields: a label is then a control tall */
@@ -132,6 +138,7 @@
       --ma-display-2-size: var(--ma-r6); --ma-display-2-lines: 3;
       --ma-break-column: 2 / 12;
       --ma-row-id: 2 / 3; --ma-row-main: 3 / 10; --ma-row-wide: 3 / -1;
+      --ma-list-id: 2 / 3; --ma-list-name: 3 / 10; --ma-list-end: 10 / 13; --ma-list-sub: 3 / 10; --ma-list-actions: 10 / 13; --ma-list-actions-justify: flex-end;
       --ma-form-label: 1 / 3; --ma-form-field: 3 / 10; --ma-form-beside: 1;
       --ma-sheet-inset: 0 calc(100% - 100vw) 0 auto;   /* out over the scrollbar's gutter, to the window's edge */ --ma-sheet-width: 480px; --ma-sheet-height: 100dvh; --ma-sheet-max-height: 100dvh;
       --ma-sheet-radius: 0; --ma-sheet-from: 100% 0; --ma-sheet-handle: none;

@@ -1,6 +1,7 @@
 import { fixture, html, expect } from '@open-wc/testing';
 import { setViewport } from '@web/test-runner-commands';
 import { onRhythm, halfBaselinePx } from './rhythm.js';
+import { copyIds, copyId } from '../src/core/ids.js';
 import '../src/elements/ma-row.js';
 import '../src/elements/ma-field.js';
 
@@ -122,4 +123,136 @@ describe('parts', () => {
       expect(await (await fetch('/src/styles/parts.css')).text()).to.not.match(/@media/);
     });
   });
+
+  describe('lists, section headers, row actions and headings', () => {
+    /* a section in a page grid, as an app lays one out: its header, then a list of rows, one with a
+       name long enough to wrap, one that needs someone, one with actions */
+    const section = () => html`<main class="ma-grid"><section class="ma-sub">
+      <header class="ma-section-head"><h2>Builds</h2><span class="ma-n">3</span><span class="ma-chip" data-shape="circle">Up to date</span><div class="ma-row-actions"><button>Pause all</button></div></header>
+      <ul class="ma-list">
+        <li><span class="ma-list-id">r-7k2q</span><span class="ma-list-name">deploy-gate on main</span><span class="ma-list-end"><span class="ma-chip" data-shape="circle">Running</span></span><span class="ma-list-sub"><span>program</span><span>6 min</span></span></li>
+        <li data-tone="problem"><span class="ma-list-id">r-9fx1</span><span class="ma-list-name">Release candidate, waiting for someone to approve publishing it to registry.example.com/a-very-long-path-that-has-to-wrap</span><span class="ma-list-end"><span class="ma-chip" data-tone="problem" data-shape="triangle">Needs you</span></span><span class="ma-list-sub"><span>agent</span><span>12 min</span></span><span class="ma-row-actions"><button>Open</button><button>Stop</button></span></li>
+        <li><span class="ma-list-id">g-41aa</span><span class="ma-list-name">Read-only key</span><span class="ma-list-end"><span>ends in 6 days</span></span><span class="ma-row-actions"><button>Renew</button><button>Revoke</button></span></li>
+      </ul></section></main>`;
+    const box = (e: Element) => e.getBoundingClientRect();
+    for (const [width, control] of [[390, 3], [1440, 3], [1440, 4]] as const) {
+      it(`rows and the header sit on whole half-baselines at ${width}px, --ma-control ${control}`, async () => {
+        await setViewport({ width, height: 900 });
+        const m = await fixture(section());
+        document.documentElement.style.setProperty('--ma-control', String(control));
+        try {
+          const head = m.querySelector('.ma-section-head')!;
+          expect(onRhythm(head).ok, `header ${onRhythm(head).units}`).to.be.true;
+          for (const li of m.querySelectorAll('.ma-list > li')) expect(onRhythm(li).ok, `row ${onRhythm(li).units}`).to.be.true;
+          // nothing makes the page wider than the window: long names wrap
+          expect(document.documentElement.scrollWidth).to.be.at.most(document.documentElement.clientWidth);
+        } finally { document.documentElement.style.removeProperty('--ma-control'); }
+      });
+    }
+    it('on a wide screen a row lines up with <ma-row>: id, then name at the reading edge, state at the end, actions beside the facts', async () => {
+      await setViewport({ width: 1440, height: 900 });
+      const m = await fixture(section());
+      const [, problem, key] = m.querySelectorAll('.ma-list > li');
+      const id = box(problem.querySelector('.ma-list-id')!), name = box(problem.querySelector('.ma-list-name')!), end = box(problem.querySelector('.ma-list-end')!);
+      expect(id.right).to.be.at.most(name.left);
+      expect(name.right).to.be.at.most(end.left + 1);
+      expect(id.top).to.be.closeTo(name.top, 1);
+      // the actions sit on the facts' line, at the end, not on a line of their own
+      expect(box(problem.querySelector('.ma-row-actions')!).top).to.be.closeTo(box(problem.querySelector('.ma-list-sub')!).top, 1);
+      expect(Math.round(box(key.querySelector('.ma-row-actions')!).right)).to.equal(Math.round(box(key).right));
+      // a row that needs someone is marked in the first column, as <ma-row> marks one
+      expect(getComputedStyle(problem, '::before').content).to.not.equal('none');
+      expect(getComputedStyle(key, '::before').content).to.equal('none');
+    });
+    it('on a phone the id and state share the first line, and the name takes the width under them', async () => {
+      await setViewport({ width: 390, height: 844 });
+      const m = await fixture(section());
+      const li = m.querySelectorAll('.ma-list > li')[1];
+      const id = box(li.querySelector('.ma-list-id')!), name = box(li.querySelector('.ma-list-name')!), end = box(li.querySelector('.ma-list-end')!);
+      expect(id.top).to.be.closeTo(end.top, 1);
+      expect(name.top).to.be.at.least(id.bottom - 1);
+      expect(name.left).to.be.closeTo(id.left, 1);
+      expect(name.width).to.be.greaterThan(box(li).width * .8);
+    });
+    it('row actions are small and quiet: a chip\'s height, no fill, the same for every action', async () => {
+      await setViewport({ width: 1440, height: 900 });
+      const m = await fixture(section());
+      const plain = await fixture(html`<button>Rerun</button>`);
+      for (const b of m.querySelectorAll('.ma-row-actions button')) {
+        expect(b.getBoundingClientRect().height).to.be.lessThan(plain.getBoundingClientRect().height);
+        expect(getComputedStyle(b).backgroundColor).to.equal('rgba(0, 0, 0, 0)');
+      }
+    });
+    it('a section header is ruled in the text colour, stronger than the rules between rows', async () => {
+      const m = await fixture(section());
+      const head = getComputedStyle(m.querySelector('.ma-section-head')!).boxShadow, row = getComputedStyle(m.querySelector('.ma-list > li')!).boxShadow;
+      expect(head).to.match(/ 2px/); expect(row).to.match(/ 1px/);
+    });
+    it('headings step down from h2 to h4, each one baseline in the interface voice', async () => {
+      const f = await fixture(html`<div><h2>Section</h2><h3>Group</h3><h4>Item</h4><p>Body</p></div>`);
+      const [h2, h3, h4, p] = [...f.children].map(e => getComputedStyle(e));
+      const size = (c: CSSStyleDeclaration) => parseFloat(c.fontSize);
+      expect(size(h2)).to.be.greaterThan(size(h3)); expect(size(h3)).to.be.greaterThan(size(h4));
+      expect(parseFloat(h2.fontWeight)).to.be.at.least(parseFloat(h4.fontWeight));
+      const sans = getComputedStyle(document.documentElement).getPropertyValue('--ma-sans').trim().split(',')[0].replace(/["']/g, '');
+      for (const h of [h2, h3, h4]) expect(h.fontFamily).to.contain(sans);
+      for (const h of [h2, h3, h4]) { expect(h.fontFamily).to.not.equal(p.fontFamily); expect(h.fontFamily).to.not.match(/mono/i); }
+      for (const e of [...f.children].slice(0, 3)) expect(Math.round(onRhythm(e).units)).to.equal(2);
+    });
+  });
+
+
+  describe('ids, usage and empty disclosures', () => {
+    it('an id is in the machine voice at the size of its line, a button or not', async () => {
+      const f = await fixture(html`<p style="font-size: 20px">Built from <code class="ma-id">4e1d0c3</code> by <button type="button" class="ma-id" data-full="b-9fx1c02e">b-9fx1</button></p>`);
+      const mono = getComputedStyle(document.documentElement).getPropertyValue('--ma-mono').trim().split(',')[0].replace(/["']/g, '');
+      for (const id of f.querySelectorAll('.ma-id')) {
+        const c = getComputedStyle(id);
+        expect(c.fontFamily).to.contain(mono);
+        expect(parseFloat(c.fontSize)).to.equal(20);
+      }
+      expect(getComputedStyle(f.querySelector('button.ma-id')!).backgroundColor).to.equal('rgba(0, 0, 0, 0)');
+    });
+    it('a click copies the full id, says "copied" and tells a screen reader', async () => {
+      const f = await fixture(html`<div><button type="button" class="ma-id" data-full="b-9fx1c02e77a4">b-9fx1</button></div>`);
+      const b = f.querySelector('button')!;
+      let copied = '';
+      const real = navigator.clipboard.writeText;
+      Object.defineProperty(navigator.clipboard, 'writeText', { configurable: true, value: async (t: string) => { copied = t; } });
+      const stop = copyIds(f as HTMLElement);
+      try {
+        b.click();
+        await new Promise(r => setTimeout(r, 20));
+        expect(copied).to.equal('b-9fx1c02e77a4');
+        expect(b.hasAttribute('data-ma-copied')).to.be.true;
+        expect(getComputedStyle(b, '::after').content).to.contain('copied');
+        expect(document.querySelector('[role="status"]')!.textContent).to.contain('b-9fx1c02e77a4');
+      } finally { stop(); Object.defineProperty(navigator.clipboard, 'writeText', { configurable: true, value: real }); }
+    });
+    it('a copy that fails says so', async () => {
+      const f = await fixture(html`<button type="button" class="ma-id" data-full="x">x</button>`);
+      const real = navigator.clipboard.writeText;
+      Object.defineProperty(navigator.clipboard, 'writeText', { configurable: true, value: async () => { throw new Error('denied'); } });
+      try { expect(await copyId(f as HTMLElement)).to.be.false; expect((f as HTMLElement).dataset.maCopied).to.equal('failed'); }
+      finally { Object.defineProperty(navigator.clipboard, 'writeText', { configurable: true, value: real }); }
+    });
+    it('usage is on whole half-baselines, its bar the full width under its words', async () => {
+      const f = await fixture(html`<div>
+        <div class="ma-usage"><span class="ma-usage-label">Minutes</span><span class="ma-usage-figure">54 <small>of 300</small></span><meter min="0" max="300" high="270" optimum="0" value="54"></meter></div>
+        <div class="ma-usage"><span class="ma-usage-label">Storage</span><span class="ma-usage-figure">9.4 <small>of 10</small></span><meter min="0" max="10" high="9" optimum="0" value="9.4"></meter></div></div>`);
+      for (const u of f.children) expect(onRhythm(u).ok, `usage ${onRhythm(u).units}`).to.be.true;
+      // the bar is the browser's own meter, full width under its words (its fill colours can't be read
+      // through getComputedStyle; the Parts page shows them)
+      for (const m of f.querySelectorAll('meter')) expect(m.getBoundingClientRect().width).to.be.closeTo(m.parentElement!.getBoundingClientRect().width, 1);
+    });
+    it('a disclosure with nothing in it shows its summary with "none" and opens onto nothing', async () => {
+      const f = await fixture(html`<div><details class="ma-details"><summary>Artifacts</summary></details><details class="ma-details"><summary>Logs</summary><p>x</p></details></div>`);
+      const [empty, full] = f.querySelectorAll('summary');
+      expect(getComputedStyle(empty, '::after').content).to.equal('"none"');
+      expect(getComputedStyle(empty).pointerEvents).to.equal('none');
+      expect(getComputedStyle(full, '::after').content).to.equal('none');
+      expect(getComputedStyle(full).pointerEvents).to.not.equal('none');
+    });
+  });
+
 });

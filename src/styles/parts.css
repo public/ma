@@ -171,4 +171,105 @@
   :where(button.ma-filter:disabled:is([aria-pressed="true"], [aria-checked="true"])) { background: var(--ma-disabled-edge); color: var(--ma-disabled-bg); box-shadow: none; }
   :where(.ma-n) { font: var(--ma-weight) var(--ma-size-micro) / 1 var(--ma-mono); color: inherit; opacity: .7; font-variant-numeric: tabular-nums; }
   :where(button.ma-filter:disabled) :where(.ma-n) { opacity: 1; }
+
+  /* A section header: what separates one group from the next (a project, a place, a day). Its heading,
+     a count in the machine voice, an optional state chip, and its actions at the end. Ruled above in
+     the text colour, stronger than the rules between rows, so groups read apart at a glance.
+       <header class="ma-section-head"><h2>Builds</h2><span class="ma-n">4</span>
+         <span class="ma-chip" data-tone="problem" data-shape="triangle">1 problem</span>
+         <div class="ma-row-actions"><button>Pause all</button></div></header> */
+  :where(.ma-section-head) {
+    grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ma-r3); min-height: var(--ma-lh);
+    margin-top: var(--ma-lh); padding-top: var(--ma-h); box-shadow: inset 0 2px var(--ma-fg);
+  }
+  :where(.ma-section-head) > :where(h2, h3, h4) { margin: 0; }
+  :where(.ma-section-head) > :where(.ma-n) { font-size: var(--ma-size-small); opacity: 1; color: var(--ma-fg-2); }
+  :where(.ma-section-head) > :where(.ma-row-actions) { margin-inline-start: auto; }
+
+  /* A list of records (builds, keys, files, people): rows on the page's columns. On wide screens
+     its places are an <ma-row>'s, so the two line up; on phones a row's name, facts and actions each
+     take the width (--ma-list-* tokens). The list is a subgrid: put it where an <ma-row> would go (in
+     .ma-grid, or a .ma-sub spanning its 12 columns).
+     A row is its id, its name, a line of facts under the name, its state at the end and its actions;
+     long words wrap onto the next baseline rather than widen the page. A row that needs someone is
+     marked in the first column with a triangle, as <ma-row> marks one.
+       <ul class="ma-list"><li data-tone="problem">
+         <span class="ma-list-id">b-7k2</span><span class="ma-list-name">Nightly build</span>
+         <span class="ma-list-end"><span class="ma-chip" data-tone="problem" data-shape="triangle">Failed</span></span>
+         <span class="ma-list-sub"><span>main</span><span>3 min 12 s</span></span>
+         <span class="ma-row-actions"><button>Rerun</button></span></li></ul> */
+  :where(.ma-list) { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; margin: 0; padding: 0; list-style: none; }
+  :where(.ma-list) > :where(li) {
+    grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; grid-auto-flow: row dense; align-items: start; row-gap: 0;
+    padding-block: var(--ma-h); box-shadow: inset 0 1px var(--ma-rule); min-width: 0;
+  }
+  :where(.ma-list-id) { grid-column: var(--ma-list-id); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); }
+  :where(.ma-list-name) { grid-column: var(--ma-list-name); min-width: 0; overflow-wrap: anywhere; font: var(--ma-weight-medium) var(--ma-size-control) / var(--ma-lh) var(--ma-sans); }
+  :where(.ma-list-end) { grid-column: var(--ma-list-end); justify-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 var(--ma-r2); min-width: 0; font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); }
+  :where(.ma-list-sub) { grid-column: var(--ma-list-sub); display: flex; flex-wrap: wrap; gap: 0 var(--ma-r3); min-width: 0; overflow-wrap: anywhere; font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); }
+  :where(.ma-list) > :where(li[data-tone="problem"])::before {
+    content: ""; grid-column: 1; grid-row: 1; align-self: center; justify-self: center; width: .62rem; height: .55rem;
+    background: var(--ma-a-text); clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+  :where(.ma-list) > :where(li) > :where(.ma-row-actions) { grid-column: var(--ma-list-actions); justify-content: var(--ma-list-actions-justify); }
+
+  /* Row actions: what can be done to one row (Renew, Revoke, Open), small and quiet so they never
+     outweigh what the row says: a chip's height and edge, the same for every action, at the row's
+     end. Removing is an ordinary choice, not a problem: no action takes colour A for it.
+       <div class="ma-row-actions"><button>Renew</button><button>Revoke</button></div> */
+  :where(.ma-row-actions) { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--ma-h) var(--ma-r1); min-width: 0; }
+  :where(.ma-row-actions) > :where(button, .ma-btn) {
+    height: var(--ma-chip); padding: 0 var(--ma-r2); gap: var(--ma-r1);
+    font: var(--ma-weight-medium) var(--ma-size-small) / 1 var(--ma-sans); color: var(--ma-fg); background: transparent;
+    box-shadow: inset 0 0 0 1px var(--ma-rule); border-radius: var(--ma-r1); corner-shape: squircle;
+  }
+  :where(.ma-row-actions) > :where(button, .ma-btn):hover:not(:disabled) { background: var(--ma-raised); }
+
+
+  /* An id: what the machine calls a thing (a run, a commit, a key), short, in the machine voice at
+     the size of the line it sits in (never a smaller monospace inside larger text). The full id is
+     in title, and in data-full on a button, which copyIds() (ma/core/ids.js) copies on a click; the
+     words "copied" follow it for a moment.
+       <code class="ma-id" title="b-9fx1c02e77a4">b-9fx1</code>
+       <button type="button" class="ma-id" data-full="b-9fx1c02e77a4" title="b-9fx1c02e77a4">b-9fx1</button> */
+  :where(.ma-id) { font-family: var(--ma-mono); font-size: inherit; font-weight: var(--ma-weight); color: inherit; overflow-wrap: anywhere; }
+  :where(button.ma-id) {
+    display: inline; height: auto; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; cursor: copy;
+    font-family: var(--ma-mono); font-size: inherit; font-weight: var(--ma-weight); line-height: inherit; text-decoration: underline dotted; text-underline-offset: .2em;
+  }
+  :where(button.ma-id):hover:not(:disabled) { background: none; color: var(--ma-fg); }
+  :where(button.ma-id):active:not(:disabled) { transform: none; }
+  :where(.ma-id[data-ma-copied])::after { content: " copied"; font-family: var(--ma-sans); color: var(--ma-fg-2); text-decoration: none; display: inline-block; }
+  :where(.ma-id[data-ma-copied="failed"])::after { content: " not copied"; }
+
+  /* Usage: how much of a limit is used, as its words, its numbers and a bar: the browser's own
+     <meter>, so its value, limits and good or bad range are native and read out. Colour B while it
+     is well within the limit, colour A from its high mark (set low, high and optimum on the meter);
+     say it in words too when it matters (a chip beside the figure).
+       <div class="ma-usage"><span class="ma-usage-label">Model requests</span>
+         <span class="ma-usage-figure">54 <small>of 300</small></span>
+         <meter min="0" max="300" high="270" optimum="0" value="54">54 of 300</meter></div> */
+  :where(.ma-usage) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: var(--ma-r2); min-width: 0; }
+  :where(.ma-usage-label) { font: var(--ma-weight-medium) var(--ma-size-label) / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); min-width: 0; }
+  :where(.ma-usage-figure) { justify-self: end; font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  :where(.ma-usage-figure) :where(small) { font: inherit; color: var(--ma-fg-2); }
+  :where(.ma-usage) > :where(meter) {
+    grid-column: 1 / -1; display: block; width: 100%; height: var(--ma-h); margin: 0; padding: calc(var(--ma-h) / 3) 0;
+    appearance: none; background: none; border: 0;
+  }
+  :where(.ma-usage) > :where(meter)::-webkit-meter-bar { height: calc(var(--ma-h) / 3); background: var(--ma-rule); border: 0; border-radius: 0; }
+  :where(.ma-usage) > :where(meter)::-webkit-meter-optimum-value { background: var(--ma-b-text); }
+  :where(.ma-usage) > :where(meter)::-webkit-meter-suboptimum-value,
+  :where(.ma-usage) > :where(meter)::-webkit-meter-even-less-good-value { background: var(--ma-a-text); }
+  :where(.ma-usage) > :where(meter)::-moz-meter-bar { background: var(--ma-b-text); }
+  :where(.ma-usage) > :where(meter:-moz-meter-sub-optimum)::-moz-meter-bar,
+  :where(.ma-usage) > :where(meter:-moz-meter-sub-sub-optimum)::-moz-meter-bar { background: var(--ma-a-text); }
+
+  /* A disclosure with nothing in it says so instead of opening onto nothing: its summary is plain
+     words with "none", and a click does nothing. (Better still, don't draw one: but if an app does,
+     it reads true.) */
+  :where(details.ma-details:not(:has(> :not(summary)))) > :where(summary) { cursor: default; pointer-events: none; }
+  :where(details.ma-details:not(:has(> :not(summary)))) > :where(summary)::before { display: none; }
+  :where(details.ma-details:not(:has(> :not(summary)))) > :where(summary)::after { content: "none"; font-weight: var(--ma-weight); }
+
 }

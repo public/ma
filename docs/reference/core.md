@@ -11,6 +11,7 @@ modules, and an app's own components can use them too.
 | `ma/core/settle.js` | `SettleController`, `SettleHost` (type) |
 | `ma/core/dwell.js` | `Dwell`, `DwellController`, `Timers`, `DwellOptions`, `DwellHost`, `DwellControllerOptions` (types) |
 | `ma/core/rooms.js` | `transition`, `doorFor`, `lend`, `directionFrom`, `follow`, `followed`, `through`, `trail`, `Direction` (type) |
+| `ma/core/ids.js` | `copyIds`, `copyId`, `COPIED_MS` |
 | `ma/core/shared.js` | `base` |
 | `ma/core/noise.js` | `coverage` |
 | `ma/core/events.js` | `timeOf`, `spanOf`, `given`, `TimedEvent` (type) |
@@ -426,6 +427,22 @@ supports `onpagereveal`. It dispatches no events of its own. It uses two `sessio
 | `pagereveal` (page arriving) | Marks the followed item (`follow()`). Adds `directionFrom(stored depth, this depth)` to the transition's types (with no stored depth, `across`). When `ma-door` is `in` (the navigation started from a door): sets `data-ma-door-from` on `<html>` to the previous page's pathname and search, and names this page's title `ma-title`. When `ma-door` is `out` (navigating back to the page that holds the door): lends the name to the door whose `href` matches the previous page. Clears the names when the transition finishes. |
 
 Between pages with no door involved, no element is named `ma-title`, so titles do not morph.
+
+## ids
+
+Ids that copy: a click on a `<button class="ma-id" data-full="…">` copies its full id, marks it
+`data-ma-copied` for `COPIED_MS` (1600 ms; the part shows "copied"), and says so in one polite
+`role="status"` region on the page. Plain functions, no Lit.
+
+| Export | What it does |
+|---|---|
+| `copyIds(root = document)` | One click listener on `root` for every `button.ma-id[data-full]` under it, now and later. Returns a function that removes it. |
+| `copyId(el)` | Copies `el`'s `data-full` (else its text). Resolves `true` when copied; on failure marks it `data-ma-copied="failed"` and says it couldn't. |
+
+```js
+import { copyIds } from 'ma/core/ids.js';
+copyIds();
+```
 
 ## base
 
