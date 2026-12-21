@@ -199,6 +199,28 @@ describe('parts', () => {
       for (const h of [h2, h3, h4]) { expect(h.fontFamily).to.not.equal(p.fontFamily); expect(h.fontFamily).to.not.match(/mono/i); }
       for (const e of [...f.children].slice(0, 3)) expect(Math.round(onRhythm(e).units)).to.equal(2);
     });
+    it('running text breaks prettily and headings balance, from tokens an app can change', async () => {
+      const f = await fixture(html`<div><p>Body</p><h2>Section</h2><h4>Item</h4><span><code class="ma-id">4e1d0c3</code></span></div>`);
+      const style = (e: Element) => getComputedStyle(e).textWrapStyle;
+      const [p, h2, h4, id] = [f.children[0], f.children[1], f.children[2], f.querySelector('.ma-id')!];
+      expect(style(p)).to.equal('pretty'); expect(style(id)).to.equal('pretty');
+      expect(style(h2)).to.equal('balance'); expect(style(h4)).to.equal('balance');
+      const root = document.documentElement.style;
+      root.setProperty('--ma-wrap-text', 'auto'); root.setProperty('--ma-wrap-heading', 'auto');
+      try { expect(style(p)).to.equal('auto'); expect(style(h2)).to.equal('auto'); }
+      finally { root.removeProperty('--ma-wrap-text'); root.removeProperty('--ma-wrap-heading'); }
+    });
+    it('a heading that wraps shares its words between its lines, and stays on the rhythm', async () => {
+      const text = 'Queued builds waiting for a runner on the main branch tonight';
+      const f = await fixture(html`<div><h2 style="width: 24em">${text}</h2><h2 style="width: 24em; text-wrap: wrap">${text}</h2></div>`);
+      const lines = (h: Element) => { const r = document.createRange(); r.selectNodeContents(h); return [...r.getClientRects()].map(x => x.width).filter(w => w > 0); };
+      const evenness = (ws: number[]) => Math.min(...ws) / Math.max(...ws);
+      const [balanced, greedy] = [lines(f.children[0]), lines(f.children[1])];
+      expect(balanced.length).to.equal(2); expect(greedy.length).to.equal(2);
+      expect(evenness(greedy)).to.be.lessThan(0.5);
+      expect(evenness(balanced)).to.be.greaterThan(0.7);
+      expect(onRhythm(f.children[0]).ok).to.equal(true); expect(Math.round(onRhythm(f.children[0]).units)).to.equal(4);
+    });
   });
 
 

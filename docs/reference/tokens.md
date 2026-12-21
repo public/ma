@@ -243,6 +243,8 @@ Components have no breakpoints of their own; they read these tokens.
 | `--ma-h2-size` | `var(--ma-size-lede)` | same | `h2` | Size of a section's heading. |
 | `--ma-h3-size` | `var(--ma-size-large)` | same | `h3` | Size of a group's heading in a section. |
 | `--ma-h4-size` | `var(--ma-size-body)` | same | `h4` | Size of an item's heading. |
+| `--ma-wrap-text` | `pretty` | same | `body` | `text-wrap` of all text: no one-word last line, a calm right edge. It inherits from `body`, so set it on `:root` or `body`. |
+| `--ma-wrap-heading` | `balance` | same | `h1`–`h6` | `text-wrap` of headings: their words shared evenly between their lines. |
 | `--ma-form-label` | `1 / -1` | `1 / 3` | `.ma-form` | `grid-column` of a `label[for]`: across the form, above its field, on phones; at the section edge on wide screens. |
 | `--ma-form-field` | `1 / -1` | `3 / 10` | `.ma-form` | `grid-column` of everything else in the form (controls, `<ma-field>`, a checkbox's label, the actions): from the reading edge on wide screens, where `<ma-row>` names start. |
 | `--ma-form-beside` | `0` | `1` | `.ma-form` | `1` where labels sit beside their fields: a `label[for]` is then at least a control tall (`--ma-control` half-baselines), its words centred on the control's. Set it with the two above. |

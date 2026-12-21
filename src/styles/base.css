@@ -7,6 +7,10 @@
   body { margin: 0; background: var(--ma-bg); color: var(--ma-fg); font: var(--ma-weight) var(--ma-size-body) / var(--ma-lh) var(--ma-serif); font-optical-sizing: auto; }
   .ma-dark, .ma-light { background: var(--ma-bg); color: var(--ma-fg); }
   :where(h1, h2, h3, h4, p, blockquote, figure) { margin: 0; }
+  /* line breaks: every text sets a calm right edge with no one-word last line (it inherits, into
+     components too), and headings share their words evenly between their lines. */
+  body { text-wrap: var(--ma-wrap-text); }
+  :where(h1, h2, h3, h4, h5, h6) { text-wrap: var(--ma-wrap-heading); }
   /* headings below the page's title (an <ma-headline>), in the interface voice, one baseline each, so
      a level reads at a glance: h2 a section, h3 a group in it, h4 an item. Sizes from --ma-h2-size,
      --ma-h3-size and --ma-h4-size; a heading never falls back to body text or the machine voice. */

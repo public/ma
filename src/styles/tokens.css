@@ -48,6 +48,10 @@
     --ma-list-actions: 2 / -1; --ma-list-actions-justify: flex-start;
     /* headings below the page's title, by role: h2 a section, h3 a group in it, h4 an item */
     --ma-h2-size: var(--ma-size-lede); --ma-h3-size: var(--ma-size-large); --ma-h4-size: var(--ma-size-body);
+    /* how text breaks into lines: running text avoids a short last line and an uneven right edge
+       (pretty); headings share their words evenly between their lines (balance). Neither changes a
+       word, a size or the spacing; a browser without them breaks lines as it always has. */
+    --ma-wrap-text: pretty; --ma-wrap-heading: balance;
     /* a form (.ma-form): on phones each label above its field, both across the form; on wide screens
        the label at the section edge and the field from the reading edge, where row names start.
        --ma-form-beside is 1 where labels sit beside their fields: a label is then a control tall */
