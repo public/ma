@@ -13,7 +13,8 @@
     "check:private": "node scripts/check-private.mjs",
     "check:type": "node scripts/check-type.mjs",
     "check:reference": "node scripts/check-reference.mjs",
-    "check:package": "node scripts/check-package.mjs"
+    "check:package": "node scripts/check-package.mjs",
+    "design-md": "web-test-runner scripts/design-md.test.ts"
   },
   "license": "MIT",
   "type": "module",
@@ -52,6 +53,7 @@
     "docs/tutorials",
     "docs/explanation/*.md",
     "skills",
-    "LICENSE"
+    "LICENSE",
+    "DESIGN.md"
   ]
 }

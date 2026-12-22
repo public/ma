@@ -58,6 +58,13 @@ CHROME_PATH=/path/to/chromium npm test
 The console shows "Lit is in dev mode" once; that is expected. Every other line of browser output
 is worth reading.
 
+After changing a token's value, regenerate `DESIGN.md` (ma's tokens in the format impeccable's
+detector reads; a test fails until it matches):
+
+```sh
+npm run design-md
+```
+
 ## Serve the docs
 
 ```sh
