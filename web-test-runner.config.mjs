@@ -11,6 +11,9 @@ export default {
   /* one page at a time: Chrome pauses requestAnimationFrame in background pages, which
      fixtures and ma-mark rely on (the flags below are not enough on their own) */
   concurrency: 1,
+  /* tests that wait for a transition or a frame run in real time: on a loaded CI box mocha's 2 s
+     default times them out though nothing is wrong (follow, ma-row, ma-ref did so at load 25) */
+  testFramework: { config: { timeout: 10000 } },
   browsers: [chromeLauncher({ launchOptions: {
     executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome',
     args: ['--no-sandbox', '--headless=new',
