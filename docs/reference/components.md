@@ -141,7 +141,10 @@ anchor). The native input receives `type`, `required`, `pattern`, `name` and `di
 
 When the form validates the field and it is invalid, the host's `invalid` event calls
 `refuse()` and cancels the event, so the browser shows no validation bubble beside the field's own
-message; if the field is the first invalid control of its form (or has no form) it takes focus. The
+message; if the field is the first invalid control of its form (or has no form) it takes focus, before
+`ma-refused` fires, so a listener may move the focus on. The browser still focuses the first invalid
+*native* control, after a submit or `form.reportValidity()`: one that follows the field takes focus
+from it. The
 message is chosen in this order:
 
 1. Value missing: `message-missing`, else "`<label>` is needed" (or "This is needed" with no label).

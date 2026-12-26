@@ -108,4 +108,66 @@ describe('ma-field as a form control', () => {
     form.requestSubmit();
     expect(document.activeElement).to.equal(a);
   });
+
+  /* in a form: the browser fires 'invalid' on each refused control, and focuses one */
+  for (const how of ['requestSubmit', 'reportValidity', 'checkValidity'] as const) {
+    for (const [name, body, first] of [
+      ['one field', html`<form><ma-field name="a" required></ma-field></form>`, 'a'],
+      ['two fields', html`<form><ma-field name="a" required></ma-field><ma-field name="b" required></ma-field></form>`, 'a'],
+      /* the browser focuses the first control whose 'invalid' nobody cancelled: here the native one */
+      ['a field before a native input', html`<form><ma-field name="a" required></ma-field><input name="n" required></form>`, how === 'checkValidity' ? 'a' : 'n'],
+      ['a native input before a field', html`<form><input name="n" required><ma-field name="a" required></ma-field></form>`, how === 'checkValidity' ? '' : 'n'],
+    ] as const) {
+      it(`${how}() on a form with ${name}, all empty, refuses each field once`, async () => {
+        const form = await fixture<HTMLFormElement>(body);
+        (document.activeElement as HTMLElement | null)?.blur();
+        const refused: string[] = [];
+        form.addEventListener('ma-refused', e => refused.push((e.target as MaField).name!));
+        if (how === 'requestSubmit') form.requestSubmit();
+        else expect(form[how]()).to.be.false;
+        await new Promise(r => setTimeout(r));
+        expect(refused).to.deep.equal([...form.querySelectorAll('ma-field')].map(f => f.name));
+        expect((document.activeElement as HTMLInputElement).name ?? '').to.equal(first);
+      });
+    }
+  }
+  it('an app\'s checkValidity() and reportValidity() on a field answer for it and refuse it once', async () => {
+    const form = await fixture<HTMLFormElement>(html`<form><ma-field name="a" required></ma-field><ma-field name="b" required></ma-field></form>`);
+    const field = form.querySelectorAll('ma-field')[1] as MaField;
+    let refusals = 0; field.addEventListener('ma-refused', () => refusals++);
+    expect(field.checkValidity()).to.be.false;
+    expect(field.reportValidity()).to.be.false;
+    expect(refusals).to.equal(2);
+    await type(field, 'x');
+    expect(field.checkValidity()).to.be.true;
+    expect(field.reportValidity()).to.be.true;
+  });
+  it('leaves the focus where an app puts it: after the call, or in its ma-refused listener', async () => {
+    const form = await fixture<HTMLFormElement>(html`<form><ma-field name="a" required></ma-field><input name="n" required></form>`);
+    const field = form.querySelector('ma-field')!, input = form.querySelector('input')!;
+    field.reportValidity(); input.focus();
+    await new Promise(r => setTimeout(r));
+    expect(document.activeElement).to.equal(input);
+    input.blur();
+    field.addEventListener('ma-refused', () => input.focus());
+    field.checkValidity();
+    await new Promise(r => setTimeout(r));
+    expect(document.activeElement).to.equal(input);
+  });
+  it('passes over a disabled field and a disabled fieldset, and takes focus from inside a fieldset', async () => {
+    const form = await fixture<HTMLFormElement>(html`<form><ma-field name="off" required disabled></ma-field>
+      <fieldset disabled><ma-field name="shut" required></ma-field></fieldset><fieldset><ma-field name="a" required></ma-field></fieldset></form>`);
+    const refused: string[] = [];
+    form.addEventListener('ma-refused', e => refused.push((e.target as MaField).name!));
+    expect(form.reportValidity()).to.be.false;
+    expect(refused).to.deep.equal(['a']);
+    expect((document.activeElement as MaField).name).to.equal('a');
+  });
+  it('refuses once and takes focus without a form', async () => {
+    const field = await fixture<MaField>(html`<ma-field name="a" required></ma-field>`);
+    let refusals = 0; field.addEventListener('ma-refused', () => refusals++);
+    expect(field.reportValidity()).to.be.false;
+    expect(refusals).to.equal(1);
+    expect(document.activeElement).to.equal(field);
+  });
 });

@@ -19,7 +19,8 @@ import { SettleController } from '../core/settle.js';
  * @fires input - the input's own event, once per change (it crosses the shadow root)
  * @fires change - re-dispatched from the input, whose own change event stays in the shadow root
  * A refusal is said in the field's message line, so the browser's own validation bubble is not
- * shown; an invalid submit focuses the first refused field of the form.
+ * shown; a field that is its form's first refused control takes focus. The browser still focuses the
+ * first refused native control, so one after the field takes focus from it on a submit.
  * @csspart label @csspart input @csspart message
  * @cssprop --ma-control - the control's height in half-baselines    @cssprop --ma-a-text - a refusal's colour
  * @cssprop --ma-t4 @cssprop --ma-settle - the jolt    @cssprop --ma-disabled-bg @cssprop --ma-disabled-fg @cssprop --ma-disabled-edge
@@ -74,9 +75,9 @@ export class MaField extends LitElement {
     this.addEventListener('invalid', e => {
       /* the message line says why: no browser bubble beside it */
       e.preventDefault();
+      /* focus first, so that an app's ma-refused listener has the last word on where it goes */
+      this.#focusIfFirst();
       this.refuse(this.#reason());
-      const first = this.form ? [...this.form.elements].find(el => (el as Partial<HTMLInputElement>).willValidate && !(el as HTMLInputElement).checkValidity?.()) : this;
-      if (first === this) this.focus();
     });
   }
   get form(): HTMLFormElement | null { return this.#internals.form; }
@@ -86,6 +87,18 @@ export class MaField extends LitElement {
   checkValidity(): boolean { return this.#internals.checkValidity(); }
   /** checks the value and, if it is refused, says why in the message line */
   reportValidity(): boolean { return this.#internals.reportValidity(); }
+  /* takes focus if this is the form's first refused control, ma's or the browser's. Read from
+     validity, which fires nothing: checkValidity() would fire 'invalid' again, on this field too */
+  #focusIfFirst() {
+    const form = this.form;
+    if (!form) { this.focus(); return; }
+    const refused = [...form.elements].filter(el => {
+      const c = el as Partial<HTMLInputElement>;
+      return c.willValidate && c.validity?.valid === false;
+    });
+    if (refused[0] !== this) return;
+    this.focus();
+  }
   #input(): HTMLInputElement | null { return this.renderRoot?.querySelector('input'); }
 
   #reason(): string {
