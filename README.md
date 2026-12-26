@@ -20,7 +20,13 @@ npm run serve       # the example pages, with live reload
 npm pack            # builds dist/ and makes ma-<version>.tgz
 ```
 
-To use ma in an app, installed or copied, and to lead the app's agents to it:
+An app installs ma from its repository, https://github.com/public/ma:
+
+```sh
+npm install "git+https://github.com/public/ma.git"
+```
+
+To copy it instead, to lead the app's agents to it and to run its page checks:
 [Use ma in an app](docs/how-to/use-ma-in-an-app.md).
 
 In a page:

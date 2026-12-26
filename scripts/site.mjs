@@ -43,7 +43,7 @@ await build({
 
 // The docs' Markdown (docs/**/*.md) as pages on ma, beside the examples: README.md is the docs'
 // index. Links between .md files become links between pages; headings get GitHub's ids, so links
-// to a section work on the site as on the forge.
+// to a section work on the site as they do in the repository.
 const slug = t => t.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^\p{L}\p{N}\s-]/gu, '').trim().replace(/\s/g, '-');
 marked.use({
   gfm: true,
@@ -97,6 +97,3 @@ if (storybook) {
   cpSync(join(root, 'storybook/dist'), join(out, 'storybook'), { recursive: true });
 }
 console.log(`site: dist-site/ (${storybook ? 'with' : 'without'} the Storybook)`);
-
-// Nothing private (vendor/: no licence to publish it) may be in what the site serves.
-execFileSync('node', [join(root, 'scripts/check-private.mjs'), '--site'], { stdio: 'inherit' });

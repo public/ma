@@ -121,14 +121,13 @@ How the site goes live from main is in `deploy/site/README.md`.
 
 ## CI
 
-CI runs `.mf/workflows/ci.yml` on the forge's `web` runner, which has Node and a headless
-Chromium. It installs offline, from the lockfile:
+CI runs `.mf/workflows/ci.yml` with Node and a headless Chromium. It installs offline, from the
+lockfile:
 
 ```sh
 npm ci --offline --ignore-scripts
 npm run typecheck
 npm run build
-npm run check:private
 npm run check:reference
 npm run check:type
 npm run check:package

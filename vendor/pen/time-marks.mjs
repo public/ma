@@ -1,4 +1,4 @@
-// Private: what each mark on the demo page costs, per frame, on the real GPU (default) or on
+// What each mark on the demo page costs, per frame, on the real GPU (default) or on
 // SwiftShader (--swiftshader). Serve the repository at its root first (see VENDOR.md).
 //   node vendor/pen/time-marks.mjs [url] [--swiftshader] [--dpr=2]
 import puppeteer from 'puppeteer-core';

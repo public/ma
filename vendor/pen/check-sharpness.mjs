@@ -1,4 +1,4 @@
-// Private check (needs a GPU browser, so not in CI): every mark Wet Ink draws on the demo page must
+// A check (needs a GPU browser, so not in CI): every mark Wet Ink draws on the demo page must
 // be at least as crisp as a plain anti-aliased path of the same centreline, size and dpr (drawn
 // below), with visible ink detail inside it.
 //   npm run build; serve the repository at its root; then

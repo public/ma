@@ -332,8 +332,8 @@ Not planned: `@lit-labs/observers`, `@lit/task`, `@lit-labs/ssr`, signals, motio
 
 ## Spike branches
 
-These are kept on the forge and never merged. Each branch's first commit holds its tests, run red
-on main.
+These were never merged, and their commits are not part of main. Each branch's first commit holds
+its tests, run red on main.
 
 - `agent/ma-lit-observers`:
   - `f50330e` the lifecycle tests.

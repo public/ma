@@ -11,23 +11,21 @@ Chromium browser (ma uses subgrid, `pow()` in CSS and view transitions).
 
 ## 1. Where ma comes from
 
-ma is not published to a registry. npm installs it straight from its git repository, and builds
+ma is not published to a registry. npm installs it straight from [its git repository](https://github.com/public/ma), and builds
 its components (TypeScript, compiled into `dist/`) as it installs, so there is nothing to do first.
-You need read access to the repository; use the same git URL you would clone it with.
-
 If you have a checkout of ma instead, `npm pack` in it makes a package file (`ma-0.0.0.tgz`, built
-the same way) that you can install in place of the git URL below.
+the same way) that you can install in place of the repository's address below.
 
 ## 2. Start a project
 
 Make the project and install ma, Lit (which ma's components are built on) and a development
-server. Put ma's git URL in place of `<ma's git URL>`:
+server:
 
 ```sh
 mkdir runs-screen
 cd runs-screen
 npm init -y
-npm install "git+<ma's git URL>" lit
+npm install "git+https://github.com/public/ma.git" lit
 npm install --save-dev @web/dev-server
 ```
 

@@ -1,4 +1,4 @@
-// The private demo: ma's marks with Wet Ink installed as the page's ink renderer, light and dark.
+// The demo: ma's marks with Wet Ink installed as the page's ink renderer, light and dark.
 import '../../dist/elements/ma-headline.js';
 import '../../dist/elements/ma-mark.js';
 import '../../dist/elements/ma-row.js';

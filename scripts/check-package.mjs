@@ -2,7 +2,7 @@
 // (which is not in the repository), and every path package.json exports, the stylesheet ma/ma.css
 // above all, is a file in the package. Packs a copy of the checkout without dist/, so it checks
 // what npm pack or npm publish makes from a fresh clone, not this checkout's own build. (An install
-// straight from a git URL runs prepare, not prepack, so it gets no dist/.)
+// straight from a git URL runs prepare, which builds dist/ too.)
 // The guide for building screens with ma, the design review skill and "Use ma in an app" must be in
 // the package too, and every relative link in them must lead to something the package has.
 //   node scripts/check-package.mjs
@@ -32,7 +32,7 @@ try {
   const [pack] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json'], { cwd: copy, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }));
   const packed = new Set(pack.files.map(f => f.path));
   if (!packed.has('dist/elements/all.js')) failures.push('dist/ is not in the package: prepack must build it');
-  for (const p of packed) if (/(^|\/)vendor(\/|$)/.test(p)) failures.push(`${p} is in the package: vendor/ is never published`);
+  for (const p of packed) if (/(^|\/)vendor(\/|$)/.test(p)) failures.push(`${p} is in the package: vendor/ is left out of it, for its size`);
   if (pkg.exports['./ma.css'] !== './src/ma.css') failures.push(`ma/ma.css must export ./src/ma.css (the <link> path the docs give), not ${pkg.exports['./ma.css']}`);
   for (const [name, target] of Object.entries(pkg.exports)) {
     const path = target.replace(/^\.\//, '');

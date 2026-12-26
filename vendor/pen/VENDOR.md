@@ -1,11 +1,10 @@
-# Wet Ink, vendored (private)
+# Wet Ink, vendored
 
-**Licence: none.** Upstream has no licence file, and parts of it were fitted to data that is for
-non-commercial research only. This copy is for private use in ma until Alex settles the licence.
-It is not shipped in ma's npm package (`package.json` `files` leaves `vendor/` out) and not in ma's
-public site: `scripts/check-private.mjs` fails `npm run check:private` (CI) and `npm run site` if
-any of it, or any of its identifying strings, would be published. Nothing in ma's `src/`, `docs/`,
-`site/` or `storybook/` imports it.
+**Licence: MIT**, as upstream (<https://github.com/public/pen>). PenGPT's code and model
+(`src/hand/pengpt/`) are Apache-2.0, see the LICENSE file there; the room photo is CC0 (below).
+
+It is not part of ma's npm package (`package.json` `files` leaves `vendor/` out) or its site, for
+its size. Nothing in ma's `src/`, `docs/`, `site/` or `storybook/` imports it.
 
 - Upstream: <https://github.com/public/pen> ("Wet Ink: Real-Time Simulation of Pen, Ink and Paper
   in the Browser", Alex Stapleton)
@@ -46,7 +45,7 @@ DifferSketching data and none was used to tune it. ma's marks still move with ma
 
 - `ma-renderer.js`: the adapter, `wetInk()`, ma's ink renderer (`src/core/ink-renderer.ts`) drawn
   by Wet Ink. Install it with `setInkRenderer(wetInk())`.
-- `demo.html`, `demo.js`, `demo.css`: a private page with every kind of mark, light and dark.
+- `demo.html`, `demo.js`, `demo.css`: a page with every kind of mark, light and dark.
   Serve the repository (`npm run build`, then any static server at its root) and open
   `/vendor/pen/demo.html`.
 - `check-sharpness.mjs`: compares every mark on the demo page, at 1x and 2x, with a plain

@@ -11,8 +11,6 @@ jobs:
         run: npm run typecheck
       - name: Build dist/ (JavaScript and types)
         run: npm run build
-      - name: Nothing private in the npm package (vendor/ is not ours to publish)
-        run: npm run check:private
       - name: The components reference names everything each component declares
         run: npm run check:reference
       - name: Type set by the tokens (no raw weights, no pinned variation axes)

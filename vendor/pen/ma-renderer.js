@@ -1,5 +1,5 @@
-// ma's ink renderer, drawn by Wet Ink (vendored in ./src, see VENDOR.md). PRIVATE: no licence yet.
-// Nothing in ma imports this file; an app (or the private demo beside it) installs it with
+// ma's ink renderer, drawn by Wet Ink (vendored in ./src, see VENDOR.md).
+// Nothing in ma imports this file; an app (or the demo beside it) installs it with
 // setInkRenderer(wetInk()).
 //
 // One WebGL2 context and one InkSimulation serve every mark on the page. The simulation holds a

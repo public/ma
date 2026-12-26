@@ -5,10 +5,10 @@ offers these; the app decides which it takes.
 
 ## Install it, or copy it
 
-**Install** it with npm, from ma's git URL or from a packed `ma-<version>.tgz` (`npm pack` in ma):
+**Install** it with npm, from [ma's repository](https://github.com/public/ma) or from a packed `ma-<version>.tgz` (`npm pack` in ma):
 
 ```sh
-npm install "git+<ma's git URL>"    # or: npm install ./ma-<version>.tgz
+npm install "git+https://github.com/public/ma.git"    # or: npm install ./ma-<version>.tgz
 ```
 
 **Or copy** the stylesheet, fonts, page checks and docs into a folder of the app. The elements and
