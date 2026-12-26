@@ -4,7 +4,8 @@
 // what npm pack or npm publish makes from a fresh clone, not this checkout's own build. (An install
 // straight from a git URL runs prepare, which builds dist/ too.)
 // The guide for building screens with ma, the design review skill and "Use ma in an app" must be in
-// the package too, and every relative link in them must lead to something the package has.
+// the package too, and every relative link in them must lead to something the package has; so must
+// the licence of the text the skill adapts, which it names without a link.
 //   node scripts/check-package.mjs
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
@@ -17,6 +18,7 @@ const copy = mkdtempSync(join(tmpdir(), 'ma-pack-'));
 const guide = 'docs/how-to/build-a-screen.md';
 const skill = 'skills/ma-design-review/SKILL.md';
 const inApps = 'docs/how-to/use-ma-in-an-app.md';
+const notice = 'skills/ma-design-review/LICENSE-impeccable';
 const failures = [];
 try {
   /* the checkout's files (tracked, and new ones not ignored, vendor/ included, as a clone has it),
@@ -39,6 +41,7 @@ try {
     const ok = path.includes('*') ? [...packed].some(p => p.startsWith(path.slice(0, path.indexOf('*')))) : packed.has(path);
     if (!ok) failures.push(`export ${name} (${target}) is not a file in the package`);
   }
+  if (!packed.has(notice)) failures.push(`${notice} is not in the package: the skill adapts Apache-2.0 text`);
   for (const doc of [guide, skill, inApps]) {
     if (!packed.has(doc)) { failures.push(`${doc} is not in the package`); continue; }
     for (const [, link] of readFileSync(join(copy, doc), 'utf8').matchAll(/\]\(([^)\s]+)[^)]*\)/g)) {
