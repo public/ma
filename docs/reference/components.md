@@ -766,7 +766,7 @@ hidden, and the host still takes clicks on what it wraps.
 | --- | --- | --- |
 | `loop` | The whole value: the text's extent, all its lines, plus padding. Never crosses it. | Wrap the value: `<ma-coachmark shape="loop">users.legacy_email</ma-coachmark>`. Leave a half-baseline above and below (the facts list's `padding-block: var(--ma-h)` does). |
 | `strike` | Each line of the text, through its middle, a little past both ends; the text stays readable. One stroke per line, up to five lines. | Wrap the text. |
-| `under` | The target's box: the whole width, along its bottom edge, a little past both ends. | Wrap the text, or put it empty beside what it underlines and name it with `for`. In a row, underline the words that say why, not the whole row: `<ma-row>…<span slot="sub" id="t4-why">new · first failure</span><ma-coachmark shape="under" for="t4-why"></ma-coachmark></ma-row>` (it sits over the row, so the sub cell's clipping does not cut it). |
+| `under` | The target's box: the whole width, along its bottom edge, a little past both ends. | Wrap the text, or put it empty beside what it underlines and name it with `for`. In a row, underline the words that say why, not the whole row: `<ma-row>…<span slot="sub" id="t4-why">new · first failure</span><ma-coachmark shape="under" for="t4-why"></ma-coachmark></ma-row>` (it sits over the row, so the sub cell's clipping does not cut its ends; where the cell truncates the words, the line stops with them). |
 | `tick` | A square as tall as the target, less three-eighths of `--ma-h` above and below. | In the line, where it is put: it makes room for itself (the tick's width, about 1.15 times its height) and takes no content. In a row, `<ma-coachmark slot="end" shape="tick">`: as tall as the row. Give the end column room for it. |
 
 The target, in order: the `target` property (an element, or a box relative to the coachmark's own
@@ -775,6 +775,13 @@ its parent element. An empty `loop`, `strike` or `under` takes no room: it is ab
 positioned, so it sits over the nearest positioned ancestor (an `<ma-row>` is one) and is not
 clipped by a row's name or sub cell. Its geometry is measured from its own box and the target's,
 so it may be anywhere in the same positioned container as its target.
+
+**A target cut off at a side.** Where a box between the target and the mark cuts it off
+(`overflow: hidden` or `clip`, as a row's truncated name or sub line does), a `loop`, `strike` or
+`under` fits only the part that shows: its ends and overshoot still reach past that part. A target
+wholly cut off gets no mark (`draw()` still resolves and `ma-drawn` still fires); it appears when the
+target shows again. A box that scrolls doesn't trim a mark, and nor does any box around it: it is
+fitted to the whole target, so it doesn't shrink or jump with the scrolling. Only a `tick` ignores cutting: it stands where it is put.
 
 **Drawn once, on an event.** On connect the mark appears finished, with no reveal (a page that
 loads shows what was already done). It is revealed when its event happens: when `draw()` is called,

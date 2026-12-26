@@ -67,6 +67,71 @@ describe('ma-coachmark', () => {
     expect(u.top).to.be.above(ur.bottom - 12);
   });
 
+  const truncated = (shape: string) => fixture<HTMLDivElement>(html`<div style="position:relative;width:200px;font:400 .8125rem / var(--ma-lh) var(--ma-mono)">
+    <div class="line" style="white-space:nowrap;overflow:clip;text-overflow:ellipsis"><span id="cut">new · first failure, on #2210, and on every run since then</span></div>
+    <ma-coachmark shape=${shape} for="cut" seed="t-4"></ma-coachmark></div>`);
+  const right = (box: Element) => bbox(inkPoints(r, box.querySelector('ma-coachmark')!).flat()).right - box.getBoundingClientRect().left;
+  for (const shape of ['under', 'loop', 'strike']) {
+    it(`${shape}: marks a truncated target only as far as it shows, and again when that changes`, async () => {
+      const box = await truncated(shape), el = box.querySelector('ma-coachmark')!;
+      await settled(el);
+      expect(right(box)).to.be.within(180, 225);
+      box.style.width = '120px';
+      await nextFrame(); await settled(el);
+      expect(right(box)).to.be.within(100, 145);
+    });
+  }
+
+  it('draws nothing on a target wholly cut off, and leaves a target in a scroller whole', async () => {
+    const box = await truncated('under'), el = box.querySelector('ma-coachmark')!, line = box.querySelector<HTMLElement>('.line')!;
+    await settled(el);
+    const canvas = el.shadowRoot!.querySelector('canvas')!;
+    line.style.width = '0';
+    await nextFrame(); await settled(el);
+    expect(canvas.hidden, 'wholly cut off').to.be.true;
+    line.style.cssText = 'white-space:nowrap;overflow:auto;width:200px';
+    await nextFrame(); await settled(el);
+    expect(canvas.hidden, 'scroller').to.be.false;
+    expect(right(box), 'scroller').to.be.above(300);
+  });
+
+  /* a panel moved off to the side of its viewport, mark and target together in one shadow root */
+  it('marks a target that shares its shadow root, whatever cuts the two of them off', async () => {
+    const box = await fixture<HTMLDivElement>(html`<div style="overflow:hidden;width:200px"><div class="host" style="position:relative;translate:100% 0"></div></div>`);
+    const root = box.querySelector('.host')!.attachShadow({ mode: 'open' });
+    root.innerHTML = '<span id="t">the words</span><ma-coachmark shape="under" for="t" seed="t-4"></ma-coachmark>';
+    const el = root.querySelector('ma-coachmark')!;
+    await settled(el);
+    expect(el.shadowRoot!.querySelector('canvas')!.hidden).to.be.false;
+  });
+  /* in a row the mark is slotted into a truncating cell, but laid over the row: the cell doesn't cut it */
+  for (const [what, slot] of [['name', ''], ['sub', 'sub'], ['sub', '']] as const) {
+    it(`keeps a row's ${what} mark, slotted ${slot || 'as the name'}, inside the row`, async () => {
+      const long = 'new_migration_that_drops_the_users_table_and_every_index_on_it';
+      const box = await fixture<HTMLDivElement>(html`<div style="width:300px"><ma-row><span slot="id">unit</span>
+        ${what === 'name' ? html`<span id="long">${long}</span>` : html`<span slot="sub" id="long">${long}</span>`}
+        <ma-coachmark slot=${slot} shape="under" for="long" seed="t-4"></ma-coachmark></ma-row></div>`);
+      const el = box.querySelector('ma-coachmark')!;
+      await nextFrame(); await settled(el);
+      expect(el.shadowRoot!.querySelector('canvas')!.hidden).to.be.false;
+      expect(box.scrollWidth).to.be.at.most(300);
+    });
+  }
+
+  /* a line truncated by a component's own boxes, the marked words slotted into it */
+  for (const [name, inside] of [['a box in a shadow root', '<div class="line" style="white-space:nowrap;overflow:clip"><slot></slot></div>'],
+    ['a slot with no box of its own', '<div style="white-space:nowrap;overflow:clip"><slot style="overflow:hidden"></slot></div>']] as const) {
+    it(`trims the mark of a slotted target to ${name}`, async () => {
+      const box = await fixture<HTMLDivElement>(html`<div style="position:relative;width:200px"><div class="host"><span id="slotted">new · first failure, on #2210, and on every run since then</span></div>
+        <ma-coachmark shape="under" for="slotted" seed="t-4"></ma-coachmark></div>`);
+      box.querySelector('.host')!.attachShadow({ mode: 'open' }).innerHTML = inside;
+      const el = box.querySelector('ma-coachmark')!;
+      await nextFrame(); await settled(el);
+      expect(el.shadowRoot!.querySelector('canvas')!.hidden).to.be.false;
+      expect(right(box)).to.be.within(150, 250);
+    });
+  }
+
   it('draw() asks for frames along the reveal at the pen\'s speed, then fires ma-drawn and stays still', async () => {
     const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="loop" person="ola" seed="r-1">#4812</ma-coachmark>`);
     await settled(el);

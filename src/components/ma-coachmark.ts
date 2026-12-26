@@ -11,6 +11,13 @@ import { ThemeController } from '../core/theme.js';
 export type CoachmarkTone = 'person' | 'check';
 interface Drawn { tr: Trace; width: number; hand: ReturnType<typeof handOf>; box: Box }
 
+/* whether a box is the containing block of what is positioned absolutely inside it */
+function holds(e: Element): boolean {
+  const s = getComputedStyle(e);
+  return s.display !== 'contents' && (s.position !== 'static' || /layout|paint|strict|content/.test(s.contain)
+    || [s.transform, s.translate, s.rotate, s.scale, s.perspective, s.filter].some(v => v !== 'none'));
+}
+
 /**
  * <ma-coachmark> — a mark drawn by hand on something a person did or must check: a tick, a loop, a
  * strike or an underline, fitted to what it marks. Each mark is a few pen strokes from a model of
@@ -24,6 +31,9 @@ interface Drawn { tr: Trace; width: number; hand: ReturnType<typeof handOf>; box
  * src/core/ink-renderer.ts). ma fits the mark, keeps the clock and fires ma-drawn, and asks the
  * renderer for a frame (pixels or SVG) at each frame of the reveal and for the finished mark (only the finished one
  * under reduced motion). With no renderer, or one that fails, the mark shows nothing.
+ *
+ * A target cut off at a side (a truncated line: overflow hidden or clip) is marked only as far as it
+ * shows, and not at all when none of it shows. A box that scrolls doesn't trim a mark.
  *
  * Where it goes:
  * - loop and strike wrap what they mark (<ma-coachmark shape="loop">users.legacy_email</ma-coachmark>):
@@ -152,13 +162,50 @@ export class MaCoachmark extends LitElement {
     if (this.hasAttribute('data-wraps')) return this;
     return this.parentElement ?? ((this.getRootNode() as ShadowRoot).host ?? null);
   }
+  /* from the target up to the first box that holds this mark too (not that one) */
+  #between(el: Element): Element[] {
+    const up = (e: Element): Element | null => e.assignedSlot ?? e.parentElement ?? ((e.getRootNode() as ShadowRoot).host ?? null);
+    /* the boxes that cut this mark as they cut its target, so there is nothing to trim: its ancestors as
+       laid out (contains() sees neither out of a shadow root nor through a slot), for a mark laid over
+       the page only from the box that holds it, since the ones below (a row's cell it is slotted into)
+       don't cut it */
+    let held = up(this);
+    if (getComputedStyle(this).position === 'absolute') while (held && !holds(held)) held = up(held);
+    const mine = new Set<Element>([this]);
+    for (let e = held; e; e = up(e)) mine.add(e);
+    const out: Element[] = [];
+    for (let e: Element | null = el; e && !mine.has(e); e = up(e)) out.push(e);
+    return out;
+  }
+  /* of those, the ones that cut the target off at a side (a truncated line). Not past a box that
+     scrolls: what shows there changes as it scrolls, and a mark doesn't move or shrink with that */
+  #cuts(el: Element): DOMRect[] {
+    const cuts: DOMRect[] = [];
+    for (const e of this.#between(el)) {
+      const { display, overflowX: x } = getComputedStyle(e);
+      /* no box of its own, so it cuts nothing */
+      if (display === 'contents') continue;
+      if (x === 'auto' || x === 'scroll') break;
+      if (x === 'hidden' || x === 'clip') cuts.push(e.getBoundingClientRect());
+    }
+    return cuts;
+  }
   /* the boxes the mark fits, relative to this element: one per line for a strike, otherwise one */
   #boxes(origin: DOMRect): Box[] {
     const rel = (r: DOMRect | Box): Box => 'left' in r ? { x: r.left - origin.left, y: r.top - origin.top, width: r.width, height: r.height } : r;
     if (this.target && !('nodeType' in this.target)) return [this.target as Box];
     const el = this.#targetEl();
     if (!el) return [];
-    if (this.shape === 'tick' || this.shape === 'under') return [rel(el === this ? origin : el.getBoundingClientRect())];
+    /* the part of a box that shows: none when it is wholly cut off, so nothing is drawn */
+    const cuts = this.#cuts(el);
+    const seen = (r: DOMRect): Box[] => {
+      const x0 = Math.max(r.left, ...cuts.map(c => c.left)), x1 = Math.min(r.right, ...cuts.map(c => c.right));
+      return x1 > x0 || !r.width ? [rel(new DOMRect(x0, r.top, Math.max(0, x1 - x0), r.height))] : [];
+    };
+    const whole = el === this ? origin : el.getBoundingClientRect();
+    /* a tick stands where it is put, not over its target: only the target's height counts */
+    if (this.shape === 'tick') return [rel(whole)];
+    if (this.shape === 'under') return seen(whole);
     /* loop and strike: the text itself, line by line */
     const range = document.createRange(); range.selectNodeContents(el);
     const lines: DOMRect[] = [];
@@ -169,12 +216,14 @@ export class MaCoachmark extends LitElement {
       else lines.push(r);
     }
     if (!lines.length) lines.push(el.getBoundingClientRect());
-    if (this.shape === 'strike') return lines.map(rel);
+    if (this.shape === 'strike') return lines.flatMap(seen);
     const x0 = Math.min(...lines.map(l => l.left)), x1 = Math.max(...lines.map(l => l.right)), y0 = Math.min(...lines.map(l => l.top)), y1 = Math.max(...lines.map(l => l.bottom));
-    return [rel(new DOMRect(x0, y0, x1 - x0, y1 - y0))];
+    return seen(new DOMRect(x0, y0, x1 - x0, y1 - y0));
   }
   #watch(el: Element | null) {
-    const want = [this, ...(el && el !== this ? [el] : [])];
+    /* the boxes around the target are watched too: it keeps its size while what shows of it changes.
+       All of them, cutting or not, so the list doesn't change inside the observer's own callback */
+    const want = [...new Set([this, ...(el && el !== this ? [el, ...this.#between(el)] : [])])];
     if (want.length === this.#watched.length && want.every((w, i) => w === this.#watched[i])) return;
     this.#ro?.disconnect(); this.#watched = want; want.forEach(w => this.#ro?.observe(w));
   }
