@@ -52,15 +52,41 @@ describe('ma-moire', () => {
   });
 
   it('forms once, smoothly, then holds still: no timer, nothing running at rest', async () => {
-    const p = await fixture(html`<div style="position:relative;width:120px;height:120px"><ma-moire></ma-moire></div>`);
-    const m = p.querySelector('ma-moire')!;
-    await frames(1);
-    const ks: number[] = [];
-    for (let i = 0; i < 12; i++) { await frames(1); ks.push(m.geometry?.k ?? 0); }
-    expect(new Set(ks.filter(k => k > 0 && k < 1)).size, `turns over many frames: ${ks.map(k => k.toFixed(2))}`).to.be.at.least(4);
-    expect(m.getAnimations().length, 'fading in').to.be.greaterThan(0);
+    /* The turn and the fade run in real time, so where frames are slow they can be over before a
+       test looks. Both are held as they start and moved along by hand. */
+    const p = await fixture(html`<div style="position:relative;width:120px;height:120px"></div>`);
+    const m = document.createElement('ma-moire');
+    const turns: Animation[] = [], fades: Animation[] = [];
+    const animate = m.animate.bind(m);
+    m.animate = (k, o) => { const a = animate(k, o); a.pause(); fades.push(a); return a; };
+    const Real = window.Animation;
+    window.Animation = class extends Real { play() { super.play(); this.pause(); turns.push(this); } };
+    try {
+      p.append(m);
+      await frames(2);
+    } finally { window.Animation = Real; }
+    expect([turns.length, fades.length], 'one turn and one fade started').to.deep.equal([1, 1]);
+    const [turn] = turns, [fade] = fades, ms = (a: Animation) => Number(a.effect!.getComputedTiming().duration);
+    expect(Math.min(ms(turn), ms(fade)), 'neither is instant').to.be.above(100);
+
+    /* early in the turn: its easing overshoots 1 later on */
+    const ks: number[] = [], drawn = new Set<string>();
+    for (const at of [.05, .1, .15, .2]) {
+      turn.currentTime = at * ms(turn); await frames(2);
+      ks.push(m.geometry!.k); drawn.add(pixels(m).d.join());
+    }
+    expect(new Set(ks.filter(k => k > 0 && k < 1)).size, `turns over several frames: ${ks.map(k => k.toFixed(2))}`).to.equal(4);
+    expect(drawn.size, 'each step is drawn').to.equal(4);
+
+    expect((fade.effect as KeyframeEffect).getKeyframes().map(k => Number(k.opacity)), 'fades in').to.deep.equal([0, 1]);
+    fade.currentTime = ms(fade) / 4;
+    expect(m.getAnimations(), 'fading in').to.include(fade);
+    expect(Number(getComputedStyle(m).opacity), 'part way in').to.be.above(0).and.below(1);
+
+    turn.finish(); fade.finish();
     await m.formed; await new Promise(r => setTimeout(r, 700));
     expect(m.geometry!.k).to.equal(1);
+    expect(getComputedStyle(m).opacity).to.equal('1');
     expect(m.getAnimations(), 'at rest').to.have.length(0);
     const before = pixels(m).d.join();
     m.place(); m.requestUpdate(); await m.updateComplete; await frames(3);
