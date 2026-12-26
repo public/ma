@@ -159,7 +159,7 @@ export class MaHistory extends LitElement {
   }
 
   updated(changed: PropertyValues<this>) {
-    if (!this.#drawn) { this.#ro.observe(this.#field()!); this.draw(false); return; }
+    if (!this.#drawn) { if (this.isConnected) this.#ro.observe(this.#field()!); this.draw(false); return; }
     if (changed.has('events') || changed.has('periods') || changed.has('to') || changed.has('period')) this.draw(true);
   }
 

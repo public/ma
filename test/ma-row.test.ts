@@ -280,4 +280,20 @@ describe('ma-row progress: the form of what is known, on the rule', () => {
       } finally { document.documentElement.classList.remove('ma-dark'); await frame(); }
     } finally { setInkRenderer(null); }
   });
+  it('mark moved to a narrower place without a property change is asked for again at the new width', async () => {
+    const r = fake(); setInkRenderer(r);
+    const narrow = document.createElement('div'); narrow.style.width = '300px'; document.body.append(narrow);
+    try {
+      const g = await grid(html`<ma-row state="running" progress="50" mark>fix/retry</ma-row>`);
+      const row = g.querySelector('ma-row')!;
+      await frame();
+      const wide = markOf(r, row)!;
+      narrow.append(row);
+      await frame(); await frame();
+      const moved = markOf(r, row)!;
+      expect(moved.width).to.be.below(wide.width);
+      expect(moved.width).to.be.closeTo(row.shadowRoot!.querySelector('.stroke')!.getBoundingClientRect().width, 1);
+      expect(r.released).to.not.include(moved);
+    } finally { narrow.remove(); setInkRenderer(null); }
+  });
 });

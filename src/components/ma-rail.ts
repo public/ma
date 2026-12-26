@@ -182,7 +182,7 @@ export class MaRail extends LitElement {
 
   connectedCallback() { super.connectedCallback(); if (this.hasUpdated) this.#observe(); }
   disconnectedCallback() { super.disconnectedCallback(); this.#ro.disconnect(); cancelAnimationFrame(this.#frame); }
-  firstUpdated() { this.#observe(); }
+  firstUpdated() { if (this.isConnected) this.#observe(); }
   #observe() { const s = this.#scroll; if (s) { this.#ro.observe(s); this.#ro.observe(this.renderRoot.querySelector('.rail')!); } }
 
   updated(changed: PropertyValues<this>) {

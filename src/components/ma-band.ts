@@ -98,7 +98,7 @@ export class MaBand extends LitElement {
   /** The limit: a whole number from 1 up. */
   get limit(): number { return Math.max(1, Math.round(Number(this.total) || 1)); }
 
-  connectedCallback() { super.connectedCallback(); this.updateComplete.then(() => { const t = this.renderRoot.querySelector('.track'); if (t) this.#ro.observe(t); }); }
+  connectedCallback() { super.connectedCallback(); this.updateComplete.then(() => { const t = this.renderRoot.querySelector('.track'); if (t && this.isConnected) this.#ro.observe(t); }); }
   disconnectedCallback() { super.disconnectedCallback(); this.#ro.disconnect(); this.removeAttribute('data-ready'); }
 
   /* the dot pitch: each step a whole number of dot columns (two at least: a gap and a dot), so at

@@ -138,8 +138,8 @@ export class MaRow extends LitElement {
       (setInkRenderer); null, none */
   declare renderer: MaInkRenderer | null | undefined;
   constructor() { super(); this.state = 'queued'; this.progress = 0; this._leaving = false; this.addEventListener('click', this.#go); this.addEventListener('keydown', e => { if (e.key === 'Enter') this.#go(); }); }
-  connectedCallback() { super.connectedCallback(); useInk(this); }
-  disconnectedCallback() { super.disconnectedCallback(); unwatchTheme(this); forgetInk(this); this.#inkDrop(); this.#ro?.disconnect(); this.#ro = undefined; this.#observed = null; }
+  connectedCallback() { super.connectedCallback(); useInk(this); if (this.hasUpdated) this.requestUpdate(); }
+  disconnectedCallback() { super.disconnectedCallback(); unwatchTheme(this); forgetInk(this); this.#inkDrop(); this.#ro?.disconnect(); this.#ro = undefined; this.#observed = null; this.#painted = undefined; }
   inkChanged() { this.#inkFailed = false; this.requestUpdate(); if (this.renderRoot.querySelector('.stroke')) this.paint(); }
   /* [mark] is drawn by hand only while there is a renderer that has not failed; else it is the bar */
   #inkFailed = false;
@@ -157,7 +157,7 @@ export class MaRow extends LitElement {
     if (changed.has('conflict') || changed.has('moire')) requestAnimationFrame(() => this.parentElement?.querySelectorAll('[conflict]').forEach(r => { if (r instanceof MaRow) r.renderRoot.querySelector<MaMoire>('ma-moire')?.place(); }));
     if (this.href) { this.setAttribute('role', 'link'); this.tabIndex = 0; } else { this.removeAttribute('role'); this.removeAttribute('tabindex'); }
     this.style.setProperty('--p', String(this.#shown().f));
-    const stroke = this.renderRoot.querySelector('.stroke');
+    const stroke = this.isConnected ? this.renderRoot.querySelector('.stroke') : null;
     if (stroke) { watchTheme(this); if (this.#painted !== stroke.hasAttribute('data-over') || changed.has('renderer')) this.paint(); } else { unwatchTheme(this); this.#painted = undefined; this.#inkDrop(); }
     this.#observe(stroke as HTMLElement | null);
   }
@@ -181,11 +181,13 @@ export class MaRow extends LitElement {
       if (!first && !this.#moving && rendererFor(this.renderer)) this.#inkPaint();
     });
     this.#ro.observe(stroke);
-    /* while the stroke grows it is asked for once, when it comes to rest */
-    stroke.addEventListener('transitionrun', () => { this.#moving = true; });
-    const rest = () => { if (!this.#moving) return; this.#moving = false; this.#size = ''; if (rendererFor(this.renderer)) this.#inkPaint(); };
-    stroke.addEventListener('transitionend', rest); stroke.addEventListener('transitioncancel', rest);
+    /* while the stroke grows it is asked for once, when it comes to rest. The same stroke is observed
+       again after a move, and these same functions are not added to it twice */
+    stroke.addEventListener('transitionrun', this.#run);
+    stroke.addEventListener('transitionend', this.#rest); stroke.addEventListener('transitioncancel', this.#rest);
   }
+  #run = () => { this.#moving = true; };
+  #rest = () => { if (!this.#moving) return; this.#moving = false; this.#size = ''; if (rendererFor(this.renderer)) this.#inkPaint(); };
   #inkDrop() {
     this.#inkGen++; this.#inkFlight?.abort(); this.#inkFlight = undefined;
     if (this.#ink) { try { this.#ink.renderer.release?.(this.#ink.mark); } catch { /* the renderer's own affair */ } this.#ink = undefined; }

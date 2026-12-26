@@ -84,11 +84,13 @@ export class MaMark extends LitElement {
   constructor() { super(); this.seed = 0; this.bare = false; }
   connectedCallback() { super.connectedCallback(); watchTheme(this); useInk(this); document.fonts?.addEventListener('loadingdone', this.#fonts); requestAnimationFrame(() => this.paint()); }
   disconnectedCallback() { super.disconnectedCallback(); unwatchTheme(this); forgetInk(this); document.fonts?.removeEventListener('loadingdone', this.#fonts); this.#drop(); this.#ro?.disconnect(); this.#ro = undefined; }
-  updated(changed: Map<string, unknown>) { if ((changed.has('seed') && changed.get('seed') !== undefined) || (changed.has('bare') && changed.get('bare') !== undefined && this.isConnected) || (changed.has('renderer') && this.hasUpdated && this.isConnected)) this.paint(); }
+  updated(changed: Map<string, unknown>) { if ((changed.has('seed') && changed.get('seed') !== undefined) || (changed.has('bare') && changed.get('bare') !== undefined) || (changed.has('renderer') && this.hasUpdated)) this.paint(); }
   inkChanged() { this.paint(); }
   /* repaints itself when the theme changes on <html> or in the system; call it after colour A, the
      surface or the mark's opacity change anywhere else (a theme class on part of the page) */
   paint() {
+    /* a frame or a property change can arrive after removal: draw and observe nothing then */
+    if (!this.isConnected) return;
     const cs = getComputedStyle(this);
     const opacity = parseFloat(cs.getPropertyValue('--ma-mark-opacity'));
     const o = {

@@ -118,6 +118,7 @@ export class MaCoachmark extends LitElement {
     super.connectedCallback();
     this.#ro = new ResizeObserver(() => this.#refit());
     useInk(this); watchTheme(this.#theme);
+    if (this.#fitted) this.#watch(this.#targetEl());
   }
   disconnectedCallback() {
     super.disconnectedCallback();
