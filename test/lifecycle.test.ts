@@ -69,7 +69,7 @@ describe('lifecycle: what a removed or moved element leaves behind', () => {
     });
   }
 
-  /* the page-level theme watcher (ma-mark.ts watchTheme) holds what registers with it: a removed
+  /* the page-level theme watcher (src/core/theme.ts watchTheme) holds what registers with it: a removed
      element must not stay in it, repainted and asking the renderer on every theme change */
   for (const name of ['ma-mark', 'ma-row[mark]', 'ma-coachmark', 'ma-row[conflict] (ma-moire)']) {
     for (const when of ['after it has settled', 'in the task that added it']) {

@@ -1,6 +1,7 @@
 import { LitElement, html, css, nothing } from 'lit';
 import type { PropertyValues } from 'lit';
-import { hexOf, watchTheme, unwatchTheme } from './ma-mark.js';
+import { hexOf } from './ma-mark.js';
+import { ThemeController } from '../core/theme.js';
 import { hash } from '../core/hand.js';
 import { rendererFor, themeOf, inkImage, levelStroke, motionCollapsed, forcedColors, useInk, forgetInk } from '../core/ink-renderer.js';
 import type { MaInkRenderer, InkMark } from '../core/ink-renderer.js';
@@ -139,10 +140,12 @@ export class MaRow extends LitElement {
   declare renderer: MaInkRenderer | null | undefined;
   constructor() { super(); this.state = 'queued'; this.progress = 0; this._leaving = false; this.addEventListener('click', this.#go); this.addEventListener('keydown', e => { if (e.key === 'Enter') this.#go(); }); }
   connectedCallback() { super.connectedCallback(); useInk(this); if (this.hasUpdated) this.requestUpdate(); }
-  disconnectedCallback() { super.disconnectedCallback(); unwatchTheme(this); forgetInk(this); this.#inkDrop(); this.#ro?.disconnect(); this.#ro = undefined; this.#observed = null; this.#painted = undefined; }
+  disconnectedCallback() { super.disconnectedCallback(); forgetInk(this); this.#inkDrop(); this.#ro?.disconnect(); this.#ro = undefined; this.#observed = null; this.#painted = undefined; }
   inkChanged() { this.#inkFailed = false; this.requestUpdate(); if (this.renderRoot.querySelector('.stroke')) this.paint(); }
   /* [mark] is drawn by hand only while there is a renderer that has not failed; else it is the bar */
   #inkFailed = false;
+  /* a [mark] stroke follows the page's theme */
+  #theme = new ThemeController(this, () => { if (this.renderRoot.querySelector('.stroke')) this.paint(); });
   #byHand() { return !!this.mark && !!rendererFor(this.renderer) && !this.#inkFailed; }
   /* a conflict that clears keeps its moiré until it has faded; one that comes back takes it back */
   willUpdate() { this._leaving = !this.#moireShown() && (this._leaving || this.#drawn); }
@@ -158,7 +161,7 @@ export class MaRow extends LitElement {
     if (this.href) { this.setAttribute('role', 'link'); this.tabIndex = 0; } else { this.removeAttribute('role'); this.removeAttribute('tabindex'); }
     this.style.setProperty('--p', String(this.#shown().f));
     const stroke = this.isConnected ? this.renderRoot.querySelector('.stroke') : null;
-    if (stroke) { watchTheme(this); if (this.#painted !== stroke.hasAttribute('data-over') || changed.has('renderer')) this.paint(); } else { unwatchTheme(this); this.#painted = undefined; this.#inkDrop(); }
+    if (stroke) { if (this.#painted !== stroke.hasAttribute('data-over') || changed.has('renderer')) this.paint(); } else { this.#painted = undefined; this.#inkDrop(); }
     this.#observe(stroke as HTMLElement | null);
   }
   /* the renderer's side: the mark asked for, a generation that drops late pixels, the request in flight */

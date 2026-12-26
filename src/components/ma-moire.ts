@@ -1,6 +1,7 @@
 import { LitElement, html, css } from 'lit';
 import type { PropertyValues } from 'lit';
-import { hexOf, watchTheme, unwatchTheme } from './ma-mark.js';
+import { hexOf } from './ma-mark.js';
+import { ThemeController } from '../core/theme.js';
 
 /** The screens ma-moire can lay over each other. */
 export type MaMoirePattern = 'dots' | 'lines' | 'rings';
@@ -77,6 +78,7 @@ export class MaMoire extends LitElement {
   declare pattern: MaMoirePattern | undefined;
   declare leaving: boolean | undefined;
   #ro = new ResizeObserver(() => this.place());
+  #theme = new ThemeController(this, () => this.paint());
   #container: Element | null = null;
   #shown = false;
   #fadeAnim: Animation | null = null;
@@ -98,7 +100,6 @@ export class MaMoire extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this.setAttribute('aria-hidden', 'true');
-    watchTheme(this);
     /* hidden until the first frame places it, so it never shows unplaced */
     if (!this.#shown) this.style.opacity = '0';
     requestAnimationFrame(() => {
@@ -114,7 +115,7 @@ export class MaMoire extends LitElement {
     });
   }
   disconnectedCallback() {
-    super.disconnectedCallback(); this.#ro.disconnect(); unwatchTheme(this);
+    super.disconnectedCallback(); this.#ro.disconnect();
     const c = this.#container, f = this.#field(); this.#container = null;
     if (c && f) { f.members.delete(this); if (!f.members.size) fields.delete(c); else requestAnimationFrame(() => f.members.forEach(m => m.place())); }
   }

@@ -1,5 +1,6 @@
 import { LitElement, html, css } from 'lit';
 import { hash } from '../core/hand.js';
+import { ThemeController } from '../core/theme.js';
 import { rendererFor, themeOf, inkImage, levelStroke, motionCollapsed, forcedColors, useInk, forgetInk } from '../core/ink-renderer.js';
 import type { MaInkRenderer, InkMark, InkStroke } from '../core/ink-renderer.js';
 
@@ -35,23 +36,9 @@ export function hexOf(colour: string, fallback: string): string {
   return /^#[0-9a-f]{6}$/i.test(v) ? v : fallback;
 }
 
-/* every mark whose colour follows the theme (each ma-mark, ma-row's [mark], ma-coachmark through a
-   renderer, ma-moire), repainted when the page's theme changes: the system setting, or a class or colour pair on <html>. A theme or pair
-   set on part of a page needs paint() called there. */
-export interface Paintable { paint(): void }
-const marks = new Set<Paintable>();
-let watching = false;
-/** repaint `p` whenever the page's theme changes, until unwatchTheme(p) */
-export function watchTheme(p: Paintable) { marks.add(p); listen(); }
-export function unwatchTheme(p: Paintable) { marks.delete(p); }
-function listen() {
-  if (watching) return;
-  watching = true;
-  const repaint = () => requestAnimationFrame(() => marks.forEach(m => m.paint()));
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', repaint);
-  matchMedia('(forced-colors: active)').addEventListener('change', repaint);
-  new MutationObserver(repaint).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-ma-pair', 'style'] });
-}
+/* the page's theme, watched once (src/core/theme.ts); exported here as before */
+export { watchTheme, unwatchTheme } from '../core/theme.js';
+export type { Paintable } from '../core/theme.js';
 
 /* where the band sits in a line box (its pieces are 38% of the line's height, at 81%) */
 const BAND = { height: .38, at: .81 };
@@ -76,6 +63,7 @@ export class MaMark extends LitElement {
   /** draws the band (see src/core/ink-renderer.ts): unset, the page's renderer (setInkRenderer);
       null, none */
   declare renderer: MaInkRenderer | null | undefined;
+  #theme = new ThemeController(this, () => this.paint());
   #gen = 0;
   #flight?: AbortController;
   #ink?: { mark: InkMark; renderer: MaInkRenderer };
@@ -83,8 +71,8 @@ export class MaMark extends LitElement {
   #lines = '';
   #fonts = () => this.#relaid();
   constructor() { super(); this.seed = 0; this.bare = false; }
-  connectedCallback() { super.connectedCallback(); watchTheme(this); useInk(this); document.fonts?.addEventListener('loadingdone', this.#fonts); requestAnimationFrame(() => this.paint()); }
-  disconnectedCallback() { super.disconnectedCallback(); unwatchTheme(this); forgetInk(this); document.fonts?.removeEventListener('loadingdone', this.#fonts); this.#drop(); this.#ro?.disconnect(); this.#ro = undefined; }
+  connectedCallback() { super.connectedCallback(); useInk(this); document.fonts?.addEventListener('loadingdone', this.#fonts); requestAnimationFrame(() => this.paint()); }
+  disconnectedCallback() { super.disconnectedCallback(); forgetInk(this); document.fonts?.removeEventListener('loadingdone', this.#fonts); this.#drop(); this.#ro?.disconnect(); this.#ro = undefined; }
   updated(changed: Map<string, unknown>) { if ((changed.has('seed') && changed.get('seed') !== undefined) || (changed.has('bare') && changed.get('bare') !== undefined) || (changed.has('renderer') && this.hasUpdated)) this.paint(); }
   inkChanged() { this.paint(); }
   /* repaints itself when the theme changes on <html> or in the system; call it after colour A, the

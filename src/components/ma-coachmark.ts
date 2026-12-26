@@ -5,7 +5,8 @@ import { mark, fromPath, handOf, tickWidth, pressures, hash, MIN_WIDTH } from '.
 import type { Shape, Box, Trace, PathPoint } from '../core/hand.js';
 import { rendererFor, themeOf, inkFrame, forcedColors, useInk, forgetInk, settleOf } from '../core/ink-renderer.js';
 import type { MaInkRenderer, InkMark, InkShown } from '../core/ink-renderer.js';
-import { hexOf, watchTheme, unwatchTheme } from './ma-mark.js';
+import { hexOf } from './ma-mark.js';
+import { ThemeController } from '../core/theme.js';
 
 export type CoachmarkTone = 'person' | 'check';
 interface Drawn { tr: Trace; width: number; hand: ReturnType<typeof handOf>; box: Box }
@@ -100,7 +101,7 @@ export class MaCoachmark extends LitElement {
   #flight?: AbortController;
   #want: number | null = null;
   #failed = false;
-  #theme = { paint: () => { if (this.#ink) this.#refit(); } };
+  #theme = new ThemeController(this, () => { if (this.#ink) this.#refit(); });
   inkChanged() { this.#refit(); }
 
   constructor() { super(); this.shape = 'tick'; this.person = ''; this.seed = ''; this.target = null; this.path = null; }
@@ -117,13 +118,13 @@ export class MaCoachmark extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this.#ro = new ResizeObserver(() => this.#refit());
-    useInk(this); watchTheme(this.#theme);
+    useInk(this);
     if (this.#fitted) this.#watch(this.#targetEl());
   }
   disconnectedCallback() {
     super.disconnectedCallback();
     this.#ro?.disconnect(); this.#watched = [];
-    forgetInk(this); unwatchTheme(this.#theme); this.#drop();
+    forgetInk(this); this.#drop();
     cancelAnimationFrame(this.#frame); this.#frame = 0;
     if (this.#revealing) { this.#revealing = undefined; this.#paint(Infinity); }
     this.#waiting.splice(0).forEach(done => done());
