@@ -8,7 +8,7 @@ grid are tokens, so it takes whatever you give it. Components stand on that foun
 one is tested against it.
 
 **Docs:** [docs/README.md](docs/README.md), sorted by what you need: a tutorial, how-to guides,
-reference and explanation. On the web at https://ma.prol.etari.at/docs/, with the examples and the
+reference and explanation. On the web at https://public.github.io/ma/docs/, with the examples and the
 Storybook.
 
 ## Quick start
@@ -52,7 +52,7 @@ In a page:
   (shared controllers). [Reference](docs/README.md#reference-look-something-up).
 - `docs/` — the docs (Markdown) and the example pages.
 - `storybook/` — every part in each of its states.
-- `site/`, `scripts/site.mjs`, `deploy/site/` — ma.prol.etari.at.
+- `site/`, `scripts/site.mjs` — the site at https://public.github.io/ma/.
 - `skills/ma-design-review/` — the review every screen on ma clears, as an agent skill.
 - `test/` — rhythm, foundation and component tests (`npm test`).
 

@@ -19,3 +19,8 @@ jobs:
         run: npm run check:package
       - name: Tests in headless Chromium (rhythm, foundation, components)
         run: npm test
+      - name: The site builds, and works below a path (no link to /, none broken, a CSP in each page)
+        run: |
+          (cd storybook && npm ci --offline --ignore-scripts)
+          node scripts/site.mjs
+          npm run check:site

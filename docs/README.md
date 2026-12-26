@@ -39,7 +39,7 @@ These pages are sorted by what you need them for. New to ma? Start with the tuto
   events.
 - [Core](reference/core.md): the controllers and functions components share.
 - [Light ink](reference/ink-lite.md): `ma/ink/lite`, the SVG-filter ink renderer an app can install for its marks.
-- [The Storybook](https://ma.prol.etari.at/storybook/): every part in each of its states.
+- [The Storybook](https://public.github.io/ma/storybook/): every part in each of its states.
 
 ## Explanation: understand why
 
