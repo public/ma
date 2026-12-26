@@ -14,6 +14,8 @@ These pages are sorted by what you need them for. New to ma? Start with the tuto
 
 ## How-to guides: get a task done
 
+- [Building with ma](how-to/build-a-screen.md): where to start when you build a screen, for a
+  person or an agent. It ships in the package.
 - [Configure ma's tokens](how-to/configure-tokens.md): fonts, colours, scale, grid, control size,
   light and dark, for a page or part of one.
 - [Lay out a page](how-to/lay-out-a-page.md): the grid, subgrids, the two left edges and a

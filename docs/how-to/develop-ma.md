@@ -136,9 +136,11 @@ npm test
 ```
 
 `check:reference` fails if docs/reference/components.md leaves out a component or anything one
-declares (an attribute or property, slot, CSS part or custom property). `check:package` packs a fresh copy of the checkout and fails unless `dist/` and every exported
-path, `ma/ma.css` among them, are in the package. Run the same commands before you push. A merge to main also
-runs `.mf/workflows/site.yml`, which builds the site and publishes it.
+declares (an attribute or property, slot, CSS part or custom property). `check:package` packs a
+fresh copy of the checkout and fails unless `dist/` and every exported path, `ma/ma.css` among
+them, are in the package, with the [guide to building with ma](build-a-screen.md) and everything it
+links. Run the same commands before you push. A merge to main also runs
+`.mf/workflows/site.yml`, which builds the site and publishes it.
 
 ## Check it worked
 

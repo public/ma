@@ -36,6 +36,10 @@ In a page:
 
 [Build your first screen on ma](docs/tutorials/first-screen.md) walks through it properly.
 
+**Building a screen with ma**, yourself or with an agent, here or in an app that installed it:
+start at [Building with ma](docs/how-to/build-a-screen.md)
+(`node_modules/ma/docs/how-to/build-a-screen.md` in an app).
+
 ## What is here
 
 - `src/` — the system: `ma.css` and `styles/` (tokens, base, layout, the browser's controls,

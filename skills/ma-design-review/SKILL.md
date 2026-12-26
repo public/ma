@@ -9,6 +9,9 @@ ma is a design system for Lit. This skill is the bar every screen built on it mu
 configuration. Run it on your own work before you show it. A screen that "uses ma's colours and
 fonts" but keeps its own skeleton is **not** on ma; that is the most common failure (see the end).
 
+To build a screen rather than review one, start with ma's guide, `docs/how-to/build-a-screen.md`
+(in an app, `node_modules/ma/docs/how-to/build-a-screen.md`).
+
 ## Start here: what a screen should do for the person using it
 
 Design for these first, and judge against them first. The principles and checks after them are how
