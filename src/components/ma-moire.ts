@@ -77,7 +77,7 @@ export class MaMoire extends LitElement {
   `;
   declare pattern: MaMoirePattern | undefined;
   declare leaving: boolean | undefined;
-  #ro = new ResizeObserver(() => this.place());
+  #ro?: ResizeObserver;
   #theme = new ThemeController(this, () => this.paint());
   #container: Element | null = null;
   #shown = false;
@@ -108,14 +108,14 @@ export class MaMoire extends LitElement {
       let f = fields.get(c);
       if (!f) { f = { members: new Set(), k: 0, turning: false, centre: null, formed: Promise.resolve() }; fields.set(c, f); }
       f.members.add(this);
-      this.#ro.observe(c);
+      (this.#ro ??= new ResizeObserver(() => this.place())).observe(c);
       f.members.forEach(m => m.place());
       if (!this.#shown) { this.#shown = true; this.style.opacity = ''; if (!this.leaving) this.#fade(0, 1); }
       if (!f.turning && f.k === 0) this.#turn(f);
     });
   }
   disconnectedCallback() {
-    super.disconnectedCallback(); this.#ro.disconnect();
+    super.disconnectedCallback(); this.#ro?.disconnect();
     const c = this.#container, f = this.#field(); this.#container = null;
     if (c && f) { f.members.delete(this); if (!f.members.size) fields.delete(c); else requestAnimationFrame(() => f.members.forEach(m => m.place())); }
   }

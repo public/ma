@@ -39,14 +39,14 @@ export class MaMix extends LitElement {
   declare _nodes: Node[][];
 
   #settle = new SettleController(this);
-  #observer = new MutationObserver(() => this.#read());
+  #observer?: MutationObserver;
   constructor() { super(); this.unsettled = false; this.organic = false; this._nodes = [[], []]; }
   connectedCallback() {
     super.connectedCallback();
     this.#read();
-    this.#observer.observe(this, { childList: true, characterData: true, subtree: true });
+    (this.#observer ??= new MutationObserver(() => this.#read())).observe(this, { childList: true, characterData: true, subtree: true });
   }
-  disconnectedCallback() { super.disconnectedCallback(); this.#observer.disconnect(); }
+  disconnectedCallback() { super.disconnectedCallback(); this.#observer?.disconnect(); }
   updated(changed: Map<string, unknown>) { if (changed.has('unsettled')) { if (this.unsettled) this.#settle.unsettle(); else this.#settle.settle(); } }
   /* each layer gets its own copy of the content (italics and all); a highlighter in a copy is bare,
      so the stroke is drawn once, behind the source */

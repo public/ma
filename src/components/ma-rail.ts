@@ -156,7 +156,7 @@ export class MaRail extends LitElement {
   #jumped: { label: string; line: number; to: number } | null = null;
   #frame = 0;
   #hits: Element[] = [];
-  #ro = new ResizeObserver(() => this.#measure());
+  #ro?: ResizeObserver;
 
   constructor() {
     super();
@@ -181,9 +181,13 @@ export class MaRail extends LitElement {
   }
 
   connectedCallback() { super.connectedCallback(); if (this.hasUpdated) this.#observe(); }
-  disconnectedCallback() { super.disconnectedCallback(); this.#ro.disconnect(); cancelAnimationFrame(this.#frame); }
+  disconnectedCallback() { super.disconnectedCallback(); this.#ro?.disconnect(); cancelAnimationFrame(this.#frame); }
   firstUpdated() { if (this.isConnected) this.#observe(); }
-  #observe() { const s = this.#scroll; if (s) { this.#ro.observe(s); this.#ro.observe(this.renderRoot.querySelector('.rail')!); } }
+  #observe() {
+    const s = this.#scroll; if (!s) return;
+    const ro = this.#ro ??= new ResizeObserver(() => this.#measure());
+    ro.observe(s); ro.observe(this.renderRoot.querySelector('.rail')!);
+  }
 
   updated(changed: PropertyValues<this>) {
     if (changed.has('lines')) this.#measure();

@@ -107,4 +107,32 @@ describe('lifecycle: what a removed or moved element leaves behind', () => {
     });
   }
   function make(name: string) { return cases[name](); }
+
+  /* the same for the other five: the element's own observer observes again, whether it was moved
+     after it had settled or in the task that added it */
+  const own: [string, string][] = [['ma-band', 'ma-band'], ['ma-rail', 'ma-rail'], ['ma-history', 'ma-history'], ['ma-mix', 'ma-mix'], ['ma-row[conflict] (ma-moire)', 'ma-moire']];
+  for (const [name, file] of own) {
+    for (const when of ['after it has settled', 'in the task that added it']) {
+      it(`${name}: moved ${when}, observes again`, async () => {
+        const w = cases[name](), other = h(''); document.body.append(w, other);
+        const observing = () => made.filter(o => o.by.startsWith(`components/${file}.`) && o.targets.size > 0);
+        try {
+          if (when === 'after it has settled') { await settle(); expect(observing().length, 'observing before the move').to.be.above(0); }
+          other.append(...w.children); await settle();
+          expect(observing().length, 'observing after the move').to.be.above(0);
+          expect(observing().flatMap(o => [...o.targets]).every(t => t.isConnected), 'observes only what is in the page').to.equal(true);
+        } finally { w.remove(); other.remove(); }
+      });
+    }
+  }
+
+  /* a server render constructs elements where neither observer exists */
+  for (const tag of ['ma-band', 'ma-history', 'ma-moire', 'ma-rail', 'ma-mix']) {
+    it(`${tag}: is constructed without ResizeObserver or MutationObserver`, () => {
+      const Element = customElements.get(tag)!;
+      Object.assign(window, { ResizeObserver: undefined, MutationObserver: undefined });
+      /* afterEach puts both back */
+      expect(() => new Element()).not.to.throw();
+    });
+  }
 });

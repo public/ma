@@ -132,7 +132,7 @@ export class MaHistory extends LitElement {
   #drawn = false;
   #marked = false;   /* whether the shown layer has any marks: a fade needs something to fade from */
   #height = -1;
-  #ro = new ResizeObserver(() => { const f = this.#field(); if (!f) return; if (f.clientHeight !== this.#height) this.draw(false); else this.#align(f); });
+  #ro?: ResizeObserver;
   #dpr: MediaQueryList | null = null;
   #onDpr = () => { this.#watchDpr(); this.draw(false); };
 
@@ -141,15 +141,19 @@ export class MaHistory extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this.#watchDpr();
-    if (this.hasUpdated) { this.#ro.observe(this.#field()!); }
+    if (this.hasUpdated) this.#observe();
   }
-  disconnectedCallback() { super.disconnectedCallback(); this.#ro.disconnect(); this.#dpr?.removeEventListener('change', this.#onDpr); }
+  disconnectedCallback() { super.disconnectedCallback(); this.#ro?.disconnect(); this.#dpr?.removeEventListener('change', this.#onDpr); }
   #watchDpr() {
     this.#dpr?.removeEventListener('change', this.#onDpr);
     this.#dpr = matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
     this.#dpr.addEventListener('change', this.#onDpr);
   }
   #field() { return this.renderRoot.querySelector<HTMLElement>('.field'); }
+  #observe() {
+    this.#ro ??= new ResizeObserver(() => { const f = this.#field(); if (!f) return; if (f.clientHeight !== this.#height) this.draw(false); else this.#align(f); });
+    this.#ro.observe(this.#field()!);
+  }
 
   /** The data as periods, oldest first. */
   get history(): HistoryPeriod[] {
@@ -159,7 +163,7 @@ export class MaHistory extends LitElement {
   }
 
   updated(changed: PropertyValues<this>) {
-    if (!this.#drawn) { if (this.isConnected) this.#ro.observe(this.#field()!); this.draw(false); return; }
+    if (!this.#drawn) { if (this.isConnected) this.#observe(); this.draw(false); return; }
     if (changed.has('events') || changed.has('periods') || changed.has('to') || changed.has('period')) this.draw(true);
   }
 
