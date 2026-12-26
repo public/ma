@@ -1,6 +1,14 @@
 ---
 name: ma-design-review
-description: Use when you design, build or review any interface on ma, or one meant to be on ma (a page, a view, a component, a form, a restyle of an existing app), before you show it to anyone or merge it. It anchors the design in ma's principles, whatever ma is configured to (its fonts, colours, scale and grid are tokens): one grid and baseline, a job for every mark, the motion grammar, three voices, colour by role, rationed organic moments, rooms, starting from the outcomes a screen must give the person using it. It has the checklist, how to check each item, the failure modes seen so far, and the review's output format.
+description: >-
+  Use when you design, build or review any interface on ma, or one meant to be on ma, in ma's
+  repository or in an app that has ma, installed with npm or copied into a folder (a page, a view,
+  a component, a form, a restyle of an existing app), before you show it to anyone or merge it. It
+  anchors the design in ma's principles, whatever ma is configured to (its fonts, colours, scale
+  and grid are tokens): one grid and baseline, a job for every mark, the motion grammar, three
+  voices, colour by role, rationed organic moments, rooms, starting from the outcomes a screen
+  must give the person using it. It has the checklist, how to check each item, the failure modes
+  seen so far, and the review's output format.
 ---
 
 # Reviewing a design against ma
@@ -9,8 +17,13 @@ ma is a design system for Lit. This skill is the bar every screen built on it mu
 configuration. Run it on your own work before you show it. A screen that "uses ma's colours and
 fonts" but keeps its own skeleton is **not** on ma; that is the most common failure (see the end).
 
-To build a screen rather than review one, start with ma's guide, `docs/how-to/build-a-screen.md`
-(in an app, `node_modules/ma/docs/how-to/build-a-screen.md`).
+**Before you follow a link here:** links and paths are in ma's folder (ma's repository,
+`node_modules/ma` in an app that installed it, or the folder an app copied it to). If you reached
+this skill through a link (from `.claude/skills` or `.agents/skills`), run `realpath` on this file
+and resolve from the real one: ma's folder is two levels above its folder.
+
+To build a screen rather than review one, start with ma's guide,
+[Building with ma](../../docs/how-to/build-a-screen.md).
 
 ## Start here: what a screen should do for the person using it
 
@@ -57,9 +70,9 @@ example content in ma.
 
 ## Configuration is not a finding
 
-ma's fonts, colours, surfaces, scale, grid and motion are tokens (`src/styles/tokens.css`), and an
-app may set them to anything. Review a screen against the values it is configured with, never
-against ma's defaults or your taste: a different typeface, palette, ratio or column count is not a
+ma's fonts, colours, surfaces, scale, grid and motion are tokens
+([tokens](../../docs/reference/tokens.md)), and an app may set them to anything. Review a screen
+against the values it is configured with, never against ma's defaults or your taste: a different typeface, palette, ratio or column count is not a
 finding. A value that bypasses the tokens is: a hard-coded colour, size, gap, duration, font or
 breakpoint, or a token used for a role it isn't (an act colour on information).
 
@@ -159,7 +172,8 @@ Do all of these on the real screen, not on the code alone.
    the section edge or the reading edge; every text line sits on a baseline; every break is
    outlined and intended.
 3. **Rhythm in tests.** Each component or part has a test that its height is a whole number of
-   half-baselines (`test/rhythm.ts` in ma: `onRhythm(el)`), at each `--ma-control` the app uses.
+   half-baselines (`onRhythm(el)` from ma's [page checks](../../docs/reference/core.md)), at each
+   `--ma-control` the app uses.
 4. **Screens.** The narrowest phone the app supports and a wide desktop, on each side of the
    configured breakpoint, in each theme it offers, with scrollbars visible (a scrollbar that comes
    and goes shifts the page; headless shots with hidden scrollbars miss it). No sideways scroll, no
@@ -222,8 +236,9 @@ spacing rule, a "generic" flag on a ruled section), ma wins and the review says 
   (`/plugin marketplace add GoogleChrome/modern-web-guidance`, then
   `/plugin install modern-web-guidance@googlechrome`) or one-off with
   `npx -y modern-web-guidance@latest search <feature>`.
-- **Impeccable's detector**: `npx impeccable detect <file|dir|url> --json`. With ma's `DESIGN.md`
-  at the app's root (it says how), it flags every colour, font, font size and radius that isn't
+- **Impeccable's detector**: `npx impeccable detect <file|dir|url> --json`. With ma's `DESIGN.md`,
+  where your ma has it, at the app's root (it says how), it flags every colour, font, font size
+  and radius that isn't
   one of ma's tokens: run it for the token pass, then search for literals that equal a token,
   which it lets through. Its other rules lint common design faults. Untested on Lit and shadow
   roots; ignore its monotonous-spacing rule (ma's rhythm is meant to be regular) and its

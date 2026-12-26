@@ -62,9 +62,9 @@ function markdown(dir) {
     const p = join(dir, f.name);
     if (f.isDirectory()) { markdown(p); continue; }
     if (!f.name.endsWith('.md')) continue;
-    const md = readFileSync(p, 'utf8'), rel = relative(join(root, 'docs'), p);
+    const md = readFileSync(p, 'utf8').replace(/^---\n[\s\S]*?\n---\n/, ''), rel = relative(join(root, 'docs'), p);
     const title = (md.match(/^# (.+)$/m) || [, 'ma'])[1].replace(/[`*]/g, '');
-    const kind = rel.split('/').length > 1 ? rel.split('/')[0].replace('-', ' ') : 'docs';
+    const kind = rel.startsWith('../skills/') ? 'skill' : rel.split('/').length > 1 ? rel.split('/')[0].replace('-', ' ') : 'docs';
     const out_ = join(out, 'docs', rel.replace(/README\.md$/, 'index.html').replace(/\.md$/, '.html'));
     mkdirSync(dirname(out_), { recursive: true });
     writeFileSync(out_, `<!doctype html>
@@ -90,6 +90,7 @@ ${marked.parse(md)}</article>
   }
 }
 markdown(join(root, 'docs'));
+markdown(join(root, 'skills'));   // the docs link the review skill: /skills/…
 
 if (storybook) {
   execFileSync('npm', ['run', 'build', '--', '--quiet'], { cwd: join(root, 'storybook'), stdio: 'inherit' });

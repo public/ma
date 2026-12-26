@@ -20,8 +20,8 @@ npm run serve       # the example pages, with live reload
 npm pack            # builds dist/ and makes ma-<version>.tgz
 ```
 
-An app installs ma from git (`npm install "git+<ma's git URL>"`): npm builds `dist/` as it
-installs, through the `prepare` script. Or it installs a packed `ma-<version>.tgz`.
+To use ma in an app, installed or copied, and to lead the app's agents to it:
+[Use ma in an app](docs/how-to/use-ma-in-an-app.md).
 
 In a page:
 
@@ -36,9 +36,8 @@ In a page:
 
 [Build your first screen on ma](docs/tutorials/first-screen.md) walks through it properly.
 
-**Building a screen with ma**, yourself or with an agent, here or in an app that installed it:
-start at [Building with ma](docs/how-to/build-a-screen.md)
-(`node_modules/ma/docs/how-to/build-a-screen.md` in an app).
+**Building a screen with ma**, yourself or with an agent: start at
+[Building with ma](docs/how-to/build-a-screen.md).
 
 ## What is here
 

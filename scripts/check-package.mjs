@@ -3,8 +3,8 @@
 // above all, is a file in the package. Packs a copy of the checkout without dist/, so it checks
 // what npm pack or npm publish makes from a fresh clone, not this checkout's own build. (An install
 // straight from a git URL runs prepare, not prepack, so it gets no dist/.)
-// The guide for building screens with ma must be in the package too, and every relative link in it
-// must lead to something the package has.
+// The guide for building screens with ma, the design review skill and "Use ma in an app" must be in
+// the package too, and every relative link in them must lead to something the package has.
 //   node scripts/check-package.mjs
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
@@ -15,6 +15,8 @@ const root = new URL('..', import.meta.url).pathname;
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const copy = mkdtempSync(join(tmpdir(), 'ma-pack-'));
 const guide = 'docs/how-to/build-a-screen.md';
+const skill = 'skills/ma-design-review/SKILL.md';
+const inApps = 'docs/how-to/use-ma-in-an-app.md';
 const failures = [];
 try {
   /* the checkout's files (tracked, and new ones not ignored, vendor/ included, as a clone has it),
@@ -37,15 +39,20 @@ try {
     const ok = path.includes('*') ? [...packed].some(p => p.startsWith(path.slice(0, path.indexOf('*')))) : packed.has(path);
     if (!ok) failures.push(`export ${name} (${target}) is not a file in the package`);
   }
-  if (!packed.has(guide)) failures.push(`${guide}, the guide to building with ma, is not in the package`);
-  else for (const [, link] of readFileSync(join(copy, guide), 'utf8').matchAll(/\]\(([^)\s]+)[^)]*\)/g)) {
-    /* other sites, and headings on the same page, are not the package's to have */
-    if (/^([a-z]+:|#)/i.test(link)) continue;
-    const path = posix.join(posix.dirname(guide), link.split('#')[0]);
-    const ok = path.endsWith('/') ? [...packed].some(p => p.startsWith(path)) : packed.has(path);
-    if (!ok) failures.push(`${guide} links to ${link}, which is not in the package`);
+  for (const doc of [guide, skill, inApps]) {
+    if (!packed.has(doc)) { failures.push(`${doc} is not in the package`); continue; }
+    for (const [, link] of readFileSync(join(copy, doc), 'utf8').matchAll(/\]\(([^)\s]+)[^)]*\)/g)) {
+      /* other sites, and headings on the same page, are not the package's to have */
+      if (/^([a-z]+:|#)/i.test(link)) continue;
+      const path = posix.join(posix.dirname(doc), link.split('#')[0]);
+      const ok = path.endsWith('/') ? [...packed].some(p => p.startsWith(path)) : packed.has(path);
+      if (!ok) failures.push(`${doc} links to ${link}, which is not in the package`);
+    }
   }
+  /* pi reads the frontmatter as strict YAML and drops a skill it can't parse: ': ' or ' #' in an
+     unquoted value is the way prose breaks it */
+  if (/^description: (?![>|"'])[^\n]*(: | #)/m.test(readFileSync(join(copy, skill), 'utf8'))) failures.push(`${skill}: quote or fold the description, it is not valid YAML`);
   console.log(`check-package: npm package from a fresh checkout, ${packed.size} files`);
 } finally { rmSync(copy, { recursive: true, force: true }); }
 if (failures.length) { console.error(`check-package:\n  ${failures.join('\n  ')}`); process.exit(1); }
-console.log('check-package: prepack builds dist/, every export is in the package, and so is the guide with what it links');
+console.log('check-package: prepack builds dist/, every export is in the package, and so are the guide and the skill with what they link');

@@ -1,8 +1,8 @@
 # Building with ma
 
 ma is a design system for Lit. This page is where to start when you build a screen on it: in ma's
-repository, or in an app that installed it (`node_modules/ma/docs/how-to/build-a-screen.md`; every
-file linked here is in the package too). You should not need to read ma's source to use it.
+repository, or in an app that has it ([installed or copied](use-ma-in-an-app.md); every file linked
+here comes with ma either way). You should not need to read ma's source to use it.
 
 ## What a screen must do for the person using it
 
@@ -44,8 +44,9 @@ Design for these first. A screen that follows every rule below but misses one of
    never fills with hand-drawn marks.
 8. **Move only when something happens**, by the motion tokens. Nothing on load or on a timer
    unless something is really happening; frequent actions barely move; keyboard actions never.
-9. **Check it** in a browser at a phone width and a wide one (below), then review it against
-   [review a screen](review-a-screen.md).
+9. **Check it** in a browser at a phone width and a wide one (below), then review it with the
+   [ma-design-review skill](../../skills/ma-design-review/SKILL.md) before you show it
+   ([how to run it](review-a-screen.md)).
 
 ## What Alex, who owns ma, wants and doesn't
 
@@ -91,7 +92,9 @@ const findings = checkPage();          // [] when the page passes
 ```
 
 Run it in a browser test at 390 px and at a wide width, or paste
-`(await import('/node_modules/ma/dist/core/checks.js')).checkPage()` into a page's console. A
+`(await import('/node_modules/ma/dist/core/checks.js')).checkPage()` into a page's console (for a
+copy of ma, the address its `core/checks.js` is served at;
+[in your tests](use-ma-in-an-app.md#run-the-page-checks-in-your-tests)). A
 deliberate break (a mark hung in the gutter) is marked `data-ma-bleed`; a part an app lets size
 freely, `data-ma-free`. `onRhythm(el)` and `contrast(a, b)` are there for your own tests.
 
@@ -103,7 +106,7 @@ freely, `data-ma-free`. `onRhythm(el)` and `contrast(a, b)` are there for your o
   slots, parts, events, tokens and an example.
 - [docs/reference/core.md](../reference/core.md): rooms and page transitions, controllers, the
   ink renderer hook, the checks; [ink-lite.md](../reference/ink-lite.md) for light ink.
-- `docs/how-to/`: [lay out a page](lay-out-a-page.md), [configure tokens](configure-tokens.md),
+- `docs/how-to/`: [use ma in an app](use-ma-in-an-app.md), [lay out a page](lay-out-a-page.md), [configure tokens](configure-tokens.md),
   [move between pages](move-between-pages.md), [extend a component](extend-a-component.md),
   [serve under a strict CSP](serve-under-a-strict-csp.md), [review a screen](review-a-screen.md).
 - `docs/explanation/`: why ma works the way it does

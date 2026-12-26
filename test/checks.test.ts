@@ -29,6 +29,14 @@ describe('checks (ma/core/checks.js)', () => {
     expect(f[0].detail).to.match(/^p/);
   });
 });
+describe('checks: where to read on', () => {
+  it('ends each finding with the guide and the review skill', async () => {
+    const el = await fixture(html`<div style="background:#fff"><p style="color:#bbb">faint</p><div class="ma-card" style="height:70px">off</div><p style="position:relative;left:-40px">clipped</p></div>`);
+    const found = checkPage(el);
+    expect([...new Set(found.map(f => f.check))].sort()).to.deep.equal(['contrast', 'overflow', 'rhythm']);
+    for (const f of found) expect(f.detail.endsWith(" (ma's docs/how-to/build-a-screen.md; skill ma-design-review)"), f.detail).to.be.true;
+  });
+});
 describe('checks: what is by design', () => {
   it('skips a glyph in a line of text and anything inside a box that scrolls sideways', async () => {
     const el = await fixture(html`<div><p>text <span class="ma-chip" style="display:inline-block;height:13px">g</span></p>

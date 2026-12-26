@@ -800,12 +800,13 @@ helpers back ma's tests.
 | `token(el, name)` | The colour a custom property resolves to on `el`. |
 | `rgb(c)`, `over(top, under)`, `luminance(c)` | Colour helpers. |
 
-A `Finding` is `{ check: 'contrast' | 'rhythm' | 'overflow', element, detail }`. Mark a deliberate
+A `Finding` is `{ check: 'contrast' | 'rhythm' | 'overflow', element, detail }`; each `detail` ends
+with where to read on, ma's guide and its design review skill. Mark a deliberate
 break (something hung past the edge on purpose) `data-ma-bleed`, and a part an app sizes freely
 `data-ma-free`; the checks skip them.
 
 ```js
 import { checkPage } from 'ma/core/checks.js';
-expect(checkPage()).to.deep.equal([]);
+expect(checkPage().map(f => f.detail)).to.deep.equal([]);
 ```
 
