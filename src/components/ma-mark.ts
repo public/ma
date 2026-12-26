@@ -77,6 +77,7 @@ export class MaMark extends LitElement {
       null, none */
   declare renderer: MaInkRenderer | null | undefined;
   #gen = 0;
+  #flight?: AbortController;
   #ink?: { mark: InkMark; renderer: MaInkRenderer };
   #ro?: ResizeObserver;
   #lines = '';
@@ -112,13 +113,13 @@ export class MaMark extends LitElement {
       if (gen !== this.#gen) return;
       if (url) this.style.setProperty('--ink', url); else { this.#drop(); this.#none(); }
     };
-    const res = inkImage(renderer, mark);
+    const res = inkImage(renderer, mark, (this.#flight = new AbortController()).signal);
     if (res instanceof Promise) res.then(shown); else shown(res);
   }
   /* no band */
   #none() { this.style.removeProperty('--ink'); }
   #drop() {
-    this.#gen++;
+    this.#gen++; this.#flight?.abort(); this.#flight = undefined;
     if (this.#ink) { try { this.#ink.renderer.release?.(this.#ink.mark); } catch { /* the renderer's own affair */ } this.#ink = undefined; }
   }
   /* a renderer's band is laid out by line: when the lines move (a rewrap, a font loading, a new
