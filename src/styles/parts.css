@@ -77,12 +77,11 @@
     font: var(--ma-weight-strong) var(--ma-size-micro) / 1 var(--ma-sans); white-space: nowrap; color: var(--ma-fg);
     border-radius: var(--ma-r1); corner-shape: squircle;
   }
-  /* in running text a chip counts as half a baseline in its line: its word stays on the text's
-     baseline, and the box, a line tall, never pushes the line off the half-baseline. A flex or grid
-     item's height is its own, so ma's flex and grid parts are left out; CSS can't tell an app's own
-     from text */
-  :where(:is(p, li:not(.ma-list > li), blockquote, .ma-callout, .ma-banner):not(.ma-meta-line, .ma-section-head, .ma-row-actions, .ma-filters, .ma-form-actions, .ma-form, .ma-list-sub, .ma-list-end, .ma-stat, .ma-stat-label, .ma-usage, .ma-grid, .ma-sub)) > :where(.ma-chip),
-  :where(:is(p, li:not(.ma-list > li), blockquote, .ma-callout, .ma-banner):not(.ma-meta-line, .ma-section-head, .ma-row-actions, .ma-filters, .ma-form-actions, .ma-form, .ma-list-sub, .ma-list-end, .ma-stat, .ma-stat-label, .ma-usage, .ma-grid, .ma-sub)) :where(a:not(.ma-btn), strong, em, b, i) > :where(.ma-chip) { margin-block: calc(var(--ma-lh) / -4); }
+  /* .ma-in-text, on a chip in a line of running text: it counts as half a baseline in its line, so its
+     word stays on the text's baseline and the box, a line tall, never pushes the line off the
+     half-baseline. The author marks it: CSS can't tell text from an app's own flex or grid box,
+     where the chip's height is its own */
+  :where(.ma-chip.ma-in-text) { margin-block: calc(var(--ma-lh) / -4); }
   :where(.ma-chip[data-tone]) { padding: 0 var(--ma-r2); }
   :where(.ma-chip[data-tone="problem"]) { background: color-mix(in srgb, var(--ma-a) 14%, transparent); color: var(--ma-a-text); }
   :where(.ma-chip[data-tone="info"]) { background: color-mix(in srgb, var(--ma-b) 12%, transparent); color: var(--ma-b-text); }

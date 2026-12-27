@@ -2,17 +2,17 @@ import { fixture, html, expect, nextFrame } from '@open-wc/testing';
 import { setViewport } from '@web/test-runner-commands';
 import { onRhythm } from './rhythm.js';
 
-/* A chip in running text doesn't push the line off the half-baseline */
+/* A chip marked .ma-in-text doesn't push its line of text off the half-baseline; no other chip moves */
 describe('a chip in running text', () => {
   const root = document.documentElement.style;
   afterEach(async () => { root.removeProperty('--ma-sans'); root.removeProperty('--ma-serif'); await setViewport({ width: 800, height: 600 }); });
 
   const tones = ['', 'problem', 'live', 'info'], shapes = ['', 'circle', 'ring', 'triangle', 'check', 'square'];
   const chips = tones.flatMap(t => shapes.map(s => ({ t, s })));
-  const chip = ({ t, s }: { t: string; s: string }) => `<span class="ma-chip"${t && ` data-tone="${t}"`}${s && ` data-shape="${s}"`}>Stale</span>`;
+  const chip = ({ t, s }: { t: string; s: string }) => `<span class="ma-chip ma-in-text"${t && ` data-tone="${t}"`}${s && ` data-shape="${s}"`}>Stale</span>`;
   const words = 'the run on main stopped and was started again by hand';
   /* alone, first, in the middle and last, on one line and wrapped */
-  const texts = (c: string) => [c, `${c} now`, `Now ${c} now`, `Now ${c}`, `${c} ${words} ${c} ${words} ${c}`, `Now <a href="#x">${c}</a> <strong>${c}</strong>`];
+  const texts = (c: string) => [c, `${c} now`, `Now ${c} now`, `Now ${c}`, `${c} ${words} ${c} ${words} ${c}`, `Now <a href="#x">${c}</a> <strong>${c}</strong> <span>${c}</span>`];
   const kinds: [string, (x: string) => string][] = [
     ['p', x => `<p style="margin:0">${x}</p>`],
     ['small', x => `<p style="margin:0; font: 400 var(--ma-size-small) / var(--ma-lh) var(--ma-sans)">${x}</p>`],
@@ -49,18 +49,26 @@ describe('a chip in running text', () => {
     });
   }
 
-  it('keeps a whole line for a chip that is a flex or grid item', async () => {
+  /* an app's own boxes, which no selector can tell from text */
+  for (const display of ['flex', 'grid']) for (const align of ['normal', 'center']) for (const tag of ['p', 'li']) {
+    it(`leaves a chip alone in an app's ${display} ${tag}, align-items ${align}`, async () => {
+      const box = await fixture<HTMLDivElement>(html`<div></div>`);
+      const item = `<${tag} style="display:${display}; align-items:${align}; margin:0"><span class="ma-chip">one</span></${tag}>`;
+      box.innerHTML = tag === 'li' ? `<ul style="margin:0; padding:0">${item}</ul>` : item;
+      await document.fonts.ready;
+      const chip = box.querySelector('.ma-chip')!, parent = chip.parentElement!;
+      const c = chip.getBoundingClientRect(), p = parent.getBoundingClientRect();
+      expect(getComputedStyle(chip).marginTop).to.equal('0px');
+      expect(c.top).to.be.closeTo(p.top, .5);
+      expect(p.height).to.be.closeTo(c.height, .5);
+    });
+  }
+
+  it('moves no chip that isn\'t marked', async () => {
     const box = await fixture<HTMLDivElement>(html`<div>
-      <div class="ma-meta-line"><span class="ma-chip">one</span></div>
-      <p class="ma-meta-line"><span class="ma-chip">one</span></p>
-      <p class="ma-list-sub"><span class="ma-chip">one</span></p>
-      <div class="ma-banner ma-filters"><span class="ma-chip">one</span></div>
-      <div class="ma-card"><span class="ma-chip">one</span></div>
-      <ul class="ma-list"><li><span class="ma-chip">one</span></li></ul></div>`);
-    for (const c of box.querySelectorAll('.ma-chip')) {
-      expect(getComputedStyle(c).marginTop, c.parentElement!.outerHTML).to.equal('0px');
-      expect(onRhythm(c.parentElement!).units).to.be.at.least(1.99);
-    }
+      <p><span class="ma-chip">one</span></p><ul><li><span class="ma-chip">one</span></li></ul>
+      <div class="ma-callout"><span class="ma-chip">one</span></div><div class="ma-banner" style="position:static"><a href="#x"><span class="ma-chip">one</span></a></div></div>`);
+    for (const c of box.querySelectorAll('.ma-chip')) expect(getComputedStyle(c).marginTop).to.equal('0px');
   });
 
   it('takes no padding where it takes no tint', async () => {

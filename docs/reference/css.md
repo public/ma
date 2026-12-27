@@ -339,12 +339,16 @@ means a state that isn't the default. A tone adds its tint and padding.
 
 Shapes take the chip's text colour.
 
-A chip goes in running text as it is: directly in a `p`, an `li`, a `blockquote`, a callout or a
-banner (or in a link or emphasis there), the line stays a baseline and the chip's word sits on the
-text's baseline. A flex or grid container of your own that is one of these (a `p` with `display:
-flex`) isn't text: set `margin-block: 0` on its chips. ma's own such parts (a meta line, filters,
-row actions) need nothing. Elsewhere in text (another inline wrapper, a table cell) a chip can make
-its line a few pixels taller.
+A chip is a baseline tall, so in a line of running text it can make the line a few pixels taller and
+take what follows off the half-baseline. Give such a chip the class `ma-in-text` (in a paragraph, a
+list item, a quote, a callout or a banner, also inside a link, emphasis or another inline wrapper
+there): the line stays a baseline and the chip's word sits where it did. Leave it off a chip that is
+a flex or grid item (in a meta line, a section head, a row or a layout of your own): the class would
+move it up.
+
+```html
+<p>The deploy is <span class="ma-chip ma-in-text" data-tone="problem" data-shape="triangle">Stale</span> since noon.</p>
+```
 
 ```html
 <span class="ma-chip" data-tone="problem" data-shape="triangle">Pushes code</span>
