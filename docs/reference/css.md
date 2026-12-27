@@ -372,6 +372,13 @@ in the flow (in the top bar). The `--ma-nav-*` tokens place it
 ([Tokens: place nav](tokens.md#place-nav)). It has `z-index: 25`, the `--ma-bg` background, a rule
 above, and padding for the bottom safe area.
 
+Keep the bottom bar to what fits one row of a 320px phone. A link takes about 12px, 7.5px a letter
+and 32px a count: four links of about seven letters each, two of them counted, just fit. Links that
+don't fit go on a second row, so none is cut off; that also happens to such a full bar in a 320px
+window that keeps room for a scrollbar, or in a wider fallback font. The page has to leave the room
+under its content: one row is a control tall (about 39px with a fine pointer, 52px with a coarse one),
+two rows are twice that (78px, 104px), plus the bottom safe area in each case.
+
 | Selector | Styles |
 |---|---|
 | `nav.ma-nav a` | A control tall, sans 500 at `--ma-size-label`, `--ma-fg-2`, no underline. |

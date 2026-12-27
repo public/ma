@@ -107,11 +107,12 @@
   :where(.ma-callout[data-tone="info"], .ma-banner[data-tone="info"]) { background: color-mix(in srgb, var(--ma-b) 9%, var(--ma-under)); --ma-stripe: var(--ma-b-text); }
 
   /* The place nav: places with counts. A bar at the bottom of a phone, within reach of the thumb;
-     in the top bar on wide screens (placed by --ma-nav-* tokens).
+     in the top bar on wide screens (placed by --ma-nav-* tokens). On a phone the links that don't
+     fit one row go on a second, so none is cut off; the free space is shared between and outside them.
        <nav class="ma-nav"><a href="#runs" aria-current="page">Runs <span class="ma-count">3</span></a> … */
   :where(nav.ma-nav) {
-    position: var(--ma-nav-position); inset: var(--ma-nav-inset); z-index: 25; display: flex; justify-content: var(--ma-nav-justify);
-    gap: 0 var(--ma-nav-gap); padding: 0 var(--ma-r3) env(safe-area-inset-bottom); background: var(--ma-bg); box-shadow: inset 0 1px var(--ma-rule);
+    position: var(--ma-nav-position); inset: var(--ma-nav-inset); z-index: 25; display: flex; flex-wrap: var(--ma-nav-wrap); justify-content: var(--ma-nav-justify);
+    gap: 0 var(--ma-nav-gap); padding: 0 var(--ma-nav-pad) env(safe-area-inset-bottom); background: var(--ma-bg); box-shadow: inset 0 1px var(--ma-rule);
     font: var(--ma-weight-medium) var(--ma-size-label) / 1 var(--ma-sans);
   }
   :where(nav.ma-nav) :where(a) {

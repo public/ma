@@ -2,7 +2,6 @@ import { expect, nextFrame } from '@open-wc/testing';
 import { emulateMedia, setViewport } from '@web/test-runner-commands';
 import { render, nothing } from 'lit';
 import { checkPage } from '../src/core/checks.js';
-import type { Finding } from '../src/core/checks.js';
 import { setInkRenderer } from '../src/core/ink-renderer.js';
 import { inkLite } from '../src/ink/lite.js';
 import '../src/elements/all.js';
@@ -17,26 +16,6 @@ import * as rooms from '../storybook/stories/rooms.stories.js';
    take longer than the runner gives a file on CI. */
 type Args = Record<string, unknown>;
 type Story = ((args: Args) => unknown) | { args?: Args; render: (args: Args) => unknown };
-
-/* Known and filed: one thing that doesn't fit a narrow window yet, let through for one element of one
-   story and nothing else. The change that fixes it removes its line. */
-const known = [
-  /* four links with two counts don't fit nav.ma-nav's bar at 320px */
-  { story: 'parts Nav', element: (root: Element) => root.querySelector('nav.ma-nav a:last-child')! },
-];
-
-/* checkPage's findings on a story. A known element is checked for contrast and rhythm, then taken out
-   and the story checked again for overflow, so whatever else runs past the window is still found */
-function check(name: string, root: Element): Finding[] {
-  const out = known.find(k => k.story === name)?.element(root) as HTMLElement | undefined;
-  if (!out) return checkPage(root);
-  const found = checkPage(root).filter(f => f.check !== 'overflow');
-  const display = out.style.display;
-  out.style.display = 'none';
-  found.push(...checkPage(root).filter(f => f.check === 'overflow'));
-  out.style.display = display;
-  return found;
-}
 
 /* A theme switch starts colour transitions, short under reduced motion but not over until a frame
    says so, which a loaded machine can leave late: finish them, in shadow roots too, before reading.
@@ -85,7 +64,7 @@ export function checkStories(width: number) {
           /* components measure themselves over a few frames */
           await nextFrame(); await nextFrame(); await new Promise(r => setTimeout(r, 30));
           settle(html);
-          found.push(...check(story.name, root).map(f => `${story.name}, ${theme}: ${f.check}: ${f.detail}`));
+          found.push(...checkPage(root).map(f => `${story.name}, ${theme}: ${f.check}: ${f.detail}`));
         }
         render(nothing, root); root.remove();
       }

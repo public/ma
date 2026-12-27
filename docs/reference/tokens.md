@@ -285,7 +285,9 @@ Read by `nav.ma-nav` (see [CSS: place nav](css.md#place-nav)).
 | `--ma-nav-position` | `fixed` | `static` | `position`: a bar fixed to the bottom, or in the flow. |
 | `--ma-nav-inset` | `auto 0 0 0` | `auto` | `inset`. |
 | `--ma-nav-justify` | `space-around` | `flex-start` | `justify-content` of the links. |
-| `--ma-nav-gap` | `var(--ma-r2)` | `var(--ma-r4)` | The gap between the links: small on a phone, so the bar's places fit its width. |
+| `--ma-nav-gap` | `0` | `var(--ma-r4)` | The gap between the links: none on a phone, where each link's padding and the shared free space part them. |
+| `--ma-nav-pad` | `0` | `var(--ma-r3)` | The bar's left and right padding. |
+| `--ma-nav-wrap` | `wrap` | `nowrap` | `flex-wrap`: on a phone, links that don't fit one row go on a second. |
 
 ## Component tokens
 
