@@ -342,9 +342,9 @@ Shapes take the chip's text colour.
 A chip is a baseline tall, so in a line of running text it can make the line a few pixels taller and
 take what follows off the half-baseline. Give such a chip the class `ma-in-text` (in a paragraph, a
 list item, a quote, a callout or a banner, also inside a link, emphasis or another inline wrapper
-there): the line stays a baseline and the chip's word sits where it did. Leave it off a chip that is
-a flex or grid item (in a meta line, a section head, a row or a layout of your own): the class would
-move it up.
+there): the line stays a baseline and the chip's word sits on the text's baseline. Leave it off a
+chip that is a flex or grid item (in a meta line, a section head, a row or a layout of your own):
+the class would move it up.
 
 ```html
 <p>The deploy is <span class="ma-chip ma-in-text" data-tone="problem" data-shape="triangle">Stale</span> since noon.</p>

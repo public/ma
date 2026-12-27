@@ -64,7 +64,7 @@ describe('Enter in an ma-field', () => {
   it('goes through an ma-button, sending its name and value once', async () => {
     const { log } = await press(f => html`${f}<input name="other"><ma-button id="a" type="submit" name="go" value="a">A</ma-button>
       <button id="b" name="go" value="b">B</button>`, false);
-    expect(log).to.deep.equal(['submit a', 'click a']);
+    expect(log).to.deep.equal(['click a', 'submit a']);
   });
 
   it('does nothing when that button is disabled, by itself or by a fieldset', async () => {

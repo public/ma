@@ -58,14 +58,17 @@ Something you can act on: a button whose height is `--ma-control` half-baselines
 - Class: `MaButton`
 - Import: `ma/elements/ma-button.js` (registers `ma-button`), `ma/components/ma-button.js` (class)
 
-**Form participation.** `MaButton` is form-associated (`static formAssociated = true`) and renders
-a native `<button>` in its shadow root. The shadow root delegates focus. On a click, when the host
-is in a form and not disabled, `type="submit"` calls `form.requestSubmit()` and `type="reset"` calls
-`form.reset()`; `type="button"` does nothing to the form. A submit button with a `name` sends
-`name=value` with the submission it makes (through `ElementInternals.setFormValue()`, for that
-submission only), as a native submit button does. The submit event's `submitter` is `null`: a custom
-element cannot be one, so tell submit buttons apart by name and value. A disabled `<fieldset>`
-around it disables it too (`formDisabledCallback`), without setting its `disabled` attribute.
+**Form participation.** `MaButton` is form-associated (`static formAssociated = true`) and renders a
+native `<button>` in its shadow root. The shadow root delegates focus. When the host is in a form
+and not disabled, a click with `type="submit"` calls `form.requestSubmit()` and one with
+`type="reset"` calls `form.reset()`; `type="button"` does nothing to the form. It acts when a native
+button would: after every `click` listener, and not at all if one of them, on the `ma-button`, an
+ancestor, the form, the `document` or the `window`, has called `preventDefault()`. Stopping
+propagation alone doesn't stop it. A submit button with a `name` sends `name=value` with the
+submission it makes (through `ElementInternals.setFormValue()`, for that submission only), as a
+native submit button does. The submit event's `submitter` is `null`: a custom element cannot be one,
+so tell submit buttons apart by name and value. A disabled `<fieldset>` around it disables it too
+(`formDisabledCallback`), without setting its `disabled` attribute.
 
 ### Attributes and properties
 
@@ -170,7 +173,8 @@ implicit submission can't reach into the shadow root, so the field does it):
   form that mixes the two should have a submit button.
 - The form validates as for a click on the button, and `novalidate` and `formnovalidate` count.
 - To stop it, call `preventDefault()` on `keydown`, on the field, its form or the document. A
-  `keypress` listener runs too late.
+  `keypress` listener runs too late. With a submit button, `preventDefault()` on the `click` it gets
+  stops it too.
 - Nothing happens while an input method is composing, outside a form, or for the types Enter leaves to
   the control (`button`, `submit`, `reset`, `file`, `color`, `image`). A held Enter repeats.
 

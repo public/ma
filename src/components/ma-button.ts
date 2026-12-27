@@ -9,6 +9,7 @@ import { base } from '../core/shared.js';
  * the thing it acts on, not in a toolbar elsewhere. Its words name the action and its object
  * ("Rerun the failed jobs…"; an ellipsis when it asks something before acting). Going somewhere is
  * a link, not a button.
+ * In a form it submits or resets as a native button does, and preventDefault() on the click stops it.
  * A label is one line. Set wrap where it may be longer than a phone is wide (one with a name in it).
  * @cssprop --ma-control
  * @cssprop --ma-disabled-bg @cssprop --ma-disabled-fg @cssprop --ma-disabled-edge - how it looks disabled
@@ -33,6 +34,7 @@ export class MaButton extends LitElement {
   };
   static styles = [base, css`
     :host { display: inline-flex; vertical-align: top; }
+    form { display: contents; }
     button {
       display: inline-flex; align-items: center; justify-content: center; gap: var(--ma-r2);
       height: calc(var(--ma-h) * var(--ma-control)); padding: 0 var(--ma-r4); border: 0; margin: 0; cursor: pointer;
@@ -79,17 +81,27 @@ export class MaButton extends LitElement {
   get form(): HTMLFormElement | null { return this.#internals.form; }
   formDisabledCallback(disabled: boolean) { this._formDisabled = disabled; }
 
+  /* The native button has a form of its own, in here, so the browser says when to act: its submit and
+     reset events come after every click listener, the page's included, and not at all once one has
+     called preventDefault(). Neither event leaves the shadow root */
   render() {
-    return html`<button part="control" class="sq" ?disabled=${this.disabled || this._formDisabled} @click=${this.#click}><slot></slot></button>`;
+    const type = this.type === 'submit' || this.type === 'reset' ? this.type : 'button';
+    return html`<form @submit=${this.#submit} @reset=${this.#reset}><button part="control" class="sq" type=${type}
+      ?disabled=${this.disabled || this._formDisabled}><slot></slot></button></form>`;
   }
 
-  #click() {
-    const form = this.#internals.form;
-    if (!form || this.disabled || this._formDisabled) return;
-    if (this.type === 'submit') {
-      /* its name=value goes with this submission only, as a native submit button's does */
-      if (this.name) this.#internals.setFormValue(this.value ?? '');
-      try { form.requestSubmit(); } finally { this.#internals.setFormValue(null); }
-    } else if (this.type === 'reset') form.reset();
+  /* the form to act on, unless a click listener has just disabled this button */
+  #owner() { return this.disabled || this._formDisabled ? null : this.#internals.form; }
+  #submit(e: Event) {
+    e.preventDefault();
+    const form = this.#owner();
+    if (!form) return;
+    /* its name=value goes with this submission only, as a native submit button's does */
+    if (this.name) this.#internals.setFormValue(this.value ?? '');
+    try { form.requestSubmit(); } finally { this.#internals.setFormValue(null); }
+  }
+  #reset(e: Event) {
+    e.preventDefault();
+    this.#owner()?.reset();
   }
 }
