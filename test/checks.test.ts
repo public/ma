@@ -13,6 +13,15 @@ describe('checks (ma/core/checks.js)', () => {
     expect(f).to.have.length(1);
     expect(f[0].detail).to.match(/faint|p:/);
   });
+  it('takes what a component\'s own box clips or scrolls, through a slot, as not reaching past the window', async () => {
+    const el = await fixture<HTMLDivElement>(html`<div><div class="host"><span style="white-space:nowrap">${'a long line '.repeat(200)}</span></div></div>`);
+    const root = el.querySelector('.host')!.attachShadow({ mode: 'open' });
+    root.innerHTML = '<div style="overflow:clip"><slot></slot></div>';
+    expect(checkPage(el).map(f => f.detail)).to.deep.equal([]);
+    /* the same line in a box that lets it through is found */
+    (root.firstElementChild as HTMLElement).style.overflow = 'visible';
+    expect(checkPage(el).some(f => f.check === 'overflow' && f.element?.tagName === 'SPAN')).to.be.true;
+  });
   it('skips wholly transparent text, whose words something else draws', async () => {
     const el = await fixture(html`<div style="background:#fff"><p style="color:transparent">drawn elsewhere</p></div>`);
     expect(checkPage(el).map(f => f.detail)).to.deep.equal([]);
@@ -25,7 +34,7 @@ describe('checks (ma/core/checks.js)', () => {
     const editor = (colour: string) => html`<div style="background:#fff;position:relative;height:60px"><textarea style="color:transparent;background:none;position:absolute;inset:0">let x</textarea>
       <pre aria-hidden="true" style="position:absolute;inset:0;margin:0"><span style="color:${colour}">let</span></pre></div>`;
     expect(checkPage(await fixture(editor('#bbb'))).filter(f => f.check === 'contrast').map(f => f.element!.textContent)).to.deep.equal(['let']);
-    expect(checkPage(await fixture(editor('#a00'))).filter(f => f.check === 'contrast')).to.be.empty;
+    expect(checkPage(await fixture(editor('#a00'))).filter(f => f.check === 'contrast').map(f => f.detail)).to.deep.equal([]);
   });
   it('skips text faded out through an ancestor, across shadow roots too', async () => {
     const el = await fixture(html`<div style="background:#fff"><div style="opacity:0"><p style="color:#bbb">faded</p></div><div class="host" style="opacity:0"></div></div>`);
@@ -36,7 +45,7 @@ describe('checks (ma/core/checks.js)', () => {
     const layer = (colour: string, shift = 0, words = 'Printed') => html`<span aria-hidden="true" style="position:absolute;inset:0;translate:${shift}px;mix-blend-mode:multiply;color:${colour}"><em>${words}</em></span>`;
     const found = async (ground: string, layers: unknown) => checkPage(await fixture(html`<div style="background:${ground};position:relative;height:40px">${layers}</div>`)).filter(f => f.check === 'contrast');
     /* pink on white is 2.95:1, but blue lies over it */
-    expect(await found('#fff', [layer('#ff48b0'), layer('#0078bf', 2)])).to.be.empty;
+    expect((await found('#fff', [layer('#ff48b0'), layer('#0078bf', 2)])).map(f => f.detail)).to.deep.equal([]);
     expect(await found('#fff', layer('#ff48b0'))).to.have.length(1);
     expect(await found('#fff', [layer('#ffaacc'), layer('#aaddff')])).to.have.length(2);
     /* a copy set too far off, or other words, cover nothing */
@@ -50,8 +59,8 @@ describe('checks (ma/core/checks.js)', () => {
     const chip = (bg: string, fg: string) => html`<div style="mix-blend-mode:multiply;background:${bg}"><span style="color:${fg}">chip</span></div>`;
     expect(await found(html`<span style="mix-blend-mode:multiply;background:#fd0;color:#666">marked</span>`)).to.have.length(1);
     expect(await found(chip('#ddd', '#707070'))).to.have.length(1);
-    expect(await found(chip('#036', '#fff'))).to.be.empty;
-    expect(await found(chip('#222', '#eee'))).to.be.empty;
+    expect((await found(chip('#036', '#fff'))).map(f => f.detail)).to.deep.equal([]);
+    expect((await found(chip('#222', '#eee'))).map(f => f.detail)).to.deep.equal([]);
   });
   it('measures the rhythm of an ma part that is aria-hidden, and lets its decoration hang past the edge', async () => {
     const el = await fixture(html`<div><div class="ma-card" aria-hidden="true" style="height:70px;position:relative;left:-40px"></div></div>`);

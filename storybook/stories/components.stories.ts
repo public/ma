@@ -124,10 +124,10 @@ const request = (loop: boolean) => html`<div style="grid-column: 1 / -1">
   <p class="ma-meta-line" style="margin: 0"><span>request r-5521</span><span>from deploy-bot</span><span>2 min ago</span></p>
   <dl class="ma-facts">
     <dt>Branch</dt><dd>main</dd><dt>Commit</dt><dd class="ma-exact">4e1d0c3</dd>
-    <dt style="padding-block: var(--ma-h)">Migration</dt><dd style="padding-block: var(--ma-h)">${loop ? html`<ma-coachmark shape="loop" person="ola" seed="r-5521">drops users.legacy_email</ma-coachmark>` : 'drops users.legacy_email'} <span style="margin-inline-start: var(--ma-r3); white-space: nowrap; color: var(--ma-a-text); font: 500 .764rem / var(--ma-lh) var(--ma-sans)">check before you allow</span></dd>
+    <dt style="padding-block: var(--ma-h)">Migration</dt><dd style="padding-block: var(--ma-h)">${loop ? html`<ma-coachmark shape="loop" person="ola" seed="r-5521">drops users.legacy_email</ma-coachmark>` : 'drops users.legacy_email'} <span style="margin-inline-start: var(--ma-r3); white-space: nowrap; color: var(--ma-a-text); font: 500 .764rem / 1 var(--ma-sans)">check before you allow</span></dd>
     <dt>Rollback</dt><dd>automatic, 10 min</dd>
   </dl></div>`;
-const token = (strike: boolean) => html`<p style="grid-column: 1 / -1; margin: 0">Token ${strike ? html`<ma-coachmark shape="strike" person="kim" seed="tok-rt-7f3a"><span class="ma-exact" style="font: 400 .8125rem / var(--ma-lh) var(--ma-mono)">tok-rt-7f3a</span></ma-coachmark>` : html`<span style="font: 400 .8125rem / var(--ma-lh) var(--ma-mono)">tok-rt-7f3a</span>`} <span style="color: var(--ma-fg-2)">${strike ? 'revoked by kim at 12:40' : 'active, for runner-3'}</span></p>`;
+const token = (strike: boolean) => html`<p style="grid-column: 1 / -1; margin: 0">Token ${strike ? html`<ma-coachmark shape="strike" person="kim" seed="tok-rt-7f3a"><span class="ma-exact" style="font: 400 .8125rem / 1 var(--ma-mono)">tok-rt-7f3a</span></ma-coachmark>` : html`<span style="font: 400 .8125rem / 1 var(--ma-mono)">tok-rt-7f3a</span>`} <span style="color: var(--ma-fg-2)">${strike ? 'revoked by kim at 12:40' : 'active, for runner-3'}</span></p>`;
 const tests = (under: boolean) => html`<div class="ma-sub" style="grid-column: 1 / -1" data-tests>
   <ma-row state="failed"><span slot="id">e2e</span>checkout_retries_once<span slot="sub">flaky · failed 6 of the last 20</span><span slot="end">runner-3</span></ma-row>
   <ma-row state="passed"><span slot="id">unit</span>parse_branch_names<span slot="sub">passed</span><span slot="end">runner-1</span></ma-row>
@@ -192,7 +192,7 @@ export const CoachmarkReveal = () => {
     </div>
     ${sec('Deploy api #419 to production?', request(true))}
     ${sec('Deploys', deploys(true))}
-    ${sec('Tokens', html`<p style="grid-column: 1 / -1; margin: 0" data-token>Token <span data-value style="font: 400 .8125rem / var(--ma-lh) var(--ma-mono)">tok-rt-7f3a</span> <span data-say style="color: var(--ma-fg-2)">active, for runner-3</span></p>`)}
+    ${sec('Tokens', html`<p style="grid-column: 1 / -1; margin: 0" data-token>Token <span data-value style="font: 400 .8125rem / 1 var(--ma-mono)">tok-rt-7f3a</span> <span data-say style="color: var(--ma-fg-2)">active, for runner-3</span></p>`)}
     ${sec('Run #2210 · tests', tests(false))}
   </main>`;
 };
@@ -212,7 +212,7 @@ export const InkRenderer = {
         <ma-row state="passed"><span slot="id">#419</span>api → production<span slot="sub">approved by ola</span><ma-coachmark slot="end" shape="tick" person="ola" seed="dep-419" .renderer=${r}></ma-coachmark></ma-row>
         <ma-row state="failed"><span slot="id">unit</span>migrate_drops_legacy<span slot="sub" id="ink-why">new · first failure, on #2210</span><span slot="end">runner-2</span><ma-coachmark shape="under" for="ink-why" seed="t-4" .renderer=${r}></ma-coachmark></ma-row>
       </div>
-      <p style="grid-column: 1 / -1; margin: 0">Migration <ma-coachmark shape="loop" person="sam" seed="r-5521" .renderer=${r}><span style="font: 400 .8125rem / var(--ma-lh) var(--ma-mono)">drops users.legacy_email</span></ma-coachmark> · token <ma-coachmark shape="strike" person="kim" seed="tok-rt-7f3a" .renderer=${r}><span style="font: 400 .8125rem / var(--ma-lh) var(--ma-mono)">tok-rt-7f3a</span></ma-coachmark> revoked by kim</p>`)}
+      <p style="grid-column: 1 / -1; margin: 0">Migration <ma-coachmark shape="loop" person="sam" seed="r-5521" .renderer=${r}><span style="font: 400 .8125rem / 1 var(--ma-mono)">drops users.legacy_email</span></ma-coachmark> · token <ma-coachmark shape="strike" person="kim" seed="tok-rt-7f3a" .renderer=${r}><span style="font: 400 .8125rem / 1 var(--ma-mono)">tok-rt-7f3a</span></ma-coachmark> revoked by kim</p>`)}
       ${sec('Highlighter', html`<p style="grid-column: 1 / -1; margin: 0; font: 400 var(--ma-r4)/calc(var(--ma-lh) * 2) var(--ma-serif)">The one claim that matters: <ma-mark seed="3" .renderer=${r}>the runner came back, and every queued run started again</ma-mark>.</p>`)}
       ${sec('Progress', html`<div class="ma-sub" style="grid-column: 1 / -1"><ma-row state="running" progress-kind="count" progress="34" total="120" mark .renderer=${r}><span slot="id">#5525</span>fix/retry · e2e<span slot="sub">re-run by sam, who is waiting on it · 34 of 120</span><span slot="end">2:02</span></ma-row></div>`)}
     </main>`;
@@ -292,7 +292,8 @@ const logStyle = html`<style>
   .log-line { font: 400 .8125rem / var(--ma-lh) var(--ma-mono); padding-inline: 0 var(--ma-r2); }
   .log-line b { display: inline-block; width: 5ch; padding-right: 1ch; text-align: right; font-weight: 400; color: var(--ma-fg-2); }
   .log-line[data-problem] b { color: var(--ma-a-text); font-weight: 600; }
-  .run-facts { font: 400 .8125rem / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); }
+  /* line-height 1: a second font set inside the title's line would make that line taller */
+  .run-facts { font: 400 .8125rem / 1 var(--ma-mono); color: var(--ma-fg-2); }
   .run-facts span { white-space: nowrap; }
 </style>`;
 const facts = (...f: string[]) => html`<span class="run-facts">${f.map((x, i) => html`${i ? ' · ' : ''}<span>${x}</span>`)}</span>`;

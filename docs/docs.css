@@ -93,9 +93,10 @@ ma-headline { margin-top: var(--ma-lh); }
 .doc blockquote { padding-left: var(--ma-r3); box-shadow: inset 2px 0 var(--ma-rule); color: var(--ma-fg-2); }
 .doc a { color: inherit; text-decoration-color: var(--ma-rule); text-underline-offset: .2em; overflow-wrap: anywhere; }
 .doc a:hover { text-decoration-color: currentColor; }
-.doc code { font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-mono); overflow-wrap: anywhere; }
+/* line-height 1: a second font inside a line would otherwise make that line taller */
+.doc code { font: var(--ma-weight) var(--ma-size-small) / 1 var(--ma-mono); overflow-wrap: anywhere; }
 .doc pre { margin: var(--ma-lh) 0 0; padding: var(--ma-lh) var(--ma-r3); background: var(--ma-raised); overflow-x: auto; max-width: 100%; }
-.doc pre code { overflow-wrap: normal; white-space: pre; }
+.doc pre code { line-height: var(--ma-lh); overflow-wrap: normal; white-space: pre; }
 .doc > table { margin-top: var(--ma-lh); border-collapse: collapse; font-size: var(--ma-size-label); display: block; overflow-x: auto; }
 .doc th, .doc td { padding: var(--ma-h) var(--ma-r3) var(--ma-h) 0; text-align: left; vertical-align: baseline; box-shadow: inset 0 -1px var(--ma-rule); }
 .doc th { font-weight: var(--ma-weight-strong); color: var(--ma-fg-2); }

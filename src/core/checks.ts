@@ -29,6 +29,8 @@ export function onRhythm(el: Element): { height: number; h: number; units: numbe
     [r, g, b, alpha], 0 to 255 and 0 to 1; one outside sRGB is clipped to it, as an sRGB screen shows it.
     Throws on what is no colour: an unread colour must not pass a check. */
 export function rgb(c: string): [number, number, number, number] {
+  const known = read.get(c);
+  if (known) return [...known];
   /* the browser converts, by relative colour syntax: the computed value is color(srgb …), unrounded.
      A value that only turns out invalid once computed (var(--nope)) inherits the wrapper's black,
      which isn't color(srgb …), so it can't pass for a colour that was read */
@@ -40,8 +42,15 @@ export function rgb(c: string): [number, number, number, number] {
   /* `none` reads as 0 */
   const [r, g, b, a = 1] = v.slice('color(srgb '.length, -1).split(/[\s/]+/).map(n => Math.min(1, Math.max(0, Number(n) || 0)));
   const byte = (x: number) => Math.round(x * 255000) / 1000;
-  return [byte(r), byte(g), byte(b), a];
+  const out: [number, number, number, number] = [byte(r), byte(g), byte(b), a];
+  if (LITERAL.test(c)) read.set(c, out);
+  return [...out];
 }
+/* a page check reads the same few colours thousands of times, and each reading makes the browser
+   restyle. Kept only for a colour written out in numbers: var(), currentcolor or a system colour can
+   mean something else next time */
+const LITERAL = /^(?:(?:rgba?|oklab|oklch|lab|lch)\(|color\([a-z0-9-]+ )[\d\s.,%/e+-]*\)$/;
+const read = new Map<string, [number, number, number, number]>();
 /** a colour with alpha laid over an opaque one */
 export function over(top: string, under: string): string {
   const [r, g, b, a] = rgb(top), [R, G, B] = rgb(under);
@@ -90,7 +99,9 @@ function* walk(root: Element | ShadowRoot): Generator<Element> {
 }
 /* inside a box that scrolls or clips sideways (a code block, a corridor that scrolls): reaching past the window there is by design */
 function inScroller(el: Element): boolean {
-  for (let e: Element | null = el.parentElement ?? ((el.getRootNode() as ShadowRoot).host ?? null); e && e !== document.documentElement; e = e.parentElement ?? ((e.getRootNode() as ShadowRoot).host ?? null)) {
+  /* as the page is laid out: slotted content sits in its slot, so a component's own box can clip it */
+  const up = (e: Element): Element | null => e.assignedSlot ?? e.parentElement ?? ((e.getRootNode() as ShadowRoot).host ?? null);
+  for (let e = up(el); e && e !== document.documentElement; e = up(e)) {
     if (/auto|scroll|hidden|clip/.test(getComputedStyle(e).overflowX)) return true;
   }
   return false;

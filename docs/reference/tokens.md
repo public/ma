@@ -48,6 +48,10 @@ The baseline.
 | `--ma-lh` | `var(--ma-r4)` | The baseline: the line height of body text (1.618rem at the defaults). |
 | `--ma-h` | `calc(var(--ma-lh) / 2)` | The half-baseline, the vertical unit. Line heights, gaps, paddings and control heights are whole numbers of it. |
 
+A second font or size set inside a line of text (a mono id in a title, `<code>` in a sentence) takes
+`line-height: 1`: with `--ma-lh` its box doesn't sit on the line's baseline, so the line grows by a few
+pixels and leaves the rhythm.
+
 ### `.ma-scale`
 
 The series and the baseline are declared on `:root, .ma-scale`. A custom property is computed where

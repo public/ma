@@ -24,7 +24,7 @@ export const ColourRoles = () => page(html`
   <div style="grid-column: 2 / -2; display: grid; gap: var(--ma-lh)">
     <p><ma-status state="failed"></ma-status> <b style="color: var(--ma-a-text)">Colour A</b>: needs you, or a problem</p>
     <p><ma-status state="passed"></ma-status> <b style="color: var(--ma-b-text)">Colour B</b>: information, settled</p>
-    <p><ma-status state="running"></ma-status> <b style="color: var(--ma-live)">Live</b>: running, or wider than asked</p>
+    <p><ma-status state="running"></ma-status> <b style="color: var(--ma-live-text)">Live</b>: running, or wider than asked</p>
     <p><ma-status state="queued"></ma-status> <b>Ink</b>: everything else</p>
   </div>`);
 
