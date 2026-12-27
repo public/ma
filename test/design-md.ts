@@ -35,12 +35,14 @@ export function designMd(): string {
   const role = (name: string, props: Record<string, string | number>) =>
     [`  ${name}:`, ...Object.entries(props).map(([k, v]) => `    ${k}: ${typeof v === 'number' ? v : `'${v}'`}`)];
   const weight = (n: string) => Number(getComputedStyle(document.documentElement).getPropertyValue(`--ma-${n}`));
+  const scaled = (v: string) => `${+(parseFloat(v) * Number(family('display-scale'))).toFixed(4)}rem`;
   const type = [
     ...role('authored', { fontFamily: family('serif'), fontSize: size('body'), fontWeight: weight('weight') }),
     ...role('interface', { fontFamily: family('sans'), fontSize: size('control'), fontWeight: weight('weight-medium') }),
     ...role('machine', { fontFamily: family('mono'), fontSize: size('small'), fontWeight: weight('weight') }),
-    /* display type takes r5 on phones and up to r7 on wide screens (--ma-display-1-size, -2-size) */
-    ...['r5', 'r6', 'r7'].flatMap(n => role(`display-${n}`, { fontFamily: family('serif'), fontSize: display(n), fontWeight: weight('display-weight'), letterSpacing: family(`display-${n === 'r5' ? 1 : 2}-spacing`) })),
+    /* display type takes r5 on phones and up to r7 on wide screens, each times
+       --ma-display-scale (--ma-display-1-size, -2-size) */
+    ...['r5', 'r6', 'r7'].flatMap(n => role(`display-${n}`, { fontFamily: family('serif'), fontSize: scaled(display(n)), fontWeight: weight('display-weight'), letterSpacing: family(`display-${n === 'r5' ? 1 : 2}-spacing`) })),
     ...SIZES.flatMap(n => role(`size-${n}`, { fontSize: size(n) })),
   ];
   return `---

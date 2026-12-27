@@ -222,10 +222,11 @@ Components have no breakpoints of their own; they read these tokens.
 
 | Token | Default | Wide (min-width: 56rem) | Read by | Controls |
 |---|---|---|---|---|
-| `--ma-display-1-size` | `var(--ma-r5)` | `var(--ma-r7)` | `<ma-headline>` | Font size of a size 1 headline. |
+| `--ma-display-1-size` | `--ma-r5` × `--ma-display-scale` | `--ma-r7` × `--ma-display-scale` | `<ma-headline>` | Font size of a size 1 headline. A value you set is used as it is. |
 | `--ma-display-1-lines` | `2` | `4` | `<ma-headline>` | Line height of a size 1 headline, in baselines. |
 | `--ma-display-1-spacing` | `-.02em` | `-.02em` | `<ma-headline>` | Letter spacing of a size 1 headline. |
 | `--ma-display-2-spacing` | `-.02em` | `-.02em` | `<ma-headline size="2">`, the docs' page titles | Letter spacing of a size 2 headline. |
+| `--ma-display-scale` | `.88` | `.88` | the two display size tokens' defaults | The defaults are this times their scale step; line heights don't change. It takes effect where the sizes are defined (`:root`): to change it on part of a page, set the display sizes there too. |
 | `--ma-display-weight` | `400` | `400` | `<ma-headline>`, the docs' page titles | Weight of display type. |
 | `--ma-weight` | `400` | `400` | every part | Weight of running text and the machine voice. |
 | `--ma-weight-medium` | `500` | `500` | controls, labels | Weight of interface labels and controls. |
@@ -240,7 +241,7 @@ Components have no breakpoints of their own; they read these tokens.
 | `--ma-size-small` | unit × ratio^(−3/steps), 0.835 | same | the machine voice's ids, secondary text, code | Size of secondary text. |
 | `--ma-size-micro` | unit × ratio^(−4/steps), 0.786 | same | small machine labels | Size of the smallest labels. |
 | `--ma-size-tiny` | unit × ratio^(−6/steps), 0.697 | same | key caps | Size of key caps. |
-| `--ma-display-2-size` | `var(--ma-r5)` | `var(--ma-r6)` | `<ma-headline size="2">` | Font size of a size 2 headline. |
+| `--ma-display-2-size` | `--ma-r5` × `--ma-display-scale` | `--ma-r6` × `--ma-display-scale` | `<ma-headline size="2">` | Font size of a size 2 headline. A value you set is used as it is. |
 | `--ma-display-2-lines` | `2` | `3` | `<ma-headline size="2">` | Line height of a size 2 headline, in baselines. |
 | `--ma-break-column` | `2 / -2` | `2 / 12` | `<ma-headline break>` in `.ma-grid` | `grid-column` of a headline with `break`: the content columns on phones. |
 | `--ma-row-id` | `2 / 4` | `2 / 3` | `<ma-row>` | `grid-column` of the id slot. |

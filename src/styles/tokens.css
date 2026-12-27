@@ -29,17 +29,20 @@
     --ma-measure: none;                        /* a page's maximum width (.ma-grid); none: the window's */
 
     /* placement and size: components read these instead of having breakpoints of their own */
-    --ma-display-1-size: var(--ma-r5); --ma-display-1-lines: 2; --ma-display-1-spacing: -.02em;
+    --ma-display-1-size: calc(var(--ma-r5) * var(--ma-display-scale)); --ma-display-1-lines: 2; --ma-display-1-spacing: -.02em;
     /* type weights by role, so a typeface swapped in is tuned here once; no part of ma sets a weight
        or a variation axis of its own. Display type's letter spacing is a token for each display size */
     --ma-weight: 400; --ma-weight-medium: 500; --ma-weight-strong: 600;
     --ma-display-weight: 400;
+    /* the display size tokens' defaults are their scale step times this; line heights stay whole baselines. .88 because
+       IBM Plex sets wide: the largest at which the headlines break into as few lines as ma was laid out for */
+    --ma-display-scale: .88;
     /* type sizes by role, on eighth-steps of the ratio: unit x ratio^(n / --ma-steps). Every
        --ma-steps-th step is a whole step of the ratio scale, so text sizes and the r scale are one
        family; a different ratio, unit or step count retunes them all. No part of ma sets a size. The
        sizes themselves are with the scale below, so .ma-scale retunes them too. */
     --ma-steps: 8;
-    --ma-display-2-size: var(--ma-r5); --ma-display-2-lines: 2; --ma-display-2-spacing: -.02em;
+    --ma-display-2-size: calc(var(--ma-r5) * var(--ma-display-scale)); --ma-display-2-lines: 2; --ma-display-2-spacing: -.02em;
     --ma-break-column: 2 / -2;                 /* a headline with [break] in .ma-grid: the content columns; on wide screens it reaches out */
     --ma-row-id: 2 / 4; --ma-row-main: 4 / 10; --ma-row-end: 10 / 13; --ma-row-wide: 4 / -1;
     /* a .ma-list row's places: on phones its id and state share the first line and its name, facts and
@@ -143,8 +146,8 @@
   @media (min-width: 56rem) {
     :root {
       --ma-margin: var(--ma-r5); --ma-gutter: var(--ma-r4);
-      --ma-display-1-size: var(--ma-r7); --ma-display-1-lines: 4;
-      --ma-display-2-size: var(--ma-r6); --ma-display-2-lines: 3;
+      --ma-display-1-size: calc(var(--ma-r7) * var(--ma-display-scale)); --ma-display-1-lines: 4;
+      --ma-display-2-size: calc(var(--ma-r6) * var(--ma-display-scale)); --ma-display-2-lines: 3;
       --ma-break-column: 2 / 12;
       --ma-row-id: 2 / 3; --ma-row-main: 3 / 10; --ma-row-wide: 3 / -1;
       --ma-list-id: 2 / 3; --ma-list-name: 3 / 10; --ma-list-end: 10 / 13; --ma-list-sub: 3 / 10; --ma-list-actions: 10 / 13; --ma-list-actions-justify: flex-end;

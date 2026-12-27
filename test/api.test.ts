@@ -5,6 +5,7 @@ import { define } from '../src/core/define.js';
 import { SettleController } from '../src/core/settle.js';
 import { base } from '../src/core/shared.js';
 import '../src/elements/ma-row.js';
+import '../src/elements/ma-headline.js';
 import { onRhythm } from './rhythm.js';
 
 const px = (el: Element, prop: string) => { const p = document.createElement('div'); p.style.cssText = `position:absolute;height:var(${prop})`; el.append(p); const h = p.getBoundingClientRect().height; p.remove(); return h; };
@@ -15,6 +16,13 @@ describe('configurable', () => {
     expect(px(el, '--ma-r5')).to.be.closeTo(16 * 1.5 ** 2, 0.01);
     expect(px(el, '--ma-r7')).to.be.closeTo(16 * 1.5 ** 4, 0.01);
     expect(px(el, '--ma-h')).to.be.closeTo(16 * 1.5 / 2, 0.01);
+  });
+  it("an app's own headline size is taken as it is; ma's default is its scale step times --ma-display-scale", async () => {
+    const own = await fixture(html`<div style="--ma-display-1-size:48px"><ma-headline>x</ma-headline></div>`);
+    expect(getComputedStyle(own.querySelector('ma-headline')!).fontSize).to.equal('48px');
+    const def = await fixture(html`<ma-headline>x</ma-headline>`);
+    const step = matchMedia('(min-width: 56rem)').matches ? '--ma-r7' : '--ma-r5';
+    expect(parseFloat(getComputedStyle(def).fontSize)).to.be.closeTo(px(document.body, step) * .88, .05);
   });
   it('a placement token moves a column without touching the component', async () => {
     const g = await fixture(html`<div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:20px;width:1200px">

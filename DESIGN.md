@@ -35,17 +35,17 @@ typography:
     fontWeight: 400
   display-r5:
     fontFamily: '"IBM Plex Serif", "ma serif Georgia", "ma serif Times", "ma serif Noto", Georgia, serif'
-    fontSize: '2.6179rem'
+    fontSize: '2.3038rem'
     fontWeight: 400
     letterSpacing: '-.02em'
   display-r6:
     fontFamily: '"IBM Plex Serif", "ma serif Georgia", "ma serif Times", "ma serif Noto", Georgia, serif'
-    fontSize: '4.2358rem'
+    fontSize: '3.7275rem'
     fontWeight: 400
     letterSpacing: '-.02em'
   display-r7:
     fontFamily: '"IBM Plex Serif", "ma serif Georgia", "ma serif Times", "ma serif Noto", Georgia, serif'
-    fontSize: '6.8535rem'
+    fontSize: '6.0311rem'
     fontWeight: 400
     letterSpacing: '-.02em'
   size-tiny:
