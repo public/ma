@@ -25,10 +25,7 @@ describe('a banner over the page', () => {
       /* the banner's own glyphs come out a level or two apart from one painting to the next; text let
          through a tint differs by well over a hundred */
       expect(differ(over, await pixels(banner))).to.be.at.most(3);
-      /* a problem chip on another tone's tint is just under 4.5:1 in these three, as on a callout:
-         two tints stacked. Every other word on the banner passes */
-      const short = { light: ['', 'info'], dark: ['live'] }[theme]!.includes(tone);
-      expect(checkPage(box).filter(f => f.check === 'contrast').map(f => (f.element as Element).textContent)).to.deep.equal(short ? ['Failed'] : []);
+      expect(checkPage(box).filter(f => f.check === 'contrast')).to.deep.equal([]);
     });
   }
 });

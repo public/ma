@@ -329,7 +329,7 @@ Shapes take the chip's text colour.
 <span class="ma-chip" data-tone="problem" data-shape="triangle">Pushes code</span>
 ```
 
-On a card, callout or banner tinted with the same tone, a toned chip takes no tint of its own: the surface already says it, and two tints stacked would take the chip's words under their contrast floor. Its shape and word stay.
+On a tinted surface (any `.ma-callout` or `.ma-banner`, and a toned `.ma-card`) a toned chip takes no tint of its own, whatever the two tones: two tints stacked would take the chip's words under their contrast floor. Its shape, word, colour and padding stay. There a chip is told by its shape and word, so one that must stand out on a tinted surface takes a `data-shape`.
 
 ### `.ma-callout` and `.ma-banner`
 
