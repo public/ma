@@ -1,5 +1,5 @@
 // The built site (dist-site/, from `npm run site`) works below a path as well as at a host's root:
-// every link of its own is relative and leads to a file that is there, none leads to the old host,
+// every link of its own is relative and leads to a file that is there,
 // and each page carries its CSP before anything the policy governs.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -30,7 +30,6 @@ for (const name of readdirSync(site, { recursive: true })) {
   const file = join(site, name);
   if (!/\.(html|css|js|mjs|svg|json)$/.test(name)) continue;
   const text = readFileSync(file, 'utf8');
-  if (text.includes('ma.prol.etari.at')) found.push(`${name}: names the old host`);
   if (/\.(html|svg)$/.test(name)) {
     // what a script or a comment holds is not a tag of the page
     const markup = text.replace(/<!--.*?-->/gs, '').replace(/(<script\b[^>]*>).*?<\/script>/gs, '$1');

@@ -29,8 +29,8 @@ future need, the assistance context registry, and for nothing in ma now.
   released. `test/ink-frames.test.ts` covers the ink frames.
 - **Size.** esbuild, minified and gzipped, of `src/elements/all.ts` with Lit bundled. On main this
   is 33,346 B. Line counts mislead in ma, because its lines are dense.
-- **Speed.** The built homepage is served with the site's own CSP (`deploy/site/ma.caddy:15`) and
-  loaded in headless Chrome with CPU ×4 and a 1.6 Mbit/s, 150 ms network. Each figure is the
+- **Speed.** The built homepage is served with the CSP header the site sent then (no inline script
+  or style) and loaded in headless Chrome with CPU ×4 and a 1.6 Mbit/s, 150 ms network. Each figure is the
   median of 7 runs (`scripts/measure-home.mjs` on `agent/ma-lit-ssr`).
 - **Packages.** Every package and its transitive dependencies were checked (table at the end).
   The Lit packages come from Lit's own repository. All are at least 7 days old except one
