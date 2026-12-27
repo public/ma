@@ -60,11 +60,13 @@
 
   /* Facts: label and value lines. Values in the interface voice; .ma-exact for one the machine
      reports exactly (an id, a hash, a command), in its voice.
+     A label stands on its value's baseline. Its own line is half a baseline, so it adds nothing to the
+     row: the value's line is the row's height, and a label is one line.
        <dl class="ma-facts"><dt>Branch</dt><dd>main</dd><dt>Commit</dt><dd class="ma-exact">4e1d0c3</dd></dl> */
-  :where(dl.ma-facts) { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 var(--ma-r3); margin: 0; }
+  :where(dl.ma-facts) { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; gap: 0 var(--ma-r3); margin: 0; }
   :where(dl.ma-facts) > :where(div) { display: contents; }
-  :where(dl.ma-facts) :where(dt) { font: var(--ma-weight-medium) var(--ma-size-micro) / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); }
-  :where(dl.ma-facts) :where(dd) { margin: 0; font: var(--ma-weight) var(--ma-size-body) / var(--ma-lh) var(--ma-sans); overflow-wrap: anywhere; }
+  :where(dl.ma-facts) :where(dt) { font: var(--ma-weight-medium) var(--ma-size-micro) / var(--ma-h) var(--ma-sans); color: var(--ma-fg-2); }
+  :where(dl.ma-facts) :where(dd) { margin: 0; min-height: var(--ma-lh); font: var(--ma-weight) var(--ma-size-body) / var(--ma-lh) var(--ma-sans); overflow-wrap: anywhere; }
   :where(dl.ma-facts) :where(dd.ma-exact) { font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-mono); }
 
   /* Chips: a state or a risk, always as a word and a shape, never colour alone. Only a state that

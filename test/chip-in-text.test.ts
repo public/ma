@@ -42,7 +42,7 @@ describe('a chip in running text', () => {
     });
     for (const [ascent, descent] of [[125, 25], [80, 45]]) it(`keeps them at ${width} in a font with ascent ${ascent}% and descent ${descent}%`, async () => {
       await setViewport({ width, height: 800 });
-      const face = new FontFace(`t-chip-${ascent}`, 'url(/src/fonts/InstrumentSans.woff2)', { ascentOverride: `${ascent}%`, descentOverride: `${descent}%`, lineGapOverride: '0%' });
+      const face = new FontFace(`t-chip-${ascent}`, 'url(/src/fonts/IBMPlexSans-Regular-Latin1.woff2)', { ascentOverride: `${ascent}%`, descentOverride: `${descent}%`, lineGapOverride: '0%' });
       document.fonts.add(await face.load());
       root.setProperty('--ma-sans', `t-chip-${ascent}`); root.setProperty('--ma-serif', `t-chip-${ascent}`);
       expect(await offRhythm()).to.deep.equal([]);

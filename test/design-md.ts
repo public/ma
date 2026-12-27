@@ -40,7 +40,7 @@ export function designMd(): string {
     ...role('interface', { fontFamily: family('sans'), fontSize: size('control'), fontWeight: weight('weight-medium') }),
     ...role('machine', { fontFamily: family('mono'), fontSize: size('small'), fontWeight: weight('weight') }),
     /* display type takes r5 on phones and up to r7 on wide screens (--ma-display-1-size, -2-size) */
-    ...['r5', 'r6', 'r7'].flatMap(n => role(`display-${n}`, { fontFamily: family('serif'), fontSize: display(n), fontWeight: weight('display-weight') })),
+    ...['r5', 'r6', 'r7'].flatMap(n => role(`display-${n}`, { fontFamily: family('serif'), fontSize: display(n), fontWeight: weight('display-weight'), letterSpacing: family(`display-${n === 'r5' ? 1 : 2}-spacing`) })),
     ...SIZES.flatMap(n => role(`size-${n}`, { fontSize: size(n) })),
   ];
   return `---
@@ -74,9 +74,9 @@ npx impeccable detect --json <your styles>
 \`\`\`
 
 Put this file at the app's root (or in its \`docs/\`): the detector looks for a DESIGN.md above the
-files it checks. Its \`overused-font\` rule flags ma's default serif, Fraunces: that's ma's
-configuration, not a finding, so tell it once with
-\`npx impeccable ignores add-value overused-font Fraunces\` (written to \`.impeccable/config.json\`).
+files it checks. If its \`overused-font\` rule flags one of ma's default faces, that's ma's configuration, not a
+finding: tell it once with \`npx impeccable ignores add-value overused-font "<the font>"\` (written
+to \`.impeccable/config.json\`).
 
 How to judge a screen on ma is in \`skills/ma-design-review/SKILL.md\`.
 `;

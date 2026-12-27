@@ -600,9 +600,10 @@ None.
 
 | Property | Use |
 | --- | --- |
-| `--ma-display-weight` | Weight of the headline; its optical size follows its size. |
+| `--ma-display-weight` | Weight of the headline. |
 | `--ma-display-1-size`, `--ma-display-1-lines` | Font size and height in baselines for `size="1"`. |
 | `--ma-display-2-size`, `--ma-display-2-lines` | Font size and height in baselines for `size="2"`. |
+| `--ma-display-1-spacing`, `--ma-display-2-spacing` | Letter spacing for each size. |
 | `--ma-break-column` | `grid-column` with `break` set, as a child of `.ma-grid`. |
 | `--ma-mark-blend` | The `organic` band's blend mode (default `multiply`). |
 

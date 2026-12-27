@@ -83,14 +83,14 @@ redeclared there and keep their `:root` values.
 
 ## Voices
 
-The three font stacks. Fraunces and Instrument Sans are self-hosted by `src/styles/fonts.css` (see
-[CSS: fonts](css.md#fonts)).
+The three font stacks. Their first faces are self-hosted by `src/styles/fonts.css`, which also declares
+the stand-ins named after them (see [CSS: fonts](css.md#fonts)).
 
 | Token | Default | Voice |
 |---|---|---|
-| `--ma-serif` | `Fraunces, Georgia, serif` | A person wrote this. Body text, `.ma-quote`, `<ma-headline>`. |
-| `--ma-sans` | `"Instrument Sans", system-ui, sans-serif` | You operate this. Controls, labels, parts. |
-| `--ma-mono` | `ui-monospace, SFMono-Regular, Menlo, Consolas, monospace` | The machine reports this. Inputs, counts, figures, `.ma-exact`, `.ma-meta-line`. |
+| `--ma-serif` | `"IBM Plex Serif", "ma serif Georgia", "ma serif Times", "ma serif Noto", Georgia, serif` | A person wrote this. Body text, `.ma-quote`, `<ma-headline>`. |
+| `--ma-sans` | `"IBM Plex Sans", "ma sans Arial", "ma sans Roboto", system-ui, sans-serif` | You operate this. Controls, labels, parts. |
+| `--ma-mono` | `"IBM Plex Mono", "ma mono Menlo", "ma mono Consolas", "ma mono Courier", ui-monospace, monospace` | The machine reports this. Inputs, counts, figures, `.ma-exact`, `.ma-meta-line`. |
 
 ## Colour roles
 
@@ -224,7 +224,9 @@ Components have no breakpoints of their own; they read these tokens.
 |---|---|---|---|---|
 | `--ma-display-1-size` | `var(--ma-r5)` | `var(--ma-r7)` | `<ma-headline>` | Font size of a size 1 headline. |
 | `--ma-display-1-lines` | `2` | `4` | `<ma-headline>` | Line height of a size 1 headline, in baselines. |
-| `--ma-display-weight` | `380` | `380` | `<ma-headline>`, the docs' page titles | Weight of display type. Its optical size is not set: it follows the type's size (`font-optical-sizing: auto`). |
+| `--ma-display-1-spacing` | `-.02em` | `-.02em` | `<ma-headline>` | Letter spacing of a size 1 headline. |
+| `--ma-display-2-spacing` | `-.02em` | `-.02em` | `<ma-headline size="2">`, the docs' page titles | Letter spacing of a size 2 headline. |
+| `--ma-display-weight` | `400` | `400` | `<ma-headline>`, the docs' page titles | Weight of display type. |
 | `--ma-weight` | `400` | `400` | every part | Weight of running text and the machine voice. |
 | `--ma-weight-medium` | `500` | `500` | controls, labels | Weight of interface labels and controls. |
 | `--ma-weight-strong` | `600` | `600` | emphasis, buttons, headings in parts | Weight for emphasis. |

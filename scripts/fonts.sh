@@ -1,24 +1,32 @@
 #!/usr/bin/env bash
-# Rebuild src/fonts from the upstream variable fonts (google/fonts, OFL): pin the axes ma doesn't use,
-# keep the ones it does (Fraunces: opsz, wght 300-700; Instrument Sans: wght 400-700), subset to
-# Latin and the punctuation and arrows ma uses, and write woff2. Needs fonttools and brotli.
-#   scripts/fonts.sh [WORKDIR]
+# Rebuild src/fonts from IBM's own npm packages of IBM Plex (SIL OFL 1.1, Reserved Font Name "Plex").
+# The files are IBM's, unaltered: nothing is cut, pinned or renamed here, so the reserved name is
+# theirs to keep. ma takes only the weights its CSS uses, in IBM's "Latin1" split, and the "Pi" split
+# (arrows and other signs) in Regular only, which src/styles/fonts.css declares for every weight.
+# Needs npm and the registry. `npm pack` runs none of the packages' scripts (they have a telemetry one).
+#   scripts/fonts.sh
 set -euo pipefail
 out=$(cd "$(dirname "$0")/.." && pwd)/src/fonts
-work=${1:-$(mktemp -d)}
-cd "$work"
-base=https://raw.githubusercontent.com/google/fonts/main/ofl
-curl -sSLo fr.src.ttf "$base/fraunces/Fraunces%5BSOFT,WONK,opsz,wght%5D.ttf"
-curl -sSLo fri.src.ttf "$base/fraunces/Fraunces-Italic%5BSOFT,WONK,opsz,wght%5D.ttf"
-curl -sSLo is.src.ttf "$base/instrumentsans/InstrumentSans%5Bwdth,wght%5D.ttf"
-curl -sSLo "$out/Fraunces-OFL.txt" "$base/fraunces/OFL.txt"
-curl -sSLo "$out/InstrumentSans-OFL.txt" "$base/instrumentsans/OFL.txt"
-fonttools varLib.instancer -q fr.src.ttf SOFT=0 WONK=0 wght=300:700 -o fr.ttf
-fonttools varLib.instancer -q fri.src.ttf SOFT=0 WONK=0 wght=300:700 -o fri.ttf
-fonttools varLib.instancer -q is.src.ttf wdth=100 wght=400:700 -o is.ttf
-U="U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2013-2014,U+2018-201E,U+2022,U+2026,U+2032-2033,U+2039-203A,U+20AC,U+2122,U+2190-2193,U+2212"
-F="kern,liga,calt,tnum,lnum,smcp,c2sc,ccmp,locl,mark,mkmk"
-for p in fr.ttf:Fraunces.woff2 fri.ttf:Fraunces-Italic.woff2 is.ttf:InstrumentSans.woff2; do
-  pyftsubset "${p%%:*}" --unicodes="$U" --layout-features="$F" --flavor=woff2 --output-file="$out/${p##*:}"
-done
-ls -la "$out"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+rm -f "$out"/IBMPlex*
+
+fetch() { # family version sha256-of-the-tarball weight...
+  local family=$1 version=$2 sum=$3 pkg weight
+  shift 3
+  pkg=@ibm/plex-${family,,}
+  (cd "$work" && npm pack --silent "$pkg@$version" >/dev/null)
+  local tgz=$work/ibm-plex-${family,,}-$version.tgz
+  echo "$sum  $tgz" | sha256sum --check --quiet
+  mkdir "$work/$family"
+  tar -xzf "$tgz" -C "$work/$family"
+  local from=$work/$family/package/fonts/split/woff2
+  for weight in "$@"; do cp "$from/IBMPlex$family-$weight-Latin1.woff2" "$out/"; done
+  cp "$from/IBMPlex$family-Regular-Pi.woff2" "$out/"
+  cp "$work/$family/package/LICENSE.txt" "$out/IBMPlex-OFL.txt"   # the same text in all three
+}
+
+fetch Serif 2.0.0 91725e9b2d2928fa26cced4b64b06791c11b089846d021fb925345ebd461f2a7 Regular Italic Bold
+fetch Sans 2.0.0 2d3fe0bd0261a1941562bf9b793436ca66d97e334759ca316178d1b84cd2cf59 Regular Medium SemiBold
+fetch Mono 2.5.0 55b5ffcfcd5e9db36ef2070b2b07a573434ca02c6f3be2b921c0b88fff29acad Regular Medium SemiBold
+ls -l "$out"

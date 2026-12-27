@@ -93,6 +93,8 @@ describe('a button label that may wrap', () => {
       <div class="ma-row-actions"><button class=${mark}>${long}</button></div>
       <button class="ma-link ${mark}">${long}</button></div>`;
     const sizes = async (mark: string) => [...(await fixture<HTMLDivElement>(draw(mark))).querySelectorAll('button')].map(b => [rect(b).width, rect(b).height]);
+    /* the buttons' faces first: the first draw must not be measured in the stand-in font */
+    await Promise.all(['500', '600'].map(w => document.fonts.load(`${w} 16px "IBM Plex Sans"`)));
     const plain = await sizes('');
     expect(await sizes('ma-wrap')).to.deep.equal(plain);
   });

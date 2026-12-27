@@ -51,14 +51,26 @@ describe('measure', () => {
 });
 
 describe('fonts', () => {
-  it('are self-hosted and load: Fraunces (roman and italic) and Instrument Sans', async () => {
-    await Promise.all([
-      document.fonts.load('400 20px Fraunces'), document.fonts.load('italic 400 20px Fraunces'), document.fonts.load('500 20px "Instrument Sans"'),
-    ]);
-    expect(document.fonts.check('400 20px Fraunces')).to.be.true;
-    expect(document.fonts.check('italic 400 20px Fraunces')).to.be.true;
-    expect(document.fonts.check('500 20px "Instrument Sans"')).to.be.true;
-    const loaded = [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/"/g, ''));
-    expect(loaded).to.include.members(['Fraunces', 'Instrument Sans']);
+  it('are self-hosted and load: IBM Plex Serif (with italic), Sans and Mono', async () => {
+    const wanted = ['400 20px "IBM Plex Serif"', 'italic 400 20px "IBM Plex Serif"', '700 20px "IBM Plex Serif"', '500 20px "IBM Plex Sans"', '600 20px "IBM Plex Mono"'];
+    for (const font of wanted) {
+      const faces = await document.fonts.load(font);
+      expect(faces.map(f => f.status), font).to.deep.equal(['loaded']);
+    }
+  });
+
+  /* arrows are in a file of their own, taken in Regular only and declared for every weight, so no
+     browser fakes a bold or a slant of one, and none falls to the next font */
+  it('draw an arrow from Plex at every weight and style, never faked', async () => {
+    for (const font of ['400 20px "IBM Plex Sans"', '600 20px "IBM Plex Sans"', '500 20px "IBM Plex Mono"', 'italic 400 20px "IBM Plex Serif"']) {
+      const faces = await document.fonts.load(font, '\u2192');
+      expect(faces.map(f => f.status), font).to.deep.equal(['loaded']);
+      expect(faces[0]!.unicodeRange, font).to.include('2190-2199');
+    }
+    const width = (weight: number) => {
+      const e = mount(`<span style="font: ${weight} 100px 'IBM Plex Sans'">\u2192\u2197</span>`);
+      return e.getBoundingClientRect().width;
+    };
+    expect(width(600)).to.equal(width(400));
   });
 });

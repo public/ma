@@ -50,17 +50,27 @@ selectors written after the `:where()` add specificity: for example
 
 ## Fonts
 
-`fonts.css` self-hosts two typefaces as Latin subsets, all with `font-display: swap`. Both are under
-the SIL Open Font Licence. `scripts/fonts.sh` rebuilds the files.
+`fonts.css` self-hosts one typeface family in three cuts, one for each voice, all with
+`font-display: swap`. The files in `src/fonts` are IBM's own, unaltered, from the `@ibm/plex-serif`,
+`@ibm/plex-sans` and `@ibm/plex-mono` npm packages; `scripts/fonts.sh` fetches them. They are under
+the SIL Open Font Licence (`src/fonts/IBMPlex-OFL.txt`) with the Reserved Font Name "Plex": a file you
+cut or otherwise change must not keep the name.
 
-| `font-family` | File | Weights | Style |
-|---|---|---|---|
-| `Fraunces` | `src/fonts/Fraunces.woff2` | 300 to 700 | normal |
-| `Fraunces` | `src/fonts/Fraunces-Italic.woff2` | 300 to 700 | italic |
-| `Instrument Sans` | `src/fonts/InstrumentSans.woff2` | 400 to 700 | normal |
+| `font-family` | Faces (file: `src/fonts/IBMPlex<family>-<name>-Latin1.woff2`) | Also |
+|---|---|---|
+| `IBM Plex Serif` | 400 `Regular`, 400 italic `Italic`, 700 `Bold` | `IBMPlexSerif-Regular-Pi.woff2` |
+| `IBM Plex Sans` | 400 `Regular`, 500 `Medium`, 600 `SemiBold` | `IBMPlexSans-Regular-Pi.woff2` |
+| `IBM Plex Mono` | 400 `Regular`, 500 `Medium`, 600 `SemiBold` | `IBMPlexMono-Regular-Pi.woff2` |
 
-Fraunces has an optical size axis (9 to 144). The voices that use them are `--ma-serif` and
-`--ma-sans` ([Tokens: voices](tokens.md#voices)).
+A browser fetches a file only for text that needs it (`unicode-range`). "Latin1" is the text. "Pi"
+is arrows and other signs; it comes in Regular only and is declared for every weight and style, so an
+arrow is never a faked bold or slant. No file has ▸ (U+25B8), which comes from the device, nor
+accented letters beyond Latin-1 (Polish, Czech, Vietnamese), which do too. The voices are
+`--ma-serif`, `--ma-sans` and `--ma-mono` ([Tokens: voices](tokens.md#voices)).
+
+`fonts.css` also declares stand-ins (`ma serif Georgia`, `ma sans Arial`, `ma mono Menlo` and so on):
+fonts a device has, scaled to Plex's width, ascent and descent. The tokens list them after Plex, so
+text waiting for a file, or left without one, breaks and sits nearly as it will.
 
 ### Serving the fonts
 
@@ -77,7 +87,7 @@ the browser downloads them once.
 |---|---|
 | `*, *::before, *::after` | `box-sizing: border-box`. |
 | `html` | `-webkit-text-size-adjust: 100%`; `scrollbar-gutter: stable`, so the page does not shift sideways between long and short views. `font-size: var(--ma-root-size)`: 100%, and 112.5% from `min-width: 64rem`. |
-| `body` | No margin; `--ma-bg` background, `--ma-fg` text; `var(--ma-weight) var(--ma-size-body) / var(--ma-lh) var(--ma-serif)`; `font-optical-sizing: auto`; `text-wrap: var(--ma-wrap-text)` (pretty), which every element inherits, into components too. |
+| `body` | No margin; `--ma-bg` background, `--ma-fg` text; `var(--ma-weight) var(--ma-size-body) / var(--ma-lh) var(--ma-serif)`; `text-wrap: var(--ma-wrap-text)` (pretty), which every element inherits, into components too. |
 | `.ma-dark`, `.ma-light` | `--ma-bg` background and `--ma-fg` text, so a forced surface paints itself. |
 | `:where(html, .ma-dark, .ma-light)` | `caret-color: var(--ma-caret)`, `accent-color: var(--ma-accent)`, `scrollbar-color: var(--ma-scrollbar) transparent`, on each surface, so a dark part of a light page has dark ones. |
 | `::selection`, `::placeholder` | Selected text in `--ma-selection-bg` and `--ma-selection-fg`; placeholders in `--ma-placeholder` at full opacity. The `base` fragment repeats both inside components. |
@@ -313,7 +323,8 @@ A line of metadata: flex, wrapping, `--ma-r3` apart, mono 400 at `--ma-size-micr
 
 Label and value lines in two columns: `dt` in sans 500 at `--ma-size-micro` and `--ma-fg-2`, `dd` in sans 400
 at `--ma-size-body`. `dd.ma-exact` is a value the machine reports exactly (an id, a hash, a command), in mono 400
-at `--ma-size-small`. A `div` wrapping a `dt` and its `dd` is `display: contents`, so it does not affect the
+at `--ma-size-small`. A label stands on its value's baseline; its own line is half a baseline, so a row is its
+value's height and a label is one line. A `div` wrapping a `dt` and its `dd` is `display: contents`, so it does not affect the
 columns.
 
 ```html

@@ -97,8 +97,8 @@ describe('ma-row on a narrow screen', () => {
      (the metrics stand in for Menlo, a JetBrains-like face and a tall sans) */
   for (const [monoA, monoD, sansA] of [[93, 24, 97], [102, 30, 97], [83, 30, 105]] as const) {
     it(`keeps the rhythm, and the mark by the name, in fonts of metrics ${monoA}/${monoD} and ${sansA}/25`, async () => {
-      const faces = [['t-mono', monoA, monoD], ['t-sans', sansA, 25]].map(([name, a, d]) => new FontFace(name as string,
-        'url(/src/fonts/InstrumentSans.woff2)', { ascentOverride: `${a}%`, descentOverride: `${d}%`, lineGapOverride: '0%' }));
+      const faces = ([['t-mono', 'Mono', monoA, monoD], ['t-sans', 'Sans', sansA, 25]] as const).map(([name, face, a, d]) => new FontFace(name,
+        `url(/src/fonts/IBMPlex${face}-Regular-Latin1.woff2)`, { ascentOverride: `${a}%`, descentOverride: `${d}%`, lineGapOverride: '0%' }));
       for (const f of faces) document.fonts.add(await f.load());
       const root = document.documentElement.style;
       root.setProperty('--ma-mono', 't-mono'); root.setProperty('--ma-sans', 't-sans');
