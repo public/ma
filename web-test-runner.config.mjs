@@ -6,7 +6,12 @@ export default {
   /* tests and sources are TypeScript, served through esbuild (types stripped, not checked:
      npm run typecheck checks them) */
   files: 'test/**/*.test.ts',
-  plugins: [esbuildPlugin({ ts: true, target: 'es2022', tsconfig: 'tsconfig.json' })],
+  plugins: [esbuildPlugin({ ts: true, target: 'es2022', tsconfig: 'tsconfig.json' }),
+    /* what is on screen in a box of the test's page, as a base64 PNG (test/pixels.ts): for what only
+       the painted result can say */
+    { name: 'pixels', async executeCommand({ command, payload, session }) {
+      if (command === 'pixels') return session.browser.getPage(session.id).screenshot({ clip: payload, encoding: 'base64' });
+    } }],
   nodeResolve: true,
   /* one page at a time: Chrome pauses requestAnimationFrame in background pages, which
      fixtures and ma-mark rely on (the flags below are not enough on their own) */

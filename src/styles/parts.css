@@ -93,18 +93,20 @@
   :where(.ma-chip[data-shape="check"])::before { width: .32rem; height: .58rem; margin: 0 .14rem .1rem; background: none; rotate: 45deg; box-shadow: inset -2px -2px 0 currentColor; }
 
   /* Callouts: a tinted panel that says what happened and what to do. Banners: the same, across the
-     page, for the state of the whole page (stale, offline). */
+     page, for the state of the whole page (stale, offline). A banner stays at the top while the page
+     scrolls under it, so its tint is mixed into the page's ground; a callout's lets through what it
+     sits on. */
   :where(.ma-callout, .ma-banner) {
-    --ma-stripe: var(--ma-fg-2);
+    --ma-stripe: var(--ma-fg-2); --ma-under: transparent;
     padding: var(--ma-h) var(--ma-r3); font: var(--ma-weight) var(--ma-size-label) / var(--ma-lh) var(--ma-sans);
-    background: color-mix(in srgb, var(--ma-fg) 6%, transparent); box-shadow: inset 3px 0 var(--ma-stripe);
+    background: color-mix(in srgb, var(--ma-fg) 6%, var(--ma-under)); box-shadow: inset 3px 0 var(--ma-stripe);
   }
   /* a banner is ruled below; only a toned one is striped too. Tones set the stripe's colour, not the
      shadow, so a banner keeps its rule whatever its tone */
-  :where(.ma-banner) { --ma-stripe: transparent; position: sticky; top: 0; z-index: 20; box-shadow: inset 3px 0 var(--ma-stripe), inset 0 -1px var(--ma-rule); }
-  :where(.ma-callout[data-tone="problem"], .ma-banner[data-tone="problem"]) { background: color-mix(in srgb, var(--ma-a) 10%, transparent); --ma-stripe: var(--ma-a-text); }
-  :where(.ma-callout[data-tone="live"], .ma-banner[data-tone="live"]) { background: color-mix(in srgb, var(--ma-live) 18%, transparent); --ma-stripe: var(--ma-live-text); }
-  :where(.ma-callout[data-tone="info"], .ma-banner[data-tone="info"]) { background: color-mix(in srgb, var(--ma-b) 9%, transparent); --ma-stripe: var(--ma-b-text); }
+  :where(.ma-banner) { --ma-stripe: transparent; --ma-under: var(--ma-bg); position: sticky; top: 0; z-index: 20; box-shadow: inset 3px 0 var(--ma-stripe), inset 0 -1px var(--ma-rule); }
+  :where(.ma-callout[data-tone="problem"], .ma-banner[data-tone="problem"]) { background: color-mix(in srgb, var(--ma-a) 10%, var(--ma-under)); --ma-stripe: var(--ma-a-text); }
+  :where(.ma-callout[data-tone="live"], .ma-banner[data-tone="live"]) { background: color-mix(in srgb, var(--ma-live) 18%, var(--ma-under)); --ma-stripe: var(--ma-live-text); }
+  :where(.ma-callout[data-tone="info"], .ma-banner[data-tone="info"]) { background: color-mix(in srgb, var(--ma-b) 9%, var(--ma-under)); --ma-stripe: var(--ma-b-text); }
 
   /* The place nav: places with counts. A bar at the bottom of a phone, within reach of the thumb;
      in the top bar on wide screens (placed by --ma-nav-* tokens).

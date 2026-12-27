@@ -336,7 +336,8 @@ On a card, callout or banner tinted with the same tone, a toned chip takes no ti
 A callout is a tinted panel that says what happened and what to do: sans 400 at `--ma-size-label`, a faint
 `--ma-fg` tint and a 3px `--ma-fg-2` stripe at the left. A banner is the same across the page, for
 the state of the whole page (stale, offline): it is sticky at the top (`z-index: 20`) and ruled
-below; untoned it has no stripe. A tone sets the stripe's colour (`--ma-stripe`), so a toned
+below; untoned it has no stripe. A banner is opaque, its tint mixed into `--ma-bg`, so nothing of the
+page that scrolls under it shows; a callout isn't, its tint lets through what it sits on. A tone sets the stripe's colour (`--ma-stripe`), so a toned
 banner has its stripe and its rule.
 
 | Attribute | Effect |
