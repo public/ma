@@ -439,11 +439,24 @@ it is read in full: to the row's end, or to the word `held` where the row shows 
 ### CSS parts
 
 Style them from outside with `ma-row::part(<name>)`. The columns clip their text (`overflow`), so a
-part that should reach out of its column needs `overflow: visible` (`id` and `end` don't clip). A font
-set on `::part(id)` or `::part(end)` doesn't reach their text, which is in the machine voice
-(`--ma-mono`, `--ma-size-small`); style the slotted element for that. A plain element there (a
-`span`, a `time`, a link) is always laid out inline, its line height the row's: hide one with
-`hidden` or `::part(id|end)`, not a `display` rule.
+part that should reach out of its column needs `overflow: visible` (`end` doesn't clip). A font set
+on `::part(id)` or `::part(end)` doesn't reach their text, which is in the machine voice
+(`--ma-mono`, `--ma-size-small`); style the slotted element for that.
+
+What you put there keeps its own box: a chip, a count, an id, a link, a small button, a `span` of
+your own. A row it fits stays its usual height, and a `div` or `p` is laid out inline. The text
+takes a half-baseline line height (the row's own lines stay a baseline), so a component or element
+of yours in `id` or `end`, nested or not, sets a `line-height` (or a height) where its box has to be
+taller than half a baseline. A whole baseline of its own (ma's usual `font` shorthand) is fine where
+the browser has `calc-size()`; without it, such a span or a chip makes the row up to 2px taller. A
+value too long for such a box wraps on half baselines and the row grows with it, the name level with
+its last line in an `inline-block`. What can't wrap (a chip, a button) is cut at the edge of `id`,
+which is narrow on a phone: put it in `end`.
+
+A button there (with `parts.css`) takes the first line and hangs the rest under it, so the row stays
+its height. Where the row writes under its end (a failed row's reason, a conflict's, `held` or
+`overrun`: also any `estimate`), a button in `end` takes two baselines of its own instead, and the
+row grows by one.
 
 | Part | Element |
 | --- | --- |

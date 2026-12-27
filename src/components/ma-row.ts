@@ -79,22 +79,25 @@ export class MaRow extends LitElement {
     :host([href]:hover), :host([href]:focus-visible) { background: var(--ma-raised); outline: 0; }
     /* level with the first line, however many lines an id or end takes */
     ma-status { grid-column: 1; grid-row: 2; align-self: start; height: var(--ma-lh); display: grid; align-content: center; justify-self: center; z-index: 1; }
-    .id { grid-column: var(--ma-row-id); grid-row: 2; min-width: 0; margin-inline-end: calc(var(--ma-g, 0px) * -.75); color: var(--ma-fg-2); z-index: 1; }
+    .id { grid-column: var(--ma-row-id); grid-row: 2; min-width: 0; overflow-x: clip; margin-inline-end: calc(var(--ma-g, 0px) * -.75); color: var(--ma-fg-2); z-index: 1; }
     /* The rule runs from the content edge to the row's end, under the end text; the state mark
        hangs outside it, in the first column. */
     .rule { grid-column: 2 / -1; grid-row: 5; align-self: end; height: 1px; background: var(--ma-rule); }
     .name { grid-column: var(--ma-row-main); grid-row: 2; min-width: 0; font: var(--ma-weight-medium) var(--ma-size-control) / var(--ma-lh) var(--ma-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 1; }
     .sub { grid-column: var(--ma-row-main); grid-row: 3; min-width: 0; white-space: nowrap; overflow: clip; overflow-clip-margin: .25em; text-overflow: ellipsis; font: var(--ma-weight) var(--ma-size-micro) / var(--ma-h) var(--ma-mono); color: var(--ma-fg-2); z-index: 1; }
     .end { grid-column: var(--ma-row-end); grid-row: 2; justify-self: end; min-width: 0; margin-inline-start: calc(var(--ma-g, 0px) * -.75); text-align: end; color: var(--ma-fg-2); z-index: 1; }
-    /* Exact values, so never cut: most of the gap is theirs too, and a value longer than that breaks
-       anywhere. Each line is the name's (its face at line-height), with the mono text set in it at no
-       height of its own: so the baselines meet and a line is exactly a baseline, in any pair of fonts. */
+    /* Exact values, so their text is never cut (a box that can't wrap, a chip in a narrow id, is, at
+       the column's edge: better than over the name): most of the gap is theirs too, and a value longer than that breaks
+       anywhere. Each line is the name's (its face at line-height), with the mono text set in it at half
+       that: low enough to add nothing to the line, so the baselines meet and a line is exactly a baseline
+       in any pair of fonts; and not nothing, so a box of the app's that takes it never prints its
+       lines over each other. */
     .id, .end { overflow-wrap: anywhere; font: var(--ma-weight-medium) var(--ma-size-control) / var(--ma-lh) var(--ma-sans); }
-    .id slot, .end slot { display: inline; font: var(--ma-weight) var(--ma-size-small) / 0 var(--ma-mono); }
-    /* which holds only while the value's element takes that height: one with a box or a line height of
-       its own would print its lines over each other. A plain element's are taken back; a control or a
-       component in the slot keeps its own. */
-    ::slotted(:is(span, div, p, a, time, data, output, code, kbd, samp, var, b, i, em, strong, small, abbr, mark):is([slot="id"], [slot="end"]):not([hidden], .ma-btn)) { display: inline !important; margin: 0 !important; line-height: 0 !important; }
+    .id slot, .end slot { display: inline; font: var(--ma-weight) var(--ma-size-small) / var(--ma-h) var(--ma-mono); }
+    /* an app's text with a whole line of its own sits a little over the line: the column's height is
+       taken back to the half baseline (nearest, so real lines count and a rounding doesn't) */
+    @supports (height: calc-size(auto, size)) { .id, .end { height: calc-size(auto, round(nearest, size, var(--ma-h))); } }
+    ::slotted(:is(div, p):is([slot="id"], [slot="end"]):not([hidden])) { display: inline; margin: 0; }
     .id, .name, .end { margin-block-end: -.1px; }  /* a line, rounded up, must not stretch its track */
     /* a failure's reason is read in full: to the row's end, or to the word there. The margin keeps one
        line, rounded up, from stretching its track */

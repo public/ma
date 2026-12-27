@@ -1,6 +1,7 @@
 import { fixture, html, expect, nextFrame } from '@open-wc/testing';
 import { setViewport } from '@web/test-runner-commands';
 import '../src/elements/ma-row.js';
+import '../src/elements/ma-button.js';
 import { halfBaselinePx, onRhythm } from './rhythm.js';
 import type { TemplateResult } from 'lit';
 
@@ -109,6 +110,14 @@ describe('ma-row on a narrow screen', () => {
           const [fits, ...wrapped] = g.querySelectorAll('ma-row');
           expect(onRhythm(fits!).units, `fits at ${width}`).to.be.closeTo(4, .02);
           for (const r of wrapped) expect(onRhythm(r).ok, `wrapped at ${width}`).to.be.true;
+          /* and the app's own span, set in ma's shorthand */
+          for (const r of [fits!, ...wrapped]) for (const slot of ['id', 'end']) {
+            const e = r.querySelector<HTMLElement>(`[slot=${slot}]`)!;
+            e.style.font = '400 var(--ma-size-small) / var(--ma-lh) var(--ma-mono)';
+          }
+          await frames();
+          expect(onRhythm(fits!).units, `own font fits at ${width}`).to.be.closeTo(4, .02);
+          for (const r of wrapped) expect(onRhythm(r).ok, `own font wrapped at ${width}`).to.be.true;
           const mid = (e: Element) => { const b = e.getBoundingClientRect(); return b.top + Math.min(b.height, halfBaselinePx(fits!) * 2) / 2; };
           for (const r of [fits!, ...wrapped]) expect(mid(part(r, 'state')), `mark at ${width}`).to.be.closeTo(mid(part(r, 'name')), .5);
         }
@@ -119,31 +128,118 @@ describe('ma-row on a narrow screen', () => {
     });
   }
 
-  /* the app's own element holds the value, styled as it likes */
-  for (const style of ['display: inline-block', 'display: block', 'line-height: var(--ma-lh)', 'font: 400 var(--ma-size-small) / var(--ma-lh) var(--ma-mono)']) {
-    it(`keeps a value's lines apart and on the rhythm, its element styled "${style}"`, async () => {
-      await setViewport({ width: 320, height: 800 });
-      const own = (slot: string, value: string) => Object.assign(document.createElement('span'), { slot, textContent: value, style: style });
+  /* what a page puts there besides bare text keeps its own box, and adds nothing to a row it fits */
+  const parts: [string, string, number][] = [  // markup, its height in baselines (0: a line of text)
+    ['<span class="ma-chip" data-tone="problem" data-shape="triangle">Failed</span>', '.ma-chip', 1],
+    ['<span class="ma-chip" data-tone="info" data-shape="ring">Queued</span>', '.ma-chip', 1],
+    ['<span class="ma-chip" data-tone="live" data-shape="check">Live</span>', '.ma-chip', 1],
+    ['<span class="ma-chip" data-shape="circle">Passed</span>', '.ma-chip', 1],
+    ['<span><span class="ma-chip" data-shape="check">ok</span></span>', '.ma-chip', 1],
+    ['<span class="ma-count">3</span>', '.ma-count', .5],
+    ['<span class="ma-count" data-tone="problem">12</span>', '.ma-count', .5],
+    ['<span class="ma-n">24</span>', '.ma-n', 0],
+    ['<span class="ma-id">b9f</span>', '.ma-id', 0],
+    ['<button type="button" class="ma-id">b9f</button>', 'button', 1],
+    ['<a href="#x">b9f</a>', 'a', 0],
+    ['<button type="button" class="ma-btn ma-quiet">Go</button>', 'button', 1.5],
+    ['<ma-button variant="quiet">Go</ma-button>', 'ma-button', 1.5],
+    ['<span style="display:inline-block; line-height:var(--ma-h); border:1px solid">own</span>', 'span', 0],
+    ['<span style="font: 400 var(--ma-size-small) / var(--ma-lh) var(--ma-mono)">own</span>', 'span', 0],
+    ['<span style="line-height: var(--ma-lh)">own</span>', 'span', 0],
+  ];
+  for (const width of [320, 1440]) for (const [markup, selector, tall] of parts) {
+    it(`leaves ${markup} its box, and the row its height, at ${width}`, async () => {
+      await setViewport({ width, height: 800 });
       const g = await page(html`${row('#1', '1s')}${row('#2', '2s')}`);
-      const [fits, long] = g.querySelectorAll('ma-row');
-      for (const [r, id, end] of [[fits!, '#5525', '12s'], [long!, 'd6a066f6930601b2c3d4', 'runner-30010']] as const) {
-        r.querySelector('[slot=id]')!.replaceWith(own('id', id));
-        r.querySelector('[slot=end]')!.replaceWith(own('end', end));
-      }
+      const rows = [...g.querySelectorAll('ma-row')];
+      const put = ['id', 'end'].map((slot, i) => {
+        const t = document.createElement('template'); t.innerHTML = markup;
+        const e = t.content.firstElementChild as HTMLElement; e.slot = slot;
+        rows[i]!.querySelector(`[slot=${slot}]`)!.replaceWith(e);
+        return e;
+      });
       await frames();
-      expect(onRhythm(fits!).units).to.be.closeTo(4, .02);
-      expect(onRhythm(long!).ok).to.be.true;
-      for (const slot of ['id', 'end']) {
-        const range = document.createRange(); range.selectNodeContents(long!.querySelector(`[slot=${slot}]`)!);
-        const tops = [...new Set([...range.getClientRects()].map(b => Math.round(b.top)))];
-        expect(tops.length, slot).to.be.above(1);
-        for (let k = 1; k < tops.length; k++) expect(tops[k]! - tops[k - 1]!, `${slot} lines apart`).to.be.above(halfBaselinePx(long!));
+      for (const [i, e] of put.entries()) {
+        expect(onRhythm(rows[i]!).units, 'row').to.be.closeTo(4, .02);
+        const inner = e.matches(selector) ? e : e.querySelector<HTMLElement>(selector)!;
+        if (tall) expect(inner.getBoundingClientRect().height, 'box').to.be.closeTo(halfBaselinePx(rows[i]!) * 2 * tall, .5);
+        if (inner.matches('.ma-chip')) expect(getComputedStyle(inner).display).to.equal('inline-flex');
+        if (inner.matches('.ma-count')) expect(getComputedStyle(inner).display).to.equal('inline-grid');
       }
     });
   }
 
+  /* the app's own box around a value too long for it: its lines never print over each other */
+  for (const style of ['display: inline-block', 'display: block', 'display: inline-block; line-height: var(--ma-lh)', 'font: 400 var(--ma-size-small) / var(--ma-lh) var(--ma-mono)']) {
+    it(`keeps a value's lines apart, its element styled "${style}"`, async () => {
+      await setViewport({ width: 320, height: 800 });
+      const own = (slot: string, value: string) => Object.assign(document.createElement('span'), { slot, textContent: value, style });
+      const g = await page(html`${row('#1', '1s')}${row('#2', '2s')}`);
+      const [long, next] = g.querySelectorAll('ma-row');
+      long!.querySelector('[slot=id]')!.replaceWith(own('id', 'd6a066f6930601b2c3d4'));
+      long!.querySelector('[slot=end]')!.replaceWith(own('end', 'runner-30010 runner-30010'));
+      await frames();
+      for (const slot of ['id', 'end']) {
+        const range = document.createRange(); range.selectNodeContents(long!.querySelector(`[slot=${slot}]`)!);
+        const tops = [...new Set([...range.getClientRects()].map(b => Math.round(b.top)))];
+        expect(tops.length, slot).to.be.above(1);
+        for (let k = 1; k < tops.length; k++) expect(tops[k]! - tops[k - 1]!, `${slot} lines apart`).to.be.at.least(halfBaselinePx(long!) - 1);
+      }
+      if (style.startsWith('font') && CSS.supports('height', 'calc-size(auto, size)')) expect(onRhythm(long!).ok, 'rhythm').to.be.true;
+      expect(long!.getBoundingClientRect().bottom, 'the row grows around it').to.be.at.most(next!.getBoundingClientRect().top + .5);
+      expect(part(long!, 'id').getBoundingClientRect().bottom).to.be.at.most(part(long!, 'sub').getBoundingClientRect().top + 2.5);
+    });
+  }
+
+  /* buttons are taller for fingers (--ma-control: 4): a row they fit keeps its height, and where the
+     row writes under its end, the button doesn't cover it */
+  const why = 'staging · exit 1: npm ERR! E403 you do not have permission to publish with the token in the runner';
+  for (const control of [3, 4]) for (const width of [320, 390, 1440]) {
+    it(`keeps buttons to the first line, or clear of what is under them, at ${width} with --ma-control ${control}`, async () => {
+      document.documentElement.style.setProperty('--ma-control', String(control));
+      try {
+        await setViewport({ width, height: 800 });
+        const b = html`<button slot="end" type="button" class="ma-btn ma-quiet">Retry</button>`;
+        const g = await page(html`
+          <ma-row state="passed"><button slot="id" type="button" class="ma-btn ma-quiet">Go</button>x<span slot="sub">eu</span>${b}</ma-row>
+          <ma-row state="passed"><span slot="id">#1</span>x<ma-button slot="end" variant="quiet">Retry</ma-button></ma-row>
+          <ma-row state="failed"><span slot="id">#2</span>x<span slot="sub">${why}</span>${b}</ma-row>
+          <ma-row state="running" conflict=${why}><span slot="id">#3</span>x<span slot="sub">eu</span>${b}</ma-row>
+          <ma-row state="running" progress-kind="held" progress="1" total="3"><span slot="id">#4</span>x<span slot="sub">eu</span>${b}</ma-row>
+          <ma-row state="running" progress-kind="estimate" progress="13" total="11"><span slot="id">#5</span>x<span slot="sub">eu</span>${b}</ma-row>`);
+        await frames();
+        const [a, c, ...under] = g.querySelectorAll('ma-row');
+        for (const r of [a!, c!]) expect(onRhythm(r).units, 'fitting row').to.be.closeTo(4, .02);
+        for (const r of under) {
+          const button = r.querySelector('[slot=end]')!.getBoundingClientRect();
+          const below = [...r.shadowRoot!.querySelectorAll<HTMLElement>('[part=sub], [part=progress-word], [part=conflict]')]
+            .filter(p => { const q = p.getBoundingClientRect(); return q.left < button.right - .5 && q.right > button.left + .5; });
+          for (const p of below) expect(p.getBoundingClientRect().top, `${p.part} under the button`).to.be.at.least(button.bottom - .5);
+          expect(onRhythm(r).ok, 'rhythm').to.be.true;
+        }
+      } finally { document.documentElement.style.removeProperty('--ma-control'); }
+    });
+  }
+
+  it('cuts a box too wide for the id at its edge, not over the name', async () => {
+    await setViewport({ width: 320, height: 800 });
+    const g = await page(html`<ma-row state="passed"><span slot="id" class="ma-chip" data-tone="info" data-shape="ring">Queued</span>x<span slot="end">2s</span></ma-row>`);
+    const r = g.querySelector('ma-row')!;
+    expect(getComputedStyle(part(r, 'id')).overflowX).to.equal('clip');
+    expect(part(r, 'id').getBoundingClientRect().right).to.be.at.most(nameAt(r).left - 1);
+  });
+
+  it('draws the focus ring of an id that is a button inside the id, where the column would cut it', async () => {
+    await setViewport({ width: 390, height: 800 });
+    const g = await page(html`<ma-row state="passed"><button type="button" class="ma-id" slot="id">d6a066f</button>x<span slot="end">2s</span></ma-row>`);
+    const b = g.querySelector('button')!;
+    b.focus({ focusVisible: true } as FocusOptions);
+    expect(b.matches(':focus-visible')).to.be.true;
+    expect(getComputedStyle(b).outlineOffset).to.equal('-2px');
+  });
+
   it('leaves a hidden value hidden', async () => {
-    const g = await page(html`<ma-row state="passed"><span slot="id" hidden>#1</span>x<span slot="end" hidden>2s</span></ma-row>`);
+    const g = await page(html`<ma-row state="passed"><span slot="id" hidden>#1</span>x<div slot="end" hidden>2s</div></ma-row>`);
     for (const slot of ['id', 'end']) expect(getComputedStyle(g.querySelector(`[slot=${slot}]`)!).display).to.equal('none');
   });
 });

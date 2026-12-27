@@ -240,6 +240,15 @@
   }
   :where(button.ma-id):hover:not(:disabled) { background: none; color: var(--ma-fg); }
   :where(button.ma-id):active:not(:disabled) { transform: none; }
+  /* in an <ma-row> the value's line is half a baseline: the button keeps a whole one to aim at */
+  :where(ma-row) > :where(button.ma-id) { padding-block: calc(var(--ma-h) / 2); margin-block: calc(var(--ma-h) / -2); }
+  :where(ma-row) > :where(button.ma-id[slot="id"]):focus-visible { outline-offset: -2px; }  /* the id's column clips at its sides */
+  /* a small button is a baseline and a half (two for fingers): in an <ma-row>'s id or end it takes the
+     first line only and the rest hangs under it, adding nothing to the row */
+  :where(ma-row) > :where(button:not(.ma-id), .ma-btn, ma-button):where([slot="id"], [slot="end"]) { vertical-align: top; margin-block-end: calc(var(--ma-h) * (2 - var(--ma-control))); }
+  /* but where the row writes under its end (a failed row's reason, a conflict's, "held", "overrun"),
+     the end's button takes two baselines of its own, over them */
+  :where(ma-row:is([state="failed"], [conflict], [progress-kind="held"], [progress-kind="estimate"])) > :where(button:not(.ma-id), .ma-btn, ma-button):where([slot="end"]) { margin-block-end: calc(var(--ma-h) * (4 - var(--ma-control))); }
   :where(.ma-id[data-ma-copied])::after { content: " copied"; font-family: var(--ma-sans); color: var(--ma-fg-2); text-decoration: none; display: inline-block; }
   :where(.ma-id[data-ma-copied="failed"])::after { content: " not copied"; }
 
