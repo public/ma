@@ -165,6 +165,20 @@ No button variant takes colour A.
 <button class="ma-link">Show all</button>
 ```
 
+#### A label that may wrap
+
+A button's label is one line. Add `.ma-wrap` (on [`<ma-button>`](components.md#ma-button), the `wrap`
+attribute) where it may be longer than a phone is wide, such as a label with a name in it; a shorter
+label is the first choice. CSS can't tell how much room a button has, so the app says.
+
+A marked button is at least `8rem` wide and no wider than its container. Its label wraps, centred,
+and a word too long for a line breaks; the button is at least a control tall, and two lines are two
+baselines (with three or more, the height is rounded up to whole half-baselines where the browser
+has `calc-size()`). A label with markup of its own (a name in `code`, a count) goes in one `span`,
+or each part wraps as a column of its own. Other content beside it can squeeze it down to `8rem`, so
+a label longer than that may wrap while there looks to be room; in a container narrower than `8rem`,
+set `min-width: 0` as well. `.ma-wrap` does nothing on a filter, a row action or a `.ma-link`.
+
 ### `label.ma-label`
 
 A label around a control: its words on one baseline line in sans 500 at `--ma-size-micro` and `--ma-fg-2`,

@@ -18,11 +18,9 @@ import * as rooms from '../storybook/stories/rooms.stories.js';
 type Args = Record<string, unknown>;
 type Story = ((args: Args) => unknown) | { args?: Args; render: (args: Args) => unknown };
 
-/* Known and filed: two things that don't fit a narrow window yet, each let through for one element of
-   one story and nothing else. The change that fixes one removes its line. */
+/* Known and filed: one thing that doesn't fit a narrow window yet, let through for one element of one
+   story and nothing else. The change that fixes it removes its line. */
 const known = [
-  /* ma-button keeps its label on one line, so this story's long one runs past the window */
-  { story: 'components ButtonSet', element: (root: Element) => [...root.querySelectorAll('ma-button')].at(-1)! },
   /* four links with two counts don't fit nav.ma-nav's bar at 320px */
   { story: 'parts Nav', element: (root: Element) => root.querySelector('nav.ma-nav a:last-child')! },
 ];

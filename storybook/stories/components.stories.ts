@@ -14,7 +14,7 @@ export const ButtonSet = () => frame(html`
   <div style="display: flex; gap: var(--ma-h); flex-wrap: wrap">
     <ma-button>Rerun</ma-button><ma-button variant="quiet">Cancel</ma-button><ma-button disabled>Queued…</ma-button>
   </div>
-  <ma-button>A long label that wraps onto a second line when the space runs out, as on a phone</ma-button>`);
+  <ma-button wrap>A long label that wraps onto a second line when the space runs out, as on a phone</ma-button>`);
 
 export const Field = {
   args: { label: 'Display name', value: '', placeholder: 'lowercase letters, digits and -', required: true, pattern: '[a-z0-9-]+' },

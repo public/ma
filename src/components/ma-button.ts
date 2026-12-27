@@ -9,10 +9,12 @@ import { base } from '../core/shared.js';
  * the thing it acts on, not in a toolbar elsewhere. Its words name the action and its object
  * ("Rerun the failed jobs…"; an ellipsis when it asks something before acting). Going somewhere is
  * a link, not a button.
+ * A label is one line. Set wrap where it may be longer than a phone is wide (one with a name in it).
  * @cssprop --ma-control
  * @cssprop --ma-disabled-bg @cssprop --ma-disabled-fg @cssprop --ma-disabled-edge - how it looks disabled
  * @attr {"quiet"} variant
  * @attr {"button"|"submit"|"reset"} type
+ * @attr wrap - the label may wrap, as with .ma-wrap on a native button
  * @attr disabled - also disabled, without the attribute, inside a disabled fieldset
  * @attr name @attr value - with type="submit", sent with the form as name=value, as a native
  *   submit button's are. The submit event's submitter is null: a custom element cannot be one.
@@ -25,6 +27,7 @@ export class MaButton extends LitElement {
     variant: { reflect: true },
     type: { reflect: true },
     disabled: { type: Boolean, reflect: true },
+    wrap: { type: Boolean, reflect: true },
     name: { reflect: true }, value: {},
     _formDisabled: { state: true },
   };
@@ -37,6 +40,15 @@ export class MaButton extends LitElement {
       background: var(--ma-act-bg); color: var(--ma-act-fg);
       transition: background var(--ma-t2) var(--ma-glide), color var(--ma-t2), transform var(--ma-t1) var(--ma-glide);
     }
+    /* wrap: as .ma-wrap on a native button (styles/controls.css) */
+    :host([wrap]) { min-width: 8rem; max-width: 100%; }
+    :host([wrap]) button {
+      flex: 1; min-width: 0; height: fit-content; min-height: calc(var(--ma-h) * var(--ma-control));
+      padding-block: calc(var(--ma-lh) - 1em - round(down, var(--ma-lh) - 1em, 2px)); line-height: calc(1em + round(down, var(--ma-lh) - 1em, 2px));
+      white-space: normal; overflow-wrap: anywhere;
+    }
+    @supports (height: calc-size(fit-content, size)) { :host([wrap]) button { height: calc-size(fit-content, round(up, size, var(--ma-h))); } }
+    :host([wrap]) ::slotted(:is(svg, img)) { flex: none; }
     button:hover:not(:disabled) { background: var(--ma-act-hover); }
     button:active:not(:disabled) { transform: scale(.97); }
     :host([variant="quiet"]) button { background: transparent; color: var(--ma-fg); box-shadow: inset 0 0 0 1.5px var(--ma-fg); }
@@ -48,6 +60,7 @@ export class MaButton extends LitElement {
   declare variant: 'quiet' | undefined;
   declare type: 'button' | 'submit' | 'reset';
   declare disabled: boolean;
+  declare wrap: boolean;
   declare name: string | undefined;
   declare value: string | undefined;
   /* disabled by a fieldset around it: kept apart from the attribute, which is the app's */
@@ -59,6 +72,7 @@ export class MaButton extends LitElement {
     super();
     this.type = 'button';
     this.disabled = false;
+    this.wrap = false;
     this._formDisabled = false;
   }
 

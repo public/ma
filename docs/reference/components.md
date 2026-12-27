@@ -75,6 +75,7 @@ around it disables it too (`formDisabledCallback`), without setting its `disable
 | `type` | `type` | `'button' \| 'submit' \| 'reset'` | `'button'` | yes | What a click does to the owning form. |
 | `name` | `name` | `string \| undefined` | `undefined` | yes | With `type="submit"`, the name of the entry it sends. |
 | `value` | `value` | `string \| undefined` | `undefined` | no | With `type="submit"` and a `name`, the entry's value (`''` when unset). |
+| `wrap` | `wrap` | `boolean` | `false` | yes | Lets the label wrap, as [`.ma-wrap`](css.md#a-label-that-may-wrap) does on a native button; `--ma-control` is then the least height. |
 | `disabled` | `disabled` | `boolean` | `false` | yes | Disables the native button and ignores clicks. Filled or quiet, it is drawn as a disabled button: `--ma-disabled-bg`, a 1.5px `--ma-disabled-edge` outline and a `--ma-disabled-fg` label, with no hover or press. |
 
 ### Slots
