@@ -157,6 +157,25 @@ any refusal is cleared. Typing clears a refusal. A disabled `<fieldset>` around 
 (`formDisabledCallback`) without setting its `disabled` attribute; disabled either way, it is not
 submitted and not validated.
 
+**Enter.** Enter in the field does what it does in a native input of the same form (the browser's own
+implicit submission can't reach into the shadow root, so the field does it):
+
+- The form's first submit button in tree order, a `<button>`, `<input type="submit">` or
+  `type="image"`, or `<ma-button type="submit">`, is clicked, so its `name` and `value` are sent. If
+  it is disabled, by itself or by a fieldset, nothing happens.
+- With no submit button, the form is submitted (`requestSubmit()`, no submitter) only if it has no
+  more than one field that blocks implicit submission. Native inputs and `ma-field`s count alike, by
+  type (`text`, `search`, `url`, `tel`, `email`, `password`, `number`, `date`, `month`, `week`,
+  `time`, `datetime-local`), disabled or not. Enter in a native input doesn't count `ma-field`s, so a
+  form that mixes the two should have a submit button.
+- The form validates as for a click on the button, and `novalidate` and `formnovalidate` count.
+- To stop it, call `preventDefault()` on `keydown`, on the field, its form or the document. A
+  `keypress` listener runs too late.
+- Nothing happens while an input method is composing, outside a form, or for the types Enter leaves to
+  the control (`button`, `submit`, `reset`, `file`, `color`, `image`). A held Enter repeats.
+
+With an `ma-button`, as for any click on it, the submit event's `submitter` is `null`.
+
 ### Attributes and properties
 
 | Property | Attribute | Type | Default | Reflects | Meaning |

@@ -3,6 +3,17 @@ import { live } from 'lit/directives/live.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { base } from '../core/shared.js';
 import { SettleController } from '../core/settle.js';
+import { MaButton } from './ma-button.js';
+
+/* the input types Enter leaves to the control itself */
+const ownEnter = ['button', 'submit', 'reset', 'file', 'color', 'image'];
+/* HTML's "fields that block implicit submission" */
+const blocking = ['text', 'search', 'url', 'tel', 'email', 'password', 'date', 'month', 'week', 'time', 'datetime-local', 'number'];
+
+function isSubmitButton(el: Element) {
+  if (el instanceof HTMLButtonElement || el instanceof HTMLInputElement) return el.type === 'submit' || el.type === 'image';
+  return el instanceof MaButton && el.type === 'submit';
+}
 
 /**
  * <ma-field> — a labelled text input that takes part in its form. Four half-baselines plus the
@@ -18,6 +29,7 @@ import { SettleController } from '../core/settle.js';
  * @fires ma-refused - { detail: { message } }
  * @fires input - the input's own event, once per change (it crosses the shadow root)
  * @fires change - re-dispatched from the input, whose own change event stays in the shadow root
+ * Enter submits the form as in a native input; preventDefault() on keydown stops it.
  * A refusal is said in the field's message line, so the browser's own validation bubble is not
  * shown; a field that is its form's first refused control takes focus. The browser still focuses the
  * first refused native control, so one after the field takes focus from it on a submit.
@@ -125,6 +137,28 @@ export class MaField extends LitElement {
     this.dispatchEvent(new CustomEvent('ma-refused', { detail: { message }, bubbles: true, composed: true }));
   }
   #clear() { this.message = ''; this.refused = false; }
+  /* The input is in the shadow root, outside the form, so the browser submits nothing on Enter. This
+     does what it would: on keypress, its own moment for that, which never fires once a keydown listener
+     anywhere has called preventDefault(), nor while an input method composes */
+  #onKeypress(e: KeyboardEvent) {
+    const form = this.form, input = e.target as HTMLInputElement;
+    if (!form || !e.isTrusted || e.isComposing || e.defaultPrevented || e.charCode !== 13 || ownEnter.includes(input.type)) return;
+    /* the form's first submit button in tree order, with its own disabled, name, value and formnovalidate */
+    const button = [...(form.getRootNode() as Document | ShadowRoot | Element).querySelectorAll('*')]
+      .find(el => isSubmitButton(el) && (el as HTMLButtonElement).form === form);
+    if (button) {
+      if (button.matches(':disabled')) return;
+      if (button instanceof MaButton) button.shadowRoot?.querySelector('button')?.click();
+      else (button as HTMLElement).click();
+      return;
+    }
+    if (!blocking.includes(input.type)) return;
+    const fields = [...form.elements].filter(el => {
+      const type = el instanceof MaField ? el.#input()?.type : el instanceof HTMLInputElement ? el.type : undefined;
+      return type !== undefined && blocking.includes(type);
+    });
+    if (fields.length === 1) form.requestSubmit();
+  }
   /* the input's own input event already crosses the shadow root (it is composed); change does not */
   #onInput(e: Event) { this.value = (e.target as HTMLInputElement).value; if (this.refused) this.#clear(); }
   #onChange() { this.dispatchEvent(new Event('change', { bubbles: true })); }
@@ -134,7 +168,7 @@ export class MaField extends LitElement {
         .type=${this.type} .value=${live(this.value)} placeholder=${this.placeholder}
         ?required=${this.required} ?disabled=${this.disabled || this._formDisabled} pattern=${ifDefined(this.pattern || undefined)} name=${ifDefined(this.name || undefined)}
         aria-invalid=${this.refused ? 'true' : 'false'} aria-describedby="msg"
-        @input=${this.#onInput} @change=${this.#onChange}></label>
+        @input=${this.#onInput} @change=${this.#onChange} @keypress=${this.#onKeypress}></label>
       <p class="msg" id="msg" part="message" role="status" aria-live="polite">${this.message}</p>`;
   }
 }
