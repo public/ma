@@ -242,8 +242,8 @@ Components have no breakpoints of their own; they read these tokens.
 | `--ma-display-2-lines` | `2` | `3` | `<ma-headline size="2">` | Line height of a size 2 headline, in baselines. |
 | `--ma-break-column` | `2 / -2` | `2 / 12` | `<ma-headline break>` in `.ma-grid` | `grid-column` of a headline with `break`: the content columns on phones. |
 | `--ma-row-id` | `2 / 4` | `2 / 3` | `<ma-row>` | `grid-column` of the id slot. |
-| `--ma-row-main` | `4 / 10` | `3 / 10` | `<ma-row>` | `grid-column` of the name and the sub line. |
-| `--ma-row-end` | `10 / 13` | | `<ma-row>` | `grid-column` of the end slot and the progress word. |
+| `--ma-row-main` | `4 / 10` (`4 / 9` under 22.5rem) | `3 / 10` | `<ma-row>` | `grid-column` of the name and the sub line. |
+| `--ma-row-end` | `10 / 13` (`9 / 13` under 22.5rem) | | `<ma-row>` | `grid-column` of the end slot and the progress word. |
 | `--ma-row-wide` | `4 / -1` | `3 / -1` | `<ma-row>` | `grid-column` of the conflict line. |
 | `--ma-list-id` | `2 / 7` | `2 / 3` | `.ma-list` | `grid-column` of a row's id: sharing the first line with its state on phones. |
 | `--ma-list-end` | `7 / 13` | `10 / 13` | `.ma-list` | `grid-column` of a row's state or time, at the end. |
@@ -351,7 +351,8 @@ Set and read inside ma. They are not configuration; overriding them is not suppo
 
 | Condition | Where | Changes |
 |---|---|---|
-| `min-width: 56rem` | `tokens.css` | The one layout breakpoint: `--ma-margin`, `--ma-gutter`, `--ma-display-*`, `--ma-break-column`, `--ma-row-id`, `--ma-row-main`, `--ma-row-wide`, `--ma-list-*`, `--ma-form-*`, `--ma-history-*`, `--ma-sheet-*`, `--ma-nav-*` (see the Wide columns above). |
+| `width < 22.5rem` | `tokens.css` | The narrowest phones: `--ma-row-main`, `--ma-row-end`, so a list row's end takes a column from its name. |
+| `min-width: 56rem` | `tokens.css` | The layout breakpoint: `--ma-margin`, `--ma-gutter`, `--ma-display-*`, `--ma-break-column`, `--ma-row-id`, `--ma-row-main`, `--ma-row-wide`, `--ma-list-*`, `--ma-form-*`, `--ma-history-*`, `--ma-sheet-*`, `--ma-nav-*` (see the Wide columns above). |
 | `min-width: 64rem` | `tokens.css` | `--ma-root-size: 112.5%`, which `base.css` sets as `html`'s font size: every rem-based value, and so the whole scale, grows by an eighth. A size step, not a layout one: nothing moves between columns here. |
 | `pointer: coarse` | `tokens.css` | `--ma-control: 4`, `--ma-chip: calc(var(--ma-h) * 4)`. |
 | `prefers-color-scheme: dark` | `tokens.css` | Dark surface values on `:root:not(.ma-light)`. |

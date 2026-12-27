@@ -413,14 +413,37 @@ registered) calls `place()` on its moiré on the next frame.
 | Slot | Content | Placement |
 | --- | --- | --- |
 | (default) | The name. | `--ma-row-main`, first line; truncated with an ellipsis. |
-| `id` | A short identifier. | `--ma-row-id`, first line. |
-| `sub` | A second line under the name. | `--ma-row-main`, second line. |
-| `end` | A value at the end of the row (a duration, a time). | `--ma-row-end`, first line, aligned to the end. |
+| `id` | A short identifier. | `--ma-row-id`, first line; whole (see Long values below). |
+| `sub` | A second line under the name. | `--ma-row-main`, second line; truncated with an ellipsis, except on a failed row. |
+| `end` | A value at the end of the row (a duration, a time). | `--ma-row-end`, first line, aligned to the end; whole. |
+
+**Long values.** An id and an end are exact values, so they are never cut: each may reach three
+quarters of the way into the gap beside its column, and a longer one breaks (anywhere, if it has
+no space) onto further lines, the row growing by a baseline a line. Keep them short: a short hash
+or number, a short time (`3 min`, not `3 minutes ago`). On one line, with ma's sizes and a system
+mono face, in a row across the content columns:
+
+| Window | `id` | `end` |
+| --- | --- | --- |
+| 320px | 5 characters | 10 |
+| 360px | 6 (barely) | 9 |
+| 390px | 6 | 10 |
+
+Under 22.5rem the end takes a column from the name (`--ma-row-main: 4 / 9`, `--ma-row-end:
+9 / 13`). An app whose values are longer sets the `--ma-row-*` tokens itself: `--ma-row-main` and
+`--ma-row-end` together, since the two meet.
+
+**A failure's reason.** On a `failed` row the `sub` line wraps instead, half a baseline a line, so
+it is read in full: to the row's end, or to the word `held` where the row shows one.
 
 ### CSS parts
 
 Style them from outside with `ma-row::part(<name>)`. The columns clip their text (`overflow`), so a
-part that should reach out of its column needs `overflow: visible`.
+part that should reach out of its column needs `overflow: visible` (`id` and `end` don't clip). A font
+set on `::part(id)` or `::part(end)` doesn't reach their text, which is in the machine voice
+(`--ma-mono`, `--ma-size-small`); style the slotted element for that. A plain element there (a
+`span`, a `time`, a link) is always laid out inline, its line height the row's: hide one with
+`hidden` or `::part(id|end)`, not a `display` rule.
 
 | Part | Element |
 | --- | --- |

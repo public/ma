@@ -133,6 +133,11 @@
 
   @media (pointer: coarse) { :root { --ma-control: 4; --ma-chip: calc(var(--ma-h) * 4); } }
 
+  /* the narrowest phones: a list row's end takes a column from its name, so it stays on one line */
+  @media (width < 22.5rem) {
+    :root { --ma-row-main: 4 / 9; --ma-row-end: 9 / 13; }
+  }
+
   /* the one layout breakpoint: everything that changes in layout on wide screens changes here. (The
      root size steps up once more, at 64rem, at the end of this file: a size, not a layout.) */
   @media (min-width: 56rem) {
