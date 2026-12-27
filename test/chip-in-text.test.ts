@@ -1,0 +1,72 @@
+import { fixture, html, expect, nextFrame } from '@open-wc/testing';
+import { setViewport } from '@web/test-runner-commands';
+import { onRhythm } from './rhythm.js';
+
+/* A chip in running text doesn't push the line off the half-baseline */
+describe('a chip in running text', () => {
+  const root = document.documentElement.style;
+  afterEach(async () => { root.removeProperty('--ma-sans'); root.removeProperty('--ma-serif'); await setViewport({ width: 800, height: 600 }); });
+
+  const tones = ['', 'problem', 'live', 'info'], shapes = ['', 'circle', 'ring', 'triangle', 'check', 'square'];
+  const chips = tones.flatMap(t => shapes.map(s => ({ t, s })));
+  const chip = ({ t, s }: { t: string; s: string }) => `<span class="ma-chip"${t && ` data-tone="${t}"`}${s && ` data-shape="${s}"`}>Stale</span>`;
+  const words = 'the run on main stopped and was started again by hand';
+  /* alone, first, in the middle and last, on one line and wrapped */
+  const texts = (c: string) => [c, `${c} now`, `Now ${c} now`, `Now ${c}`, `${c} ${words} ${c} ${words} ${c}`, `Now <a href="#x">${c}</a> <strong>${c}</strong>`];
+  const kinds: [string, (x: string) => string][] = [
+    ['p', x => `<p style="margin:0">${x}</p>`],
+    ['small', x => `<p style="margin:0; font: 400 var(--ma-size-small) / var(--ma-lh) var(--ma-sans)">${x}</p>`],
+    ['lede', x => `<p style="margin:0; font: 400 var(--ma-size-lede) / var(--ma-lh) var(--ma-serif)">${x}</p>`],
+    ['li', x => `<ul style="margin:0"><li>${x}</li></ul>`],
+    ['callout', x => `<div class="ma-callout">${x}</div>`],
+    ['banner', x => `<div class="ma-banner" style="position:static">${x}</div>`],
+    ['card', x => `<div class="ma-card" data-tone="problem"><p style="margin:0">${x}</p></div>`],
+  ];
+
+  async function offRhythm() {
+    const off: string[] = [];
+    for (const [kind, wrap] of kinds) {
+      const box = await fixture<HTMLDivElement>(html`<div></div>`);
+      box.innerHTML = chips.flatMap(c => texts(chip(c)).map(wrap)).join('');
+      await nextFrame();
+      [...box.children].forEach((el, i) => { const r = onRhythm(el); if (!r.ok) off.push(`${kind} ${chips[Math.floor(i / 6)]!.t}/${chips[Math.floor(i / 6)]!.s} text ${i % 6}: ${r.units}`); });
+    }
+    return off.slice(0, 8);
+  }
+
+  for (const width of [320, 390, 1440]) {
+    it(`keeps whole half-baselines at ${width}`, async () => {
+      await setViewport({ width, height: 800 });
+      await document.fonts.ready;
+      expect(await offRhythm()).to.deep.equal([]);
+    });
+    for (const [ascent, descent] of [[125, 25], [80, 45]]) it(`keeps them at ${width} in a font with ascent ${ascent}% and descent ${descent}%`, async () => {
+      await setViewport({ width, height: 800 });
+      const face = new FontFace(`t-chip-${ascent}`, 'url(/src/fonts/InstrumentSans.woff2)', { ascentOverride: `${ascent}%`, descentOverride: `${descent}%`, lineGapOverride: '0%' });
+      document.fonts.add(await face.load());
+      root.setProperty('--ma-sans', `t-chip-${ascent}`); root.setProperty('--ma-serif', `t-chip-${ascent}`);
+      expect(await offRhythm()).to.deep.equal([]);
+    });
+  }
+
+  it('keeps a whole line for a chip that is a flex or grid item', async () => {
+    const box = await fixture<HTMLDivElement>(html`<div>
+      <div class="ma-meta-line"><span class="ma-chip">one</span></div>
+      <p class="ma-meta-line"><span class="ma-chip">one</span></p>
+      <p class="ma-list-sub"><span class="ma-chip">one</span></p>
+      <div class="ma-banner ma-filters"><span class="ma-chip">one</span></div>
+      <div class="ma-card"><span class="ma-chip">one</span></div>
+      <ul class="ma-list"><li><span class="ma-chip">one</span></li></ul></div>`);
+    for (const c of box.querySelectorAll('.ma-chip')) {
+      expect(getComputedStyle(c).marginTop, c.parentElement!.outerHTML).to.equal('0px');
+      expect(onRhythm(c.parentElement!).units).to.be.at.least(1.99);
+    }
+  });
+
+  it('takes no padding where it takes no tint', async () => {
+    const box = await fixture<HTMLDivElement>(html`<div><div class="ma-callout"><span class="ma-chip" data-tone="problem">Failed</span></div><p><span class="ma-chip" data-tone="problem">Failed</span></p></div>`);
+    const [on, off] = [...box.querySelectorAll('.ma-chip')].map(c => getComputedStyle(c).paddingLeft);
+    expect(on).to.equal('0px');
+    expect(off).to.not.equal('0px');
+  });
+});

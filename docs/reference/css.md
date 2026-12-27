@@ -339,11 +339,18 @@ means a state that isn't the default. A tone adds its tint and padding.
 
 Shapes take the chip's text colour.
 
+A chip goes in running text as it is: directly in a `p`, an `li`, a `blockquote`, a callout or a
+banner (or in a link or emphasis there), the line stays a baseline and the chip's word sits on the
+text's baseline. A flex or grid container of your own that is one of these (a `p` with `display:
+flex`) isn't text: set `margin-block: 0` on its chips. ma's own such parts (a meta line, filters,
+row actions) need nothing. Elsewhere in text (another inline wrapper, a table cell) a chip can make
+its line a few pixels taller.
+
 ```html
 <span class="ma-chip" data-tone="problem" data-shape="triangle">Pushes code</span>
 ```
 
-On a tinted surface (any `.ma-callout` or `.ma-banner`, and a toned `.ma-card`) a toned chip takes no tint of its own, whatever the two tones: two tints stacked would take the chip's words under their contrast floor. Its shape, word, colour and padding stay. There a chip is told by its shape and word, so one that must stand out on a tinted surface takes a `data-shape`.
+On a tinted surface (any `.ma-callout` or `.ma-banner`, and a toned `.ma-card`) a toned chip takes no tint of its own, whatever the two tones: two tints stacked would take the chip's words under their contrast floor. Its shape, word and colour stay; with no tint it takes no padding. There a chip is told by its shape and word, so one that must stand out on a tinted surface takes a `data-shape`.
 
 ### `.ma-callout` and `.ma-banner`
 
