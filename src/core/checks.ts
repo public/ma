@@ -61,7 +61,8 @@ export const luminance = (c: string): number => { const [r, g, b] = rgb(c); retu
 /** WCAG contrast of a colour (text, an edge) on a background; alpha counts: the background is laid over
     white and the colour over that */
 export function contrast(a: string, b: string): number {
-  const under = over(b, '#fff');
+  /* white written in numbers, not '#fff': only that is cached, and reading it anew restyles the page */
+  const under = over(b, 'rgb(255, 255, 255)');
   const [x, y] = [luminance(over(a, under)), luminance(under)].sort((p, q) => q - p);
   return (x + .05) / (y + .05);
 }

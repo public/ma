@@ -1,4 +1,6 @@
-import { expect } from '@open-wc/testing';
+import { expect, fixture, fixtureCleanup, html, waitUntil } from '@open-wc/testing';
+import '../src/elements/ma-coachmark.js';
+import type { MaCoachmark } from '../src/components/ma-coachmark.js';
 import { inkLite } from '../src/ink/lite.js';
 import type { InkLite } from '../src/ink/lite.js';
 import { inkImage, levelStroke } from '../src/core/ink-renderer.js';
@@ -247,5 +249,13 @@ describe('light ink (ma/ink/lite)', function (this: { timeout(ms: number): void 
       /* the same picture: what differs a lot is an edge's anti-aliasing, a small share of the ink */
       expect(far, `${m.kind} ${m.theme} ${m.strokes.length} at ${t}`).to.be.below(inkedPx * .04 + 4);
     }
+  });
+
+  it('draws a real coachmark', async () => {
+    const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="loop" person="ola" seed="r-1" .renderer=${inkLite()}>#4812</ma-coachmark>`);
+    const canvas = el.shadowRoot!.querySelector('canvas')!;
+    /* a renderer that throws leaves the canvas hidden */
+    await waitUntil(() => !canvas.hidden && inked(canvas) > 0, 'no ink shown', { timeout: 8000 });
+    fixtureCleanup();
   });
 });

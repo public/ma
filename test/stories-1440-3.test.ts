@@ -1,3 +1,3 @@
 import { checkStories } from './stories.js';
 
-checkStories(1440);
+checkStories(1440, 3);

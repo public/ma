@@ -6,7 +6,7 @@ import '../src/elements/all.js';
 import { setInkRenderer } from '../src/core/ink-renderer.js';
 import type { InkMark, InkFrame } from '../src/core/ink-renderer.js';
 import type { MaCoachmark } from '../src/components/ma-coachmark.js';
-import { fake, solid } from './ink.js';
+import { fake, solid, inked } from './ink.js';
 
 const frames = async (n = 3) => { for (let i = 0; i < n; i++) await nextFrame(); };
 const later = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -87,12 +87,41 @@ describe('ink frames', () => {
   });
 
   it('ma-coachmark: a renderer slower than a frame still shows the reveal as it goes', async () => {
-    const { r, asked } = slow(() => 40); setInkRenderer(r);
+    /* the renderer answers only when the test says, and the reveal's clock moves only when the test
+       moves it: what is shown doesn't depend on how fast the machine is */
+    const asked: { f: InkFrame; answer: () => void }[] = [];
+    /* its own time limit is in real time: out of the way */
+    setInkRenderer(fake((mark, f) => new Promise(res => asked.push({ f, answer: () => { solid(f.context, mark, f.t); res(f.canvas); } })), 60_000));
     const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="loop" person="ola" seed="r-1">#4812 is the one</ma-coachmark>`);
-    await el.updateComplete; await frames(2); await later(100);
-    asked.length = 0;
-    await el.draw();
-    const shown = asked.filter(a => !a.f.final && a.aborted === false).length;
-    expect(shown, 'in-progress frames shown during the reveal').to.be.above(3);
+    await document.fonts.ready; await frames(3);
+    const canvas = el.shadowRoot!.querySelector('canvas')!;
+    const raf = window.requestAnimationFrame, cancel = window.cancelAnimationFrame;
+    let now = performance.now(), id = 0;
+    const due = new Map<number, FrameRequestCallback>();
+    const frame = () => { now += 16; const run = [...due.values()]; due.clear(); run.forEach(f => f(now)); };
+    try {
+      performance.now = () => now;
+      window.requestAnimationFrame = f => { due.set(++id, f); return id; };
+      window.cancelAnimationFrame = k => { due.delete(k); };
+      let drawn = false;
+      asked.length = 0;
+      void el.draw().then(() => { drawn = true; });
+      let shown = 0;
+      for (let k = 0; k < 5; k++) {
+        const n = asked.length, one = asked.at(-1)!;
+        frame(); frame();
+        expect(asked.length, 'one frame in flight at a time').to.equal(n);
+        one.answer();
+        await later(0);
+        expect(drawn, 'the reveal is still going').to.be.false;
+        expect(asked.length, 'the next frame is asked for once this one is in').to.equal(n + 1);
+        expect(asked.at(-1)!.f.t, 'for the time the reveal has reached').to.be.above(one.f.t);
+        if (!one.f.signal.aborted && !canvas.hidden && inked(canvas)) shown++;
+      }
+      expect(shown, 'in-progress frames shown during the reveal').to.be.above(3);
+    } finally {
+      delete (performance as { now?: unknown }).now;
+      window.requestAnimationFrame = raf; window.cancelAnimationFrame = cancel;
+    }
   });
 });
