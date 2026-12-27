@@ -9,7 +9,8 @@ import { base } from '../core/shared.js';
  * the thing it acts on, not in a toolbar elsewhere. Its words name the action and its object
  * ("Rerun the failed jobs…"; an ellipsis when it asks something before acting). Going somewhere is
  * a link, not a button.
- * In a form it submits or resets as a native button does, and preventDefault() on the click stops it.
+ * In a form it submits or resets as a native button does, also from click() and a <label for> it;
+ * preventDefault() on the click stops it.
  * A label is one line. Set wrap where it may be longer than a phone is wide (one with a name in it).
  * @cssprop --ma-control
  * @cssprop --ma-disabled-bg @cssprop --ma-disabled-fg @cssprop --ma-disabled-edge - how it looks disabled
@@ -76,32 +77,55 @@ export class MaButton extends LitElement {
     this.disabled = false;
     this.wrap = false;
     this._formDisabled = false;
+    this.addEventListener('click', this.#onHostClick);
+  }
+
+  /* as a native button's: the click is the inner button's, so what follows is decided as for a
+     pointer's. A change made in the same task (disabled, type) is rendered first */
+  click() {
+    if (this.isUpdatePending && (this.hasUpdated || this.isConnected)) this.performUpdate();
+    if (this.disabled || this._formDisabled) return;
+    const button = this.shadowRoot?.querySelector('button');
+    if (button) button.click(); else super.click();
+  }
+
+  /* A click on the host itself (from a <label> for it, or dispatched by a script) never passes the
+     inner button, so the browser does nothing with it: act a task later, when every listener has
+     had it */
+  #onHostClick(e: Event) {
+    /* a mouse event only, as for a native button */
+    if (!(e instanceof MouseEvent) || e.composedPath()[0] !== this) return;
+    setTimeout(() => { if (!e.defaultPrevented) this.#act(); });
   }
 
   get form(): HTMLFormElement | null { return this.#internals.form; }
   formDisabledCallback(disabled: boolean) { this._formDisabled = disabled; }
+  /* the attribute goes on or off before render(), not by Lit's reflection after it: it calls
+     formDisabledCallback, and a change to _formDisabled made while reflecting is lost, which left the
+     button disabled for good */
+  willUpdate(changed: Map<string, unknown>) { if (changed.has('disabled')) this.toggleAttribute('disabled', !!this.disabled); }
 
   /* The native button has a form of its own, in here, so the browser says when to act: its submit and
      reset events come after every click listener, the page's included, and not at all once one has
      called preventDefault(). Neither event leaves the shadow root */
   render() {
     const type = this.type === 'submit' || this.type === 'reset' ? this.type : 'button';
-    return html`<form @submit=${this.#submit} @reset=${this.#reset}><button part="control" class="sq" type=${type}
+    return html`<form @submit=${this.#own} @reset=${this.#own}><button part="control" class="sq" type=${type}
       ?disabled=${this.disabled || this._formDisabled}><slot></slot></button></form>`;
   }
 
   /* the form to act on, unless a click listener has just disabled this button */
   #owner() { return this.disabled || this._formDisabled ? null : this.#internals.form; }
-  #submit(e: Event) {
-    e.preventDefault();
+  /* the form's submit and reset events, from the inner button */
+  #own(e: Event) { e.preventDefault(); this.#act(); }
+  #act() {
     const form = this.#owner();
     if (!form) return;
-    /* its name=value goes with this submission only, as a native submit button's does */
-    if (this.name) this.#internals.setFormValue(this.value ?? '');
-    try { form.requestSubmit(); } finally { this.#internals.setFormValue(null); }
-  }
-  #reset(e: Event) {
-    e.preventDefault();
-    this.#owner()?.reset();
+    if (this.type === 'reset') form.reset();
+    else if (this.type === 'submit') {
+      /* its name=value goes with this submission only, as a native submit button's does */
+      if (this.name) this.#internals.setFormValue(this.value ?? '');
+      try { form.requestSubmit(); } finally { this.#internals.setFormValue(null); }
+    }
   }
 }

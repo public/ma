@@ -129,6 +129,10 @@ export class MaField extends LitElement {
   updated() { this.#sync(); }
   formResetCallback() { this.value = this.getAttribute('value') ?? ''; this.#clear(); }
   formDisabledCallback(disabled: boolean) { this._formDisabled = disabled; }
+  /* the attribute goes on or off before render(), not by Lit's reflection after it: it calls
+     formDisabledCallback, and a change to _formDisabled made while reflecting is lost, which left the
+     input disabled for good */
+  willUpdate(changed: Map<string, unknown>) { if (changed.has('disabled')) this.toggleAttribute('disabled', !!this.disabled); }
 
   /** refuse the current value (also for server-side refusals) */
   refuse(message: string) {

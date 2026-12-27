@@ -64,11 +64,15 @@ and not disabled, a click with `type="submit"` calls `form.requestSubmit()` and 
 `type="reset"` calls `form.reset()`; `type="button"` does nothing to the form. It acts when a native
 button would: after every `click` listener, and not at all if one of them, on the `ma-button`, an
 ancestor, the form, the `document` or the `window`, has called `preventDefault()`. Stopping
-propagation alone doesn't stop it. A submit button with a `name` sends `name=value` with the
-submission it makes (through `ElementInternals.setFormValue()`, for that submission only), as a
-native submit button does. The submit event's `submitter` is `null`: a custom element cannot be one,
-so tell submit buttons apart by name and value. A disabled `<fieldset>` around it disables it too
-(`formDisabledCallback`), without setting its `disabled` attribute.
+propagation alone doesn't stop it. `click()` from a script and a click on a `<label for>` it count
+as they do on a native button. After a label's click, or a `click` event a script dispatches on the
+element itself, it acts one task later, not before `dispatchEvent()` or `label.click()` returns. A
+submit button with a `name` sends `name=value` with the submission it makes (through
+`ElementInternals.setFormValue()`, for that submission only), as a native submit button does. The
+submit event's `submitter` is `null`: a custom element cannot be one, so tell submit buttons apart
+by name and value. For the same reason a form with `method="dialog"` closes its dialog with an empty
+`returnValue`: read the name and value in the `submit` event. A disabled `<fieldset>` around it
+disables it too (`formDisabledCallback`), without setting its `disabled` attribute.
 
 ### Attributes and properties
 
