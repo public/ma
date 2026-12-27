@@ -14,6 +14,13 @@ You need Node.js 22 or later, and Chrome or Chromium for the tests.
 npm install
 ```
 
+Light ink comes from the `wet-ink` package, pinned in `package.json` to a commit of
+[Wet Ink](https://github.com/public/pen). The pin is the full id of a commit on `main` of
+[public/pen](https://github.com/public/pen) on GitHub. It keeps installing while that `main` contains the
+commit, however far `main` moves on. Don't pin another copy of the repository: it uses SHA-256 object names,
+and npm fails to fetch (`mismatched algorithms`) a commit that only a ref other than a branch or tag points
+at, as some copies add to each merged commit.
+
 The Storybook has its own `package.json`; install it only when you need it (see below).
 
 ## Type check

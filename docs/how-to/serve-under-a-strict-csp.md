@@ -22,6 +22,8 @@ ma's site adds one hash to `style-src`, for the inline opt-in to
   `<ma-row mark>`) are shown as PNG or SVG data URLs, and light ink (`ma/ink/lite`) draws each mark
   from an SVG data URL. An ink renderer's SVG carries its styling as attributes, so it needs no
   `style-src` either. Allow `img-src 'self' data:`.
+- **Light ink's worker from your own origin.** Light ink's canvas output makes its pictures in a
+  module worker served beside its code; `script-src 'self'` covers it (or `worker-src 'self'`).
 - **Nothing for the components' styles.** Lit applies component styles as constructable
   stylesheets, and components set custom properties through `element.style.setProperty()`.
   Neither is blocked by `style-src 'self'`.

@@ -88,7 +88,10 @@ export interface MaInkRenderer {
       rejecting leaves the mark empty until it is fitted again (a coachmark still asks for its
       finished frame at the end of a reveal). */
   frame(mark: InkMark, frame: InkFrame): InkResult | Promise<InkResult>;
-  /** how long a frame may take, ms, before ma counts it as failed (default 1000) */
+  /** how long the renderer may be silent, ms, before ma counts a waiting frame as failed (default 1000): the
+      time runs from when the frame was asked for, and starts again whenever this renderer answers any frame, so
+      a frame waiting its turn behind others does not fail while they are being answered. Until its first answer
+      it has 60 s (or `timeout`, if longer), as it may still be starting */
   timeout?: number;
   /** how long ink takes to settle after the pen lifts, s (default 0, at most 2): a coachmark's reveal goes on
       asking for frames until the mark's duration plus this, and `final` is true only from then on. Under
@@ -192,9 +195,14 @@ function paint(px: InkPixels, out: HTMLCanvasElement, mark: InkMark): boolean {
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.drawImage(px, 0, 0, w, h);
   return true;
 }
+/* when each renderer last answered a frame that had to be waited for */
+const answered = new WeakMap<MaInkRenderer, number>();
+/* the silence allowed before a renderer's first answer, ms: that wait has its start in it (light ink's
+   worker to download), and a mark failed then stays hidden */
+const FIRST_ANSWER = 60_000;
 /** One frame from a renderer: what it answered, at once when it answered at once, else a promise of the
-    same; null when it threw, rejected, gave neither pixels nor SVG, took longer than its timeout or was
-    aborted. The frame's canvas is made only if the renderer reads it. */
+    same; null when it threw, rejected, gave neither pixels nor SVG, was waited for while the renderer was silent
+    for its timeout, or was aborted. The frame's canvas is made only if the renderer reads it. */
 function ask(r: MaInkRenderer, mark: InkMark, t: number, signal?: AbortSignal): Got | Promise<Got> {
   const w = Math.max(1, Math.ceil(mark.width * mark.dpr)), h = Math.max(1, Math.ceil(mark.height * mark.dpr));
   let canvas: HTMLCanvasElement | undefined, context: CanvasRenderingContext2D | null = null;
@@ -218,9 +226,20 @@ function ask(r: MaInkRenderer, mark: InkMark, t: number, signal?: AbortSignal): 
   if (!isThenable(got)) return take(got);
   const pending = Promise.resolve(got);
   return new Promise<Got>(done => {
-    const timer = setTimeout(() => { abort.abort(); done(null); }, r.timeout ?? 1000);
+    const limit = r.timeout ?? 1000, asked = performance.now();
+    const allowed = () => answered.has(r) ? limit : Math.max(limit, FIRST_ANSWER);
+    let last = false, timer = setTimeout(function late() {
+      const left = Math.max(asked, answered.get(r) ?? 0) + allowed() - performance.now();
+      /* looked at again within `limit`: a first answer meanwhile shortens what is allowed */
+      if (left > 0) { last = false; timer = setTimeout(late, Math.min(left, limit)); }
+      /* a busy page runs this timer before it has read an answer that is already there: one more turn */
+      else if (!last) { last = true; timer = setTimeout(late, Math.min(limit / 4, 250)); }
+      else { abort.abort(); done(null); }
+    }, limit);
     abort.signal.addEventListener('abort', () => { clearTimeout(timer); done(null); }, { once: true });
-    pending.then(v => { clearTimeout(timer); done(take(v)); }, () => { clearTimeout(timer); abort.abort(); done(null); });
+    /* an answer no longer wanted still shows the renderer is working */
+    const heard = () => { answered.set(r, performance.now()); clearTimeout(timer); };
+    pending.then(v => { heard(); done(take(v)); }, () => { heard(); abort.abort(); done(null); });
   });
 }
 

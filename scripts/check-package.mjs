@@ -21,7 +21,7 @@ const inApps = 'docs/how-to/use-ma-in-an-app.md';
 const notice = 'skills/ma-design-review/LICENSE-impeccable';
 const failures = [];
 try {
-  /* the checkout's files (tracked, and new ones not ignored, vendor/ included, as a clone has it),
+  /* the checkout's files (tracked, and new ones not ignored, as a clone has it),
      without dist/ or node_modules/ */
   const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
   for (const f of files) {
@@ -34,7 +34,6 @@ try {
   const [pack] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json'], { cwd: copy, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }));
   const packed = new Set(pack.files.map(f => f.path));
   if (!packed.has('dist/elements/all.js')) failures.push('dist/ is not in the package: prepack must build it');
-  for (const p of packed) if (/(^|\/)vendor(\/|$)/.test(p)) failures.push(`${p} is in the package: vendor/ is left out of it, for its size`);
   if (pkg.exports['./ma.css'] !== './src/ma.css') failures.push(`ma/ma.css must export ./src/ma.css (the <link> path the docs give), not ${pkg.exports['./ma.css']}`);
   for (const [name, target] of Object.entries(pkg.exports)) {
     const path = target.replace(/^\.\//, '');

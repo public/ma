@@ -645,7 +645,7 @@ type InkSvg = SVGSVGElement | string;   // an <svg> element, or its markup
 type InkResult = InkPixels | InkSvg;
 interface MaInkRenderer {
   frame(mark: InkMark, frame: InkFrame): InkResult | Promise<InkResult>;
-  timeout?: number;            // ms a frame may take, default 1000
+  timeout?: number;            // ms of silence while a frame waits, default 1000 (first answer: 60 s)
   settle?: number;             // s the ink takes to settle after the pen lifts, default 0, at most 2
   release?(mark: InkMark): void;
 }
@@ -721,8 +721,11 @@ renderer may answer one frame with pixels and the next with SVG.
 
 ### When a renderer fails
 
-A renderer that throws, rejects, returns anything that is neither pixels nor SVG, or takes longer than
-`timeout` ms has failed that frame. A coachmark is then hidden and asked only for its finished
+A renderer that throws, rejects, returns anything that is neither pixels nor SVG, or answers no frame
+for `timeout` ms while one is waited for has failed that frame: the time runs from when the frame was asked for, and
+starts again whenever the same renderer answers any frame, so marks queued behind one another do not fail while it is
+working through them. Before its first answer a renderer has 60 s (or `timeout`, if longer), since that wait has
+its own start in it, such as a worker to download; one that never answers fails only then. A coachmark is then hidden and asked only for its finished
 frame, at the end of its reveal (so one slow frame does not blank it); a band is hidden; a row's
 progress goes back to its ordinary bar. Each is asked again when it is fitted again (a resize, a
 new seed, a theme change, a new renderer). ma's clock goes on (`draw()` resolves and `ma-drawn`

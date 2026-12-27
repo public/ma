@@ -46,15 +46,18 @@ export function logoMarks(data, { element, width, height, dpr, surface, theme, r
   });
 }
 
+/** One layer's frame from `renderer`, in a fresh, cleared canvas of `width` by `height` px, as ma's contract for
+    frames asks (a renderer that has already drawn into a canvas need not draw into it again). */
+function layerFrame(renderer, m, t, final, width, height) {
+  const canvas = Object.assign(document.createElement('canvas'), { width, height }), context = canvas.getContext('2d');
+  context.setTransform(m.dpr, 0, 0, m.dpr, 0, 0);
+  return renderer.frame(m, { t, final, canvas, context, signal: new AbortController().signal });
+}
+
 /** One frame of the whole logo at `t` s into `out` (CSS px times dpr): every layer from `renderer`, in order. */
-export async function logoFrame(renderer, marks, layers, out, t) {
+export async function logoFrame(renderer, marks, out, t) {
   const total = Math.max(...marks.map(m => m.duration)) + settleOf(renderer);
-  const pics = [];
-  marks.forEach((m, i) => {
-    const c = layers[i], ctx = c.getContext('2d');
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height); ctx.setTransform(m.dpr, 0, 0, m.dpr, 0, 0);
-    pics.push(renderer.frame(m, { t, final: t >= total, canvas: c, context: ctx, signal: new AbortController().signal }));
-  });
+  const pics = marks.map(m => layerFrame(renderer, m, t, t >= total, out.width, out.height));
   const got = await Promise.all(pics);
   const o = out.getContext('2d');
   o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, out.width, out.height);
@@ -75,16 +78,15 @@ export function drawLogo(host, data, { renderer = inkLite(), now = () => perform
     const surface = getComputedStyle(document.body).backgroundColor;
     const still = !animate || motionCollapsed(host) || matchMedia('(prefers-reduced-motion: reduce)').matches || forcedColors();
     const marks = logoMarks(data, { element: host, width, height, dpr, surface, theme: themeOf(host), reducedMotion: still, forced: forcedColors() });
-    const layers = marks.map(() => Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height }));
     // every layer's finished picture first, so the frames of the drawing come at once
-    await Promise.all(marks.map(m => renderer.frame(m, { t: Infinity, final: true, canvas: layers[0], context: layers[0].getContext('2d'), signal: new AbortController().signal })));
+    await Promise.all(marks.map(m => layerFrame(renderer, m, Infinity, true, canvas.width, canvas.height)));
     if (id !== run) return;
     host.dataset.drawn = '';
-    if (still) { await logoFrame(renderer, marks, layers, canvas, Infinity); return; }
+    if (still) { await logoFrame(renderer, marks, canvas, Infinity); return; }
     const start = now();
     const step = async () => {
       if (id !== run) return;
-      const done = await logoFrame(renderer, marks, layers, canvas, (now() - start) / 1000);
+      const done = await logoFrame(renderer, marks, canvas, (now() - start) / 1000);
       if (!done && id === run) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);

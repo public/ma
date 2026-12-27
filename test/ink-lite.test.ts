@@ -143,6 +143,13 @@ describe('light ink (ma/ink/lite)', function (this: { timeout(ms: number): void 
       expect(got).to.be.instanceOf(output === 'canvas' ? HTMLCanvasElement : SVGSVGElement);
     });
 
+    it('answers a frame aborted before its picture is made with nothing, without rejecting', async () => {
+      const r = lite(), m = makeMark('stroke'), abort = new AbortController();
+      const got = r.frame(m, { ...frameOf(m, 0), signal: abort.signal });
+      abort.abort();
+      expect(await got).to.equal(null);
+    });
+
     it('with reduced motion, every frame is the finished mark', async () => {
       const r = lite(), m = makeMark('stroke', 'light', 1, { reducedMotion: true });
       const atStart = await draw(r, m, 0), finished = await draw(r, m);

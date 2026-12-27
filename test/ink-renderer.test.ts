@@ -5,7 +5,7 @@ import '../src/elements/ma-mark.js';
 import '../src/elements/ma-row.js';
 import type { MaCoachmark } from '../src/components/ma-coachmark.js';
 import type { MaMark } from '../src/components/ma-mark.js';
-import { setInkRenderer, inkRenderer, settleOf } from '../src/core/ink-renderer.js';
+import { setInkRenderer, inkRenderer, settleOf, inkImage } from '../src/core/ink-renderer.js';
 import { fake, solid, inked, markOf } from './ink.js';
 import type { InkMark } from '../src/core/ink-renderer.js';
 
@@ -213,11 +213,66 @@ describe('ink renderer: ma-coachmark', () => {
   });
 
   it('a frame that takes longer than the renderer\'s timeout: the mark shows nothing', async () => {
-    const r = fake(() => new Promise(() => {}), 40);
+    let hang = false;
+    const r = fake((m, f) => hang ? new Promise(() => {}) : later(0, undefined).then(() => { solid(f.context, m, f.t); return f.canvas; }), 40);
+    await settled(await fixture<MaCoachmark>(html`<ma-coachmark shape="under" seed="a0" .renderer=${r}>runner-2</ma-coachmark>`));
+    await aTimeout(20);
+    hang = true; r.frames.length = 0;
     const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="under" seed="a" .renderer=${r}>runner-3 is back</ma-coachmark>`);
     await settled(el); await aTimeout(90);
     expect(r.frames.length).to.be.at.least(1);
     expect(canvasOf(el).hidden).to.be.true;
+  });
+
+  it('marks queued behind one another are not failed while the renderer goes on answering; then a hung one is', async () => {
+    /* one frame at a time, as a renderer with one worker: six take 360 ms, well over the timeout */
+    let queue: Promise<unknown> = Promise.resolve(), hang = false;
+    const r = fake((m, f) => hang ? new Promise(() => {}) : queue = queue.then(() => later(60, undefined)).then(() => { solid(f.context, m, f.t); return f.canvas; }), 150);
+    const p = await fixture(html`<div>${[1, 2, 3, 4, 5, 6].map(i => html`<ma-coachmark shape="under" seed=${'q' + i} .renderer=${r}>runner-${i}</ma-coachmark>`)}</div>`);
+    const all = [...p.querySelectorAll('ma-coachmark')];
+    await aTimeout(1300);
+    expect(all.map(el => canvasOf(el).hidden)).to.deep.equal(all.map(() => false));
+    hang = true;
+    const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="under" seed="h" .renderer=${r}>runner-7</ma-coachmark>`);
+    await settled(el); await aTimeout(250);
+    expect(canvasOf(el).hidden).to.be.true;
+  });
+
+  /* one frame at a time, `ms` each, as a renderer with one worker */
+  const oneByOne = (ms: number, timeout: number) => {
+    let queue: Promise<unknown> = Promise.resolve();
+    return fake((m, f) => queue = queue.then(() => later(ms, undefined)).then(() => { solid(f.context, m, f.t); return f.canvas; }), timeout);
+  };
+
+  it('answers to frames no longer wanted count too: marks behind removed ones are still shown', async () => {
+    const r = oneByOne(60, 150);
+    const p = await fixture(html`<div>${[1, 2, 3, 4, 5, 6].map(i => html`<ma-coachmark shape="under" seed=${'d' + i} .renderer=${r}>runner-${i}</ma-coachmark>`)}</div>`);
+    const all = [...p.querySelectorAll('ma-coachmark')];
+    await settled(all[5]);
+    all.slice(0, 4).forEach(el => el.remove());
+    await aTimeout(1300);
+    expect(all.slice(4).map(el => canvasOf(el).hidden)).to.deep.equal([false, false]);
+  });
+
+  it('a first answer that comes well after the timeout loses no mark: the renderer may still be starting', async () => {
+    /* as a worker still downloading: nothing is answered for 400 ms, then one frame after another */
+    let queue: Promise<unknown> = later(400, undefined);
+    const r = fake((m, f) => queue = queue.then(() => later(10, undefined)).then(() => { solid(f.context, m, f.t); return f.canvas; }), 100);
+    const p = await fixture(html`<div>${[1, 2, 3].map(i => html`<ma-coachmark shape="under" seed=${'s' + i} .renderer=${r}>runner-${i}</ma-coachmark>`)}</div>`);
+    await aTimeout(900);
+    expect([...p.querySelectorAll('ma-coachmark')].map(el => canvasOf(el).hidden)).to.deep.equal([false, false, false]);
+  });
+
+  it('an answer that is there when a busy page reaches the timer is not lost', async () => {
+    const seen = fake();
+    await settled(await fixture<MaCoachmark>(html`<ma-coachmark shape="under" seed="b" .renderer=${seen}>runner-1</ma-coachmark>`));
+    const r = fake((m, f) => later(120, undefined).then(() => { solid(f.context, m, f.t); return f.canvas; }), 100);
+    await inkImage(r, seen.marks.at(-1)!);   // answered once, so `timeout` is what counts
+    const got = inkImage(r, seen.marks.at(-1)!);
+    /* holds the page past both the timeout and the answer */
+    const until = performance.now() + 250;
+    while (performance.now() < until) ;
+    expect(await got).to.contain('data:image/png');
   });
 
   it('in forced colours the renderer is still asked, told so, and given the system colour', async () => {
@@ -459,5 +514,77 @@ describe('ink renderer: ma-row mark', () => {
     expect(r.marks.map(m => m.element)).to.deep.equal([g.querySelector('ma-row')]);
     expect(getComputedStyle(strokeOf(g)).backgroundImage).to.match(/^url\(/);
     expect(strokeOf(h)).to.equal(null); expect(barOf(h)).to.not.equal(null);
+  });
+});
+
+/* setTimeout and performance.now held by the test, so that a minute passes at once */
+async function onFakeClock(run: (tick: (ms: number) => Promise<void>) => Promise<void>) {
+  const set = window.setTimeout, clear = window.clearTimeout, read = performance.now;
+  const timers = new Map<number, { at: number; fn: () => void }>();
+  let now = performance.now(), id = 1e9;
+  window.setTimeout = ((fn: () => void, ms = 0) => { timers.set(++id, { at: now + ms, fn }); return id; }) as typeof window.setTimeout;
+  window.clearTimeout = ((n: number) => { if (!timers.delete(n)) clear(n); }) as typeof window.clearTimeout;
+  performance.now = () => now;
+  const tick = async (ms: number) => {
+    const until = now + ms;
+    for (;;) {
+      const next = [...timers].filter(([, t]) => t.at <= until).sort((a, b) => a[1].at - b[1].at)[0];
+      if (!next) break;
+      timers.delete(next[0]); now = next[1].at; next[1].fn();
+    }
+    now = until;
+    for (let i = 0; i < 10; i++) await null;
+  };
+  try { await run(tick); }
+  finally { window.setTimeout = set; window.clearTimeout = clear; performance.now = read; }
+}
+
+describe('a renderer that is slow to start', () => {
+  const mark = async () => {
+    const seen = fake();
+    await settled(await fixture<MaCoachmark>(html`<ma-coachmark shape="under" seed="c" .renderer=${seen}>runner-1</ma-coachmark>`));
+    return seen.marks.at(-1)!;
+  };
+  /* a renderer whose frames the test answers, and what each asked for came to */
+  const held = (m: InkMark) => {
+    const answers: (() => void)[] = [], came: (string | null | undefined)[] = [];
+    const r = fake((mk, f) => new Promise(done => answers.push(() => { solid(f.context, mk, mk.duration); done(f.canvas); })), 3000);
+    const ask = () => { const i = came.push(undefined) - 1; void Promise.resolve(inkImage(r, m)).then(v => came[i] = v); };
+    return { answers, came, ask };
+  };
+
+  it('a first answer 30 s on is used, for every frame waiting', async () => {
+    const { answers, came, ask } = held(await mark());
+    await onFakeClock(async tick => {
+      ask(); ask();
+      await tick(30_000);
+      expect(came).to.deep.equal([undefined, undefined]);
+      answers.forEach(a => a()); await tick(0);
+      expect(came.every(v => v?.includes('data:image/png'))).to.be.true;
+    });
+  });
+
+  it('one that never answers fails after 60 s', async () => {
+    const { came, ask } = held(await mark());
+    await onFakeClock(async tick => {
+      ask();
+      await tick(59_000);
+      expect(came).to.deep.equal([undefined]);
+      await tick(2000);
+      expect(came).to.deep.equal([null]);
+    });
+  });
+
+  it('once it has answered, silence counts for `timeout` again, also for frames asked before', async () => {
+    const { answers, came, ask } = held(await mark());
+    await onFakeClock(async tick => {
+      ask(); ask();
+      await tick(10_000);
+      answers[0](); await tick(0);
+      await tick(2900);
+      expect(came[1]).to.be.undefined;
+      await tick(1000);
+      expect(came[1]).to.be.null;
+    });
   });
 });
