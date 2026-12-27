@@ -71,7 +71,8 @@ submit button with a `name` sends `name=value` with the submission it makes (thr
 `ElementInternals.setFormValue()`, for that submission only), as a native submit button does. The
 submit event's `submitter` is `null`: a custom element cannot be one, so tell submit buttons apart
 by name and value. For the same reason a form with `method="dialog"` closes its dialog with an empty
-`returnValue`: read the name and value in the `submit` event. A disabled `<fieldset>` around it
+`returnValue`: read the name and value in the `submit` event. Enter in a native field doesn't count it
+as a submit button either: see Enter under [ma-field](#ma-field). A disabled `<fieldset>` around it
 disables it too (`formDisabledCallback`), without setting its `disabled` attribute.
 
 ### Attributes and properties
@@ -174,7 +175,7 @@ implicit submission can't reach into the shadow root, so the field does it):
   more than one field that blocks implicit submission. Native inputs and `ma-field`s count alike, by
   type (`text`, `search`, `url`, `tel`, `email`, `password`, `number`, `date`, `month`, `week`,
   `time`, `datetime-local`), disabled or not. Enter in a native input doesn't count `ma-field`s, so a
-  form that mixes the two should have a submit button.
+  form that mixes the two should have a native submit button.
 - The form validates as for a click on the button, and `novalidate` and `formnovalidate` count.
 - To stop it, call `preventDefault()` on `keydown`, on the field, its form or the document. A
   `keypress` listener runs too late. With a submit button, `preventDefault()` on the `click` it gets
@@ -183,6 +184,10 @@ implicit submission can't reach into the shadow root, so the field does it):
   the control (`button`, `submit`, `reset`, `file`, `color`, `image`). A held Enter repeats.
 
 With an `ma-button`, as for any click on it, the submit event's `submitter` is `null`.
+
+The browser doesn't count an `ma-button` as a submit button, so in a form with several native text
+fields and only an `ma-button`, Enter in a native field does nothing. Use a native submit button
+there: `<button class="ma-btn">`.
 
 ### Attributes and properties
 

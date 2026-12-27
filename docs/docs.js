@@ -65,10 +65,40 @@ export const Runs = {
 };
 export const fmt = ms => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`; };
 
-/* configure: token overrides chosen in the configure room apply in every room */
-export function saveToken(name, value) { const k = 'ma-docs-token' + name; value ? localStorage.setItem(k, value) : localStorage.removeItem(k); }
+/* configure: token overrides chosen in the configure room apply in every room. A custom property
+   takes any text, so a value is read back as a real property of the token's type, then held to
+   limits the example pages stay usable within */
+const key = name => 'ma-docs-token' + name;
+const computed = (property, value) => {
+  const around = html.appendChild(document.createElement('i')), probe = around.appendChild(document.createElement('i'));
+  around.style.color = 'rgb(1, 2, 3)'; probe.style[property] = value;
+  const result = getComputedStyle(probe)[property];
+  around.remove();
+  return result;
+};
+/* var() is out for numbers: the scale is made from them, so one could refer to itself */
+const between = (property, value, min, max) => { const n = parseFloat(computed(property, value)); return !/var\(/i.test(value) && n >= min && n <= max; };
+/* rem follows the reader's text size, so the unit's limits are half to one and a half times the
+   root size, or 8px to 24px */
+const unit = v => { const root = parseFloat(getComputedStyle(html).fontSize); return between('scrollMarginTop', v, Math.min(8, root / 2), Math.max(24, root * 1.5)); };
+const TOKENS = {
+  '--ma-ratio': ['Use a number from 1 to 1.8', v => between('flexGrow', v, 1, 1.8)],
+  '--ma-unit': ['Use a length from 0.5rem to 1.5rem, or 8px to 24px', unit],
+  '--ma-columns': ['Use a whole number from 6 to 16', v => between('zIndex', v, 6, 16)],
+  /* a var() that leads nowhere is read back as the colour around it; one that leads back to
+     --ma-a (itself, or --ma-focus, which is made from it) would leave no colour at all */
+  '--ma-a': ['Use a CSS colour, such as #ff48b0', v => CSS.supports('color', v) && !/^(initial|inherit|unset|revert|revert-layer)$/i.test(v)
+    && !/var\(\s*--ma-(a|focus)\s*[,)]/i.test(v)
+    && !(/var\(/i.test(v) && computed('color', v) === 'rgb(1, 2, 3)')],
+};
+/** why the token can't take the value, or '' when it can; empty means the default */
+export const refusal = (name, value) => !value || TOKENS[name][1](value) ? '' : TOKENS[name][0];
+export const savedToken = name => localStorage.getItem(key(name));
+export function saveToken(name, value) { value ? localStorage.setItem(key(name), value) : localStorage.removeItem(key(name)); }
 export function applyTokens() {
-  for (const k of Object.keys(localStorage).filter(k => k.startsWith('ma-docs-token'))) html.style.setProperty(k.slice('ma-docs-token'.length), localStorage.getItem(k));
-  for (const n of ['--ma-ratio', '--ma-unit', '--ma-columns', '--ma-a']) if (!localStorage.getItem('ma-docs-token' + n)) html.style.removeProperty(n);
+  for (const name of Object.keys(TOKENS)) {
+    const v = savedToken(name);
+    if (v && !refusal(name, v)) html.style.setProperty(name, v); else html.style.removeProperty(name);
+  }
 }
 applyTokens();
