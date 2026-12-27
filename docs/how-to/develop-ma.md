@@ -126,6 +126,14 @@ npm run check:site
 It fails on a link to `/` or out of the site, a link to a file that isn't there, and a page without
 its CSP.
 
+```sh
+npm run check:width
+```
+
+This one opens every page of the built site's docs in Chromium (`CHROME_PATH`) 320px wide, and
+305px wide, what a classic scrollbar leaves of a 320px window. It fails on a page that scrolls sideways and on a
+corridor that cuts off a link.
+
 ## How the site goes live
 
 A push to main runs `.github/workflows/pages.yml` on GitHub, which builds the site, checks it and
@@ -156,6 +164,7 @@ npm test
 (cd storybook && npm ci --offline --ignore-scripts)
 node scripts/site.mjs
 npm run check:site
+npm run check:width
 ```
 
 `check:reference` fails if docs/reference/components.md leaves out a component or anything one

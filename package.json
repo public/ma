@@ -15,6 +15,7 @@
     "check:reference": "node scripts/check-reference.mjs",
     "check:package": "node scripts/check-package.mjs",
     "check:site": "node scripts/check-site.mjs",
+    "check:width": "node scripts/check-width.mjs",
     "design-md": "web-test-runner scripts/design-md.test.ts"
   },
   "license": "MIT",
@@ -31,6 +32,7 @@
     "@web/test-runner-commands": "^1.1.0",
     "esbuild": "0.28.2",
     "marked": "18.3.0",
+    "puppeteer-core": "25.19.0",
     "typescript": "^7.0.2"
   },
   "private": true,

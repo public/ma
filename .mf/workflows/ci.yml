@@ -24,3 +24,5 @@ jobs:
           (cd storybook && npm ci --offline --ignore-scripts)
           node scripts/site.mjs
           npm run check:site
+      - name: No docs page scrolls sideways at 320px, or cuts off a corridor link
+        run: npm run check:width

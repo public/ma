@@ -83,11 +83,11 @@ const between = (property, value, min, max) => { const n = parseFloat(computed(p
 const unit = v => { const root = parseFloat(getComputedStyle(html).fontSize); return between('scrollMarginTop', v, Math.min(8, root / 2), Math.max(24, root * 1.5)); };
 const TOKENS = {
   '--ma-ratio': ['Use a number from 1 to 1.8', v => between('flexGrow', v, 1, 1.8)],
-  '--ma-unit': ['Use a length from 0.5rem to 1.5rem, or 8px to 24px', unit],
+  '--ma-unit': ['Use 0.5–1.5rem, or 8–24px', unit],
   '--ma-columns': ['Use a whole number from 6 to 16', v => between('zIndex', v, 6, 16)],
   /* a var() that leads nowhere is read back as the colour around it; one that leads back to
      --ma-a (itself, or --ma-focus, which is made from it) would leave no colour at all */
-  '--ma-a': ['Use a CSS colour, such as #ff48b0', v => CSS.supports('color', v) && !/^(initial|inherit|unset|revert|revert-layer)$/i.test(v)
+  '--ma-a': ['Use a colour, like #ff48b0', v => CSS.supports('color', v) && !/^(initial|inherit|unset|revert|revert-layer)$/i.test(v)
     && !/var\(\s*--ma-(a|focus)\s*[,)]/i.test(v)
     && !(/var\(/i.test(v) && computed('color', v) === 'rgb(1, 2, 3)')],
 };

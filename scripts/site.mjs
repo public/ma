@@ -67,7 +67,12 @@ const slug = t => t.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^\p{L}\p{N}\
 marked.use({
   gfm: true,
   renderer: {
-    heading({ tokens, depth }) { const t = this.parser.parseInline(tokens); return `<h${depth} id="${slug(t)}">${t}</h${depth}>\n`; },
+    heading({ tokens, depth }) {
+      const t = this.parser.parseInline(tokens);
+      // a line may break after a slash between words (typography/layout), outside tags
+      const text = t.replace(/<[^>]*>|(?<=\w)\/(?=\w)/g, m => m === '/' ? '/<wbr>' : m);
+      return `<h${depth} id="${slug(t)}">${text}</h${depth}>\n`;
+    },
     link({ href, title, tokens }) {
       const text = this.parser.parseInline(tokens);
       // the site's own address, which Markdown needs on GitHub, stays on the site that serves the page
@@ -101,7 +106,7 @@ function markdown(dir) {
 <script type="module" src="${base}docs/docs.js" blocking="render"></script>
 </head>
 <body class="ma-light">
-<header class="corridor" data-ma-corridor><b><a href="${base}">ma</a></b><nav><a href="${base}docs/"${rel === 'README.md' ? ' aria-current=page' : ''}>docs</a><a href="${base}docs/rooms.html">examples</a><a href="${base}storybook/">storybook</a></nav><span></span></header>
+<header class="corridor ma-dark" data-ma-corridor><b><a href="${base}">ma</a></b><nav><a href="${base}docs/"${rel === 'README.md' ? ' aria-current=page' : ''}>docs</a><a href="${base}docs/rooms.html">examples</a><a href="${base}storybook/">storybook</a></nav><span></span></header>
 <main class="ma-grid">
 <article class="doc ma-sub"><p class="eyebrow">${esc(kind)}</p>
 ${marked.parse(md)}</article>

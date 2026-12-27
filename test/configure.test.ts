@@ -35,9 +35,9 @@ const clear = () => Object.keys(localStorage).filter(k => k.startsWith(KEY)).for
 
 const REFUSED: Record<string, [string, string[]]> = {
   '--ma-ratio': ['Use a number from 1 to 1.8', ['garbage', '0', '-1.5', '40', '1.5px', 'inherit', 'var(--ma-ratio)']],
-  '--ma-unit': ['Use a length from 0.5rem to 1.5rem, or 8px to 24px', ['garbage', '0', '-1rem', '400px', '15', '15%', '100%', 'initial', 'var(--ma-r3)', '1rem !important']],
+  '--ma-unit': ['Use 0.5–1.5rem, or 8–24px', ['garbage', '0', '-1rem', '400px', '15', '15%', '100%', 'initial', 'var(--ma-r3)', '1rem !important']],
   '--ma-columns': ['Use a whole number from 6 to 16', ['garbage', '0', '-12', '1000', '12.5', '12px', 'unset']],
-  '--ma-a': ['Use a CSS colour, such as #ff48b0', ['garbage', '12', '#ff48b', 'inherit', 'var(--nothing)', 'var(--ma-a)', 'var(--ma-focus)', 'var(--ma-a, red)', 'var(--ma-b, var(--ma-a))']],
+  '--ma-a': ['Use a colour, like #ff48b0', ['garbage', '12', '#ff48b', 'inherit', 'var(--nothing)', 'var(--ma-a)', 'var(--ma-focus)', 'var(--ma-a, red)', 'var(--ma-b, var(--ma-a))']],
 };
 const TAKEN: Record<string, string[]> = {
   '--ma-ratio': ['1', '1.25', '1.8', 'calc(1 + 0.5)'],
@@ -129,7 +129,7 @@ describe('the configure page', function (this: { timeout(ms: number): void }) {
     const doc = await open('configure'), f = field(doc, '--ma-unit');
     await settle();
     expect(f.hasAttribute('data-jolt')).to.equal(false);
-    expect([f.value, f.refused, message(f), applied(doc, '--ma-unit')]).to.deep.equal(['garbage', true, 'Use a length from 0.5rem to 1.5rem, or 8px to 24px', '']);
+    expect([f.value, f.refused, message(f), applied(doc, '--ma-unit')]).to.deep.equal(['garbage', true, 'Use 0.5–1.5rem, or 8–24px', '']);
   });
 
   it('Reset works by mouse while a changed value is still in its field', async () => {
