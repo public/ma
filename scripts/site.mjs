@@ -3,14 +3,15 @@
 // a path (package.json's "homepage"), so its own links are all relative: the same files work at
 // a host's root too.
 //
-// Each page carries a CSP in a meta tag that allows no inline script or style, so the pages'
-// scripts are bundled here (lit included) and the docs' import map, which only the development
-// server needs, is taken out. `--no-storybook` leaves the Storybook out (it needs
+// Each page carries a CSP in a meta tag that allows no inline script and, on ma's own pages, one
+// inline style (OPT_IN, by its hash), so the pages' scripts are bundled here (lit included) and the
+// docs' import map, which only the development server needs, is taken out. `--no-storybook` leaves the Storybook out (it needs
 // storybook/node_modules).
 import { build } from 'esbuild';
 import { marked } from 'marked';
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { join, relative, dirname } from 'node:path';
 
 const root = new URL('..', import.meta.url).pathname;
@@ -18,16 +19,22 @@ const out = join(root, 'dist-site');
 const storybook = !process.argv.includes('--no-storybook');
 const { homepage } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 
+// ma's pages opt in to view transitions in rooms.css, which can arrive after the parser has reached
+// <body>; Chromium then skips the transition. So each page of the built site says it inline too.
+const OPT_IN = '@view-transition{navigation:auto}';
+
 // The policies. A meta tag can't say frame-ancestors, and governs only what comes after it.
 const CSP = {
-  // ma's own pages: no inline script or style at all.
-  pages: "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",
+  // ma's own pages: no inline script, and no inline style but OPT_IN.
+  pages: `default-src 'self'; script-src 'self'; style-src 'self' 'sha256-${createHash('sha256').update(OPT_IN).digest('base64')}'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'`,
   // Storybook's generated pages carry inline scripts and styles, and frame each other.
   storybook: "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
 };
 function withCsp(html, policy) {
   if (!html.includes('<head>')) throw new Error('site: a page without <head>');
-  return html.replace('<head>', `<head>\n<meta http-equiv="Content-Security-Policy" content="${policy}">`);
+  // the Storybook's pages opt in through its own head (storybook/.storybook/manager-head.html)
+  const style = policy === CSP.pages ? `\n<style>${OPT_IN}</style>` : '';
+  return html.replace('<head>', `<head>\n<meta http-equiv="Content-Security-Policy" content="${policy}">${style}`);
 }
 
 if (!existsSync(join(root, 'dist/elements'))) throw new Error('site: no dist/: run `npm run build` first');

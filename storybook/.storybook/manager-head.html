@@ -1,0 +1,9 @@
+<!-- ma's pages ask for a view transition (src/styles/rooms.css). Chromium logs an error in a page
+     they lead to that doesn't opt in too. So the Storybook opts in, and looks as it did: nothing
+     animates, nothing of the page left behind stays up, and leaving the Storybook skips it. -->
+<style>
+  @view-transition { navigation: auto; }
+  ::view-transition-group(*), ::view-transition-new(*) { animation: none; }
+  ::view-transition-old(*) { display: none; }
+</style>
+<script>addEventListener('pageswap', e => e.viewTransition?.skipTransition());</script>

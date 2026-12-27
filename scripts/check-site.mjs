@@ -1,6 +1,9 @@
 // The built site (dist-site/, from `npm run site`) works below a path as well as at a host's root:
 // every link of its own is relative and leads to a file that is there,
-// and each page carries its CSP before anything the policy governs.
+// each page carries its CSP before anything the policy governs, and each opts in to view transitions
+// (Chromium logs an error in a page without that, reached from one with it). ma's own pages do so
+// inline too, where a late stylesheet can't be too late for it, under a CSP that allows that style.
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 
@@ -40,6 +43,14 @@ for (const name of readdirSync(site, { recursive: true })) {
     if (name.endsWith('.html')) {
       pages++;
       if (!/<head>\s*<meta http-equiv="Content-Security-Policy" content="default-src 'self'; [^"]+">/.test(text)) found.push(`${name}: no CSP at the start of its head`);
+      // iframe.html is only ever a frame
+      if (name === 'storybook/index.html') {
+        if (!/<style>[^<]*@view-transition\s*\{\s*navigation:\s*auto/.test(text)) found.push(`${name}: does not opt in to view transitions`);
+      } else if (!name.startsWith('storybook/')) {
+        const [, policy, style] = text.match(/<head>\s*<meta [^>]*content="([^"]+)">\s*<style>(@view-transition\{navigation:auto\})<\/style>/) ?? [];
+        if (!style) found.push(`${name}: no inline opt-in to view transitions after its CSP`);
+        else if (!policy.includes(`style-src 'self' 'sha256-${createHash('sha256').update(style).digest('base64')}';`)) found.push(`${name}: its CSP does not allow its inline style`);
+      }
     }
   } else if (name.endsWith('.css')) cssLinks(file, text);
   // the Storybook's own prebuilt manager holds sample code that only looks like imports

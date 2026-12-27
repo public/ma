@@ -10,6 +10,9 @@ This is the policy ma's own site uses:
 default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
 ```
 
+ma's site adds one hash to `style-src`, for the inline opt-in to
+[page transitions](move-between-pages.md#before-you-start).
+
 ## What ma needs from the policy
 
 - **Fonts from your own origin.** ma's fonts are files in `src/fonts/`, loaded by `ma.css`:

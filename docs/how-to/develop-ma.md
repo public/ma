@@ -103,7 +103,8 @@ npm run site
 
 This builds `dist/`, then `scripts/site.mjs` writes the homepage, the docs (the example pages and
 these Markdown pages) and the Storybook into `dist-site/`, with every page's script bundled and a
-strict CSP in every page. It needs the Storybook installed; leave the Storybook out with:
+strict CSP in every page. ma's own pages also opt in to view transitions in an inline `<style>`,
+which the CSP allows by its hash. It needs the Storybook installed; leave the Storybook out with:
 
 ```sh
 npm run site -- --no-storybook
@@ -123,8 +124,9 @@ site (with the Storybook in it) with:
 npm run check:site
 ```
 
-It fails on a link to `/` or out of the site, a link to a file that isn't there, and a page without
-its CSP.
+It fails on a link to `/` or out of the site, a link to a file that isn't there, a page without
+its CSP, and a page that doesn't opt in to view transitions (ma's own pages inline, under a CSP that
+allows it).
 
 ```sh
 npm run check:width
