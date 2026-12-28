@@ -193,22 +193,28 @@ older ma on top; if two pushes race, the loser re-reads the branch and adds its 
 ## How a release is made
 
 A maintainer with write access to main releases ma by merging a commit that changes the version in
-`package.json` and adds short notes in `releases/<version>.md` (what is new, what breaks, what to
-change in an app). Do that when main has something apps should pick up, not on every merge; a fix is
-a new version, never a replacement. `0.0.0` never makes a release.
+`package.json` to a plain `x.y.z` version (no pre-release) and adds short notes in
+`releases/<version>.md` (what is new, what breaks, what to change in an app). Do that when main has
+something apps should pick up, not on every merge; a fix is a new version, never a replacement.
+`0.0.0` never makes a release.
 
 The release job in `.github/workflows/package.yml` runs `scripts/publish-release.mjs` with the
 tarball the read-only build job packed (no npm, and nothing out of the tarball runs). It checks
 whether the version in main's `package.json` already has a published release: if so it leaves it
 untouched and passes, so a push without a version change makes no release. Otherwise it fails if
-the version has no notes, deletes any leftover draft release with tag `v<version>` (a draft was
-never public), makes a fresh draft release at the built commit, uploads the tarball, checks its
-sha256, then publishes it; GitHub makes the tag when the draft is published, and immutable releases
-need the file before publishing. A run that breaks off leaves nothing public, and the next run
-deletes its draft and makes the version's release. A published release and its file are never
-changed; a tag pointing at another commit stops the run and says to delete the tag, since tags never
-move. `check:package` also fails before merge if a version other than `0.0.0` has no non-empty
-`releases/<version>.md`.
+the version is not plain `x.y.z` or has no notes, deletes any leftover draft release with tag
+`v<version>` (a draft was never public), makes a fresh draft release at the built commit, uploads
+the tarball, checks its sha256, then publishes it without making it GitHub's latest release (GitHub
+chooses latest by version). GitHub makes the tag when the draft is published, and immutable releases
+need the file before publishing; after publishing, the script fails unless GitHub's answer reports
+`immutable: true`, naming the setting. A run that breaks off leaves nothing public, and the next
+run deletes its draft and makes the version's release. If publishing answers with an error, the
+script reads the release again and ends green when the tag and file are right, so it never tells
+anyone to delete a live release. A published release and its file are never changed; a tag pointing
+at another commit stops the run and says to delete the tag and run the workflow on main
+(`workflow_dispatch`), since tags never move and re-running an old commit's run fails after the
+workflow changes on main. `check:package` also fails before merge if a version other than `0.0.0`
+has no non-empty `releases/<version>.md`.
 
 Release immutability must be on in GitHub's settings (Settings > General > Releases) before a
 version is released.
@@ -245,8 +251,10 @@ throwaway bare repository (the first run creates `package`, the next adds one co
 older main changes nothing, main is untouched) and checks that it refuses to run `npm pack` while a
 GitHub token is set (the workflow packs in a read-only job). `publish-release.mjs` is run against a
 stand-in GitHub API for a new version, no version change, an existing published release (with a
-stray draft beside it), missing notes, wrong checksums, a run that broke off after the draft (its
-draft is replaced), and a tarball that tries to run something.
+stray draft beside it), missing notes, a version that is not `x.y.z`, wrong checksums, a run that
+broke off after the draft (its draft is replaced), a tag pointing at another commit, a publish
+error after the release went out, a release not reported immutable, a 422's code and message, and a
+tarball that tries to run something.
 Run the same commands before you push.
 
 ## Check it worked

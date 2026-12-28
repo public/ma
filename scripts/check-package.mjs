@@ -356,9 +356,11 @@ console.log('app exports ok');
     }
   }
   /* publish-release.mjs against a stand-in GitHub API: new version, no version change / existing
-     published release (left untouched, green), 0.0.0, missing notes, wrong checksums (local and
-     uploaded), a run that broke off after the draft (resumed by the next run, and a wrong attached
-     asset left alone), and a tarball that tries to run something */
+     published release (left untouched, green), 0.0.0, missing notes, a version that is not x.y.z,
+     wrong checksums (local and uploaded), a run that broke off after the draft (its draft is
+     replaced), a tag pointing at another commit, publish error after the release went out, a
+     release not reported immutable, a 422 with code and message, and a tarball that tries to run
+     something */
   const releaseWork = join(work, 'release-check');
   const releaseRepo = join(releaseWork, 'repo');
   mkdirSync(join(releaseRepo, 'scripts'), { recursive: true });
@@ -393,6 +395,7 @@ console.log('app exports ok');
     revs.v040 = addVersion('0.4.0');
     revs.v050 = addVersion('0.5.0');
     revs.v060 = addVersion('0.6.0');
+    revs.v070 = addVersion('0.7.0-rc.1');
 
     const makeTarball = (version, filename, extra = null) => {
       const dir = join(releaseWork, 'tars', filename.replace(/\.tgz$/, ''));
@@ -411,7 +414,7 @@ console.log('app exports ok');
     const t040 = makeTarball('0.4.0', 'ma-0.4.0.tgz');
     const t050 = makeTarball('0.5.0', 'ma-0.5.0.tgz');
 
-    let serverState = { releases: [], tags: {}, wrongDigest: false };
+    let serverState = { releases: [], tags: {}, wrongDigest: false, immutable: true, failPublishAfterApply: false, create422: null };
     let requestLog = [];
     const server = createServer((req, res) => {
       const chunks = [];
@@ -435,12 +438,13 @@ console.log('app exports ok');
           return;
         }
         if (req.method === 'POST' && path === '/repos/public/ma/releases') {
+          if (state.create422) { send(422, state.create422); return; }
           const data = JSON.parse(body.toString('utf8'));
           const id = 500 + state.releases.length + 1;
           const release = {
             id, tag_name: data.tag_name, target_commitish: data.target_commitish, name: data.name,
             body: data.body, draft: true, assets: [],
-            html_url: `https://github.com/public/ma/releases/tag/${data.tag_name}`,
+            html_url: `https://github.com/public/ma/releases/tag/untagged-draft-${id}`,
             upload_url: `http://127.0.0.1:${server.address().port}/uploads/repos/public/ma/releases/${id}/assets{?name,label}`,
           };
           state.releases.push(release);
@@ -480,6 +484,12 @@ console.log('app exports ok');
           return;
         }
         const releaseMatch = /^\/repos\/public\/ma\/releases\/(\d+)$/.exec(path);
+        if (req.method === 'GET' && releaseMatch) {
+          const release = state.releases.find(r => r.id === Number(releaseMatch[1]));
+          if (!release) { send(404, { message: 'Not Found' }); return; }
+          send(200, release);
+          return;
+        }
         if (req.method === 'DELETE' && releaseMatch) {
           const index = state.releases.findIndex(r => r.id === Number(releaseMatch[1]));
           if (index === -1) { send(404, { message: 'Not Found' }); return; }
@@ -495,7 +505,13 @@ console.log('app exports ok');
           if (typeof data.name === 'string') release.name = data.name;
           if (typeof data.body === 'string') release.body = data.body;
           if (typeof data.target_commitish === 'string') release.target_commitish = data.target_commitish;
-          if (data.draft === false) release.draft = false;
+          if (data.draft === false) {
+            release.draft = false;
+            release.html_url = `https://github.com/public/ma/releases/tag/${release.tag_name}`;
+            if (!(release.tag_name in state.tags)) state.tags[release.tag_name] = release.target_commitish;
+            if (state.immutable !== undefined) release.immutable = state.immutable;
+          }
+          if (state.failPublishAfterApply && data.draft === false) { send(502, { message: 'Server Error' }); return; }
           send(200, release);
           return;
         }
@@ -506,7 +522,7 @@ console.log('app exports ok');
     const port = server.address().port;
     const uploadUrl = id => `http://127.0.0.1:${port}/uploads/repos/public/ma/releases/${id}/assets{?name,label}`;
     const resetApi = (overrides = {}) => {
-      serverState = { releases: [], tags: {}, wrongDigest: false, ...overrides };
+      serverState = { releases: [], tags: {}, wrongDigest: false, immutable: true, failPublishAfterApply: false, create422: null, ...overrides };
       requestLog = [];
     };
     const releaseRun = async (main, tarball, sha) => {
@@ -545,6 +561,12 @@ console.log('app exports ok');
         if (released.body !== notesFor('0.1.0')) failures.push('publish-release new version notes are not releases/0.1.0.md');
         if (!released.assetBytes || !released.assetBytes.equals(readFileSync(t010.file))) failures.push('publish-release new version uploaded the wrong bytes');
         if (released.assets?.[0]?.name !== 'ma-0.1.0.tgz') failures.push(`publish-release new version asset is named ${released.assets?.[0]?.name}`);
+        mention('new version', result.stdout, ['published', 'v0.1.0', released.html_url]);
+        if (result.stdout.includes('untagged-draft')) failures.push('publish-release logged the draft URL instead of the publish answer URL');
+        const publishCall = requestLog.find(r => r.method === 'PATCH' && r.path === `/repos/public/ma/releases/${released.id}`);
+        if (!publishCall || JSON.parse(publishCall.body.toString() || '{}').make_latest !== 'legacy') {
+          failures.push('publish-release did not ask for make_latest legacy when publishing');
+        }
       }
       const order = requestLog.map(r => `${r.method} ${r.path}`);
       const createAt = order.findIndex(x => x === 'POST /repos/public/ma/releases');
@@ -553,6 +575,47 @@ console.log('app exports ok');
       if (!(createAt !== -1 && uploadAt > createAt && publishAt > uploadAt)) {
         failures.push(`publish-release did not create draft, upload, then publish: ${order.join(' -> ')}`);
       }
+
+      /* publishing answers with an error after the release went out: read it back and end green */
+      resetApi({ failPublishAfterApply: true });
+      result = await releaseRun(revs.v010, t010, t010.sha);
+      if (!result.ok) failures.push(`publish-release publish error after release went out failed:\n${result.stderr.trim()}`);
+      mention('publish error after going out', result.stdout, ['published', 'v0.1.0', 'https://github.com/public/ma/releases/tag/v0.1.0']);
+      const liveAfterError = serverState.releases.find(r => r.tag_name === 'v0.1.0');
+      if (!liveAfterError || liveAfterError.draft !== false) failures.push('publish-error test did not leave a published release');
+      if (/left unpublished|next run deletes/i.test(result.stdout + result.stderr)) failures.push('publish-release called a live release an unpublished draft');
+
+      /* immutable missing or false after publishing fails loudly and leaves the live release alone */
+      for (const [label, value] of [['false', false], ['missing', undefined]]) {
+        resetApi({ immutable: value });
+        result = await releaseRun(revs.v010, t010, t010.sha);
+        if (result.ok) failures.push(`publish-release accepted a release whose answer reported immutable ${label}`);
+        mention('not immutable', result.stderr, ['immutable', 'Release immutability', 'Settings > General > Releases']);
+        const mutable = serverState.releases.find(r => r.tag_name === 'v0.1.0');
+        if (!mutable || mutable.draft !== false) failures.push('not-immutable test did not publish the release');
+      }
+
+      /* a tag at another commit: fail before any write, leaving drafts and the tag alone */
+      resetApi({ tags: { 'v0.1.0': '1'.repeat(40) } });
+      result = await releaseRun(revs.v010, t010, t010.sha);
+      if (result.ok) failures.push('publish-release accepted a tag pointing at another commit');
+      mention('tag at another commit', result.stderr, ['v0.1.0', 'points at', 'workflow on main']);
+      noWrites('tag at another commit');
+      if (serverState.releases.length) failures.push('publish-release created a release for a tag at another commit');
+
+      /* a 422 creating the draft prints both its code and message */
+      resetApi({ create422: { message: 'Validation Failed', errors: [{ resource: 'Release', code: 'custom', field: 'tag_name', message: 'tag name is reserved' }] } });
+      result = await releaseRun(revs.v010, t010, t010.sha);
+      if (result.ok) failures.push('publish-release accepted a 422 creating the draft');
+      mention('422 code and message', result.stderr, ['422', 'custom', 'tag name is reserved']);
+      if (serverState.releases.length) failures.push('publish-release kept a release after create 422');
+
+      /* a version that is not plain x.y.z is refused before any API call */
+      resetApi();
+      result = await releaseRun(revs.v070, t010, t010.sha);
+      if (result.ok) failures.push('publish-release accepted version 0.7.0-rc.1');
+      mention('bad version', result.stderr, ['0.7.0-rc.1', 'plain x.y.z']);
+      if (requestLog.length) failures.push('publish-release bad version called GitHub');
 
       /* 0.0.0 never releases and calls nobody */
       resetApi();

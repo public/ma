@@ -11,6 +11,8 @@
 // built commit, uploads the tarball, checks the file's sha256, then publishes it, so a run that
 // breaks off leaves nothing public and the next run makes the version's release. GitHub creates
 // the tag when the draft is published; a published release and its file are never replaced.
+// Versions must be plain x.y.z. If publishing answers with an error, the script reads the release
+// again and ends green if the tag and file are right; it fails unless GitHub reports it immutable.
 // Written to be testable against a stand-in GitHub API: GITHUB_API_URL points at it and the upload
 // URL comes from the API's response. Requires GITHUB_TOKEN (or GH_TOKEN).
 //
@@ -92,7 +94,7 @@ async function request(method, target, { body, headers = {}, allow = [] } = {}) 
   try { json = text ? JSON.parse(text) : null; } catch { /* not JSON */ }
   if (!res.ok && !allow.includes(res.status)) {
     const errors = Array.isArray(json?.errors)
-      ? json.errors.map(e => (typeof e === 'string' ? e : e?.code ?? e?.message ?? JSON.stringify(e))).filter(Boolean).join(', ')
+      ? json.errors.map(e => (typeof e === 'string' ? e : [e?.code, e?.message].filter(Boolean).join(': ') || JSON.stringify(e))).filter(Boolean).join(', ')
       : '';
     const detail = [json?.message ?? text, errors].filter(Boolean).join(': ').trim().slice(0, 500);
     const err = new Error(`GitHub API ${method} ${target} returned ${res.status}${detail ? `: ${detail}` : ''}`);
@@ -158,11 +160,40 @@ async function verifyUploaded(uploaded, name, expected) {
   }
 }
 
+async function getRelease(id) {
+  const res = await request('GET', `/repos/${repo}/releases/${id}`);
+  if (!res.json?.id) throw new Error(`GitHub API release ${id} response has no release`);
+  return res.json;
+}
+
+async function publishedProblem(release, tag, main, name, expected) {
+  if (release.draft !== false) return 'it is still a draft';
+  if (release.tag_name !== tag) return `its tag is ${release.tag_name}, expected ${tag}`;
+  let at;
+  try { at = await tagCommit(tag); }
+  catch (e) { return `cannot read tag ${tag}: ${e.message}`; }
+  if (at !== main) return `tag ${tag} is ${at ?? 'missing'}, expected ${main}`;
+  const asset = (Array.isArray(release.assets) ? release.assets : []).find(a => a?.name === name);
+  if (!asset) return `it has no file ${name}`;
+  try { await verifyUploaded(asset, name, expected); }
+  catch (e) { return e.message; }
+  return null;
+}
+
+function requireImmutable(release, tag) {
+  if (release?.immutable !== true) {
+    throw new Error(`GitHub did not report release ${tag} as immutable: true; enable "Release immutability" in Settings > General > Releases. The live release is left as it is.`);
+  }
+}
+
 async function main() {
   const main = git(['rev-parse', '--verify', `${mainArg}^{commit}`]);
   const pkg = readJsonAt(main, 'package.json');
   const version = pkg.version;
   if (typeof version !== 'string' || !version) throw new Error(`package.json at ${main} has no version`);
+  if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) {
+    throw new Error(`version ${JSON.stringify(version)} in package.json at ${main} is not a plain x.y.z version`);
+  }
   if (version === '0.0.0') {
     console.log('publish-release: version 0.0.0 is unversioned; no release');
     return;
@@ -211,7 +242,7 @@ async function main() {
   const existingTag = await tagCommit(tag);
   if (existingTag && existingTag !== main) {
     throw new Error(`tag ${tag} points at ${existingTag}, not at the built commit ${main}; a tag is never moved. ` +
-      `Delete tag ${tag} and re-run the failed workflow for commit ${main}.`);
+      `Delete tag ${tag}, then run the workflow on main (workflow_dispatch) again.`);
   }
 
   for (const draft of leftoverDrafts) {
@@ -219,7 +250,7 @@ async function main() {
       await request('DELETE', `/repos/${repo}/releases/${draft.id}`);
     } catch (e) {
       throw new Error(`could not delete leftover draft release ${draft.id} for ${tag}: ${e.message}. ` +
-        `Delete that draft release, then re-run the failed workflow for commit ${main}.`);
+        `Delete that draft release, then run the workflow on main (workflow_dispatch) again.`);
     }
     console.log(`publish-release: deleted leftover draft release ${draft.id} for ${tag}`);
   }
@@ -234,7 +265,7 @@ async function main() {
   } catch (e) {
     if (e.status === 422 && /already_exists/i.test(e.message)) {
       throw new Error(`${tag} already exists as a release; a release and its file are never replaced. ` +
-        `Bump the version for a new release, or delete any leftover draft for ${tag} and re-run the failed workflow for commit ${main}.`);
+        `Bump the version for a new release, or delete any leftover draft for ${tag} and run the workflow on main (workflow_dispatch) again.`);
     }
     throw e;
   }
@@ -247,15 +278,46 @@ async function main() {
     });
     if (!uploaded.json) throw new Error('uploading the release asset returned no JSON');
     await verifyUploaded(uploaded.json, name, expected);
-    const publishResult = await request('PATCH', `/repos/${repo}/releases/${draft.id}`, {
-      body: { draft: false },
-    });
-    if (publishResult.json?.draft !== false) throw new Error(`publishing release ${draft.id} did not clear draft`);
-    console.log(`publish-release: published ${tag} (${draft.html_url ?? draft.id})`);
   } catch (e) {
     throw new Error(`${e.message}. Draft release ${draft.id} was left unpublished; ` +
       `the next run deletes that draft and makes the release for ${main} again.`);
   }
+
+  let publishResult = null;
+  let publishError = null;
+  try {
+    publishResult = await request('PATCH', `/repos/${repo}/releases/${draft.id}`, {
+      body: { draft: false, make_latest: 'legacy' },
+    });
+    if (publishResult.json?.draft !== false) publishError = new Error(`publishing release ${draft.id} did not clear draft`);
+  } catch (e) {
+    publishError = e;
+  }
+  if (!publishError) {
+    requireImmutable(publishResult.json, tag);
+    console.log(`publish-release: published ${tag} (${publishResult.json?.html_url ?? draft.id})`);
+    return;
+  }
+
+  let live = null;
+  try {
+    live = await getRelease(draft.id);
+  } catch (readError) {
+    throw new Error(`${publishError.message}. Reading release ${draft.id} back failed: ${readError.message}; ` +
+      `it may be published, so check it on GitHub before doing anything.`);
+  }
+  const problem = live.draft === false ? await publishedProblem(live, tag, main, name, expected) : 'it is still a draft';
+  if (!problem) {
+    requireImmutable(live, tag);
+    console.log(`publish-release: published ${tag} (${live.html_url ?? draft.id}); the publish answer failed: ${publishError.message}`);
+    return;
+  }
+  if (live.draft === true) {
+    throw new Error(`${publishError.message}. Draft release ${draft.id} is still unpublished; ` +
+      `the next run deletes that draft and makes the release for ${main} again.`);
+  }
+  throw new Error(`${publishError.message}. Release ${draft.id} for ${tag} is not a correct published release ` +
+    `(${problem}); check it on GitHub before changing anything: a live release is never deleted.`);
 }
 
 try { await main(); }
