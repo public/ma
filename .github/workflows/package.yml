@@ -1,14 +1,15 @@
-# ma on GitHub's "package" branch: each push to main packs ma (npm pack) and commits exactly the
-# package's content to public/ma's package branch, one commit on top of the last. Apps install
-# codeload's archive of a package commit, so it always has dist/ and the styles, fonts, docs and
-# bundled wet-ink without needing git or scripts. scripts/publish-package.mjs does the work and
-# refuses to put an older main on top of a newer one. Every action is pinned to a full commit id.
+# ma's packages on GitHub: each push to main packs ma (npm pack) in a read-only job. One write job
+# commits the package's content to public/ma's package branch (until apps install the first
+# release); another makes a versioned GitHub release when package.json's version has no published
+# release yet and has notes in releases/<version>.md. Apps install a release's tarball, so it holds
+# dist/, the styles, fonts, docs and bundled wet-ink without needing git or scripts. Every action
+# is pinned to a full commit id.
 #
-# Packing and publishing are separate jobs: the build job has contents: read and never sees the
-# write token. The publish job has contents: write, checks out github.sha only for
-# scripts/publish-package.mjs (which imports only Node's built-in modules) and ma's history, runs
-# no npm, no dependency and nothing out of the tarball, checks the tarball's sha256 from the build
-# job, unpacks it and commits it.
+# Packing and writing are separate jobs: the build job has contents: read and never sees the write
+# token. The write jobs have contents: write, check out github.sha only for the scripts (which
+# import only Node's built-in modules) and ma's history, run no npm, no dependency and nothing out
+# of the tarball, check the tarball's sha256 from the build job, and either unpack it (package
+# branch) or upload it as a draft release asset and publish after checking its sha256 (release).
 name: package
 
 on:
@@ -16,7 +17,7 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# one package commit at a time; a running job finishes, and a newer push replaces a waiting one
+# one package write at a time; a running job finishes, and a newer push replaces a waiting one
 concurrency:
   group: package
   cancel-in-progress: false
@@ -89,3 +90,32 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/publish-package.mjs --remote https://github.com/public/ma.git --main "$GITHUB_SHA" --tarball "$(find package-tarball -name '*.tgz' -print -quit)"
+
+  release:
+    needs: build
+    if: github.repository == 'public/ma' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package-tarball
+          path: package-tarball
+      - name: Make GitHub release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          EXPECTED_SHA256: ${{ needs.build.outputs.tarball_sha256 }}
+        run: |
+          tarball=$(find package-tarball -name '*.tgz' -print -quit)
+          test -n "$tarball"
+          node scripts/publish-release.mjs --repo public/ma --main "$GITHUB_SHA" --tarball "$tarball" --sha256 "$EXPECTED_SHA256"

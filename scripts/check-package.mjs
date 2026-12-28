@@ -12,12 +12,18 @@
 // - publish-package.mjs builds the package branch on top of the last commit, leaves older mains and
 //   main alone, refuses to run npm pack while GITHUB_TOKEN or GH_TOKEN is set, and refuses a tarball
 //   holding package/.git or a symlinked package.json: nothing from a tarball runs.
+// - publish-release.mjs is tested against a stand-in GitHub API; and a version other than 0.0.0 has
+//   non-empty release notes in releases/<version>.md before it can merge.
 //   node scripts/check-package.mjs
-import { execFileSync } from 'node:child_process';
+import { execFileSync, execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join, posix } from 'node:path';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
 
 const root = new URL('..', import.meta.url).pathname;
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
@@ -32,6 +38,11 @@ const skill = 'skills/ma-design-review/SKILL.md';
 const inApps = 'docs/how-to/use-ma-in-an-app.md';
 const notice = 'skills/ma-design-review/LICENSE-impeccable';
 const failures = [];
+if (pkg.version !== '0.0.0') {
+  const notes = join(root, 'releases', `${pkg.version}.md`);
+  if (!existsSync(notes)) failures.push(`version ${pkg.version} has no release notes at releases/${pkg.version}.md`);
+  else if (!readFileSync(notes, 'utf8').trim()) failures.push(`version ${pkg.version} has empty release notes at releases/${pkg.version}.md`);
+}
 const walk = (dir, prefix = '') => {
   const files = [];
   for (const name of readdirSync(dir)) {
@@ -244,6 +255,7 @@ console.log('app exports ok');
   const fixture = join(work, 'fixture');
   mkdirSync(join(fixture, 'scripts'), { recursive: true });
   cpSync(join(root, 'scripts', 'publish-package.mjs'), join(fixture, 'scripts', 'publish-package.mjs'));
+  cpSync(join(root, 'scripts', 'package-tarball.mjs'), join(fixture, 'scripts', 'package-tarball.mjs'));
   writeFileSync(join(fixture, 'package.json'), JSON.stringify({ name: 'ma-publish-fixture', version: '0.0.0', private: true, scripts: { prepack: 'node prepack.mjs' } }, null, 2) + '\n');
   writeFileSync(join(fixture, 'prepack.mjs'), "import { writeFileSync } from 'node:fs';\nwriteFileSync(process.env.PROBE_OUT, JSON.stringify(process.env, null, 2));\n");
   const commitFixture = (name, email) => ['-c', `user.name=${name}`, '-c', `user.email=${email}`, 'commit', '-q', '-m', 'fixture'];
@@ -343,6 +355,297 @@ console.log('app exports ok');
       }
     }
   }
+  /* publish-release.mjs against a stand-in GitHub API: new version, no version change / existing
+     published release (left untouched, green), 0.0.0, missing notes, wrong checksums (local and
+     uploaded), a run that broke off after the draft (resumed by the next run, and a wrong attached
+     asset left alone), and a tarball that tries to run something */
+  const releaseWork = join(work, 'release-check');
+  const releaseRepo = join(releaseWork, 'repo');
+  mkdirSync(join(releaseRepo, 'scripts'), { recursive: true });
+  cpSync(join(root, 'scripts', 'publish-release.mjs'), join(releaseRepo, 'scripts', 'publish-release.mjs'));
+  cpSync(join(root, 'scripts', 'package-tarball.mjs'), join(releaseRepo, 'scripts', 'package-tarball.mjs'));
+  const writeReleaseFile = (rel, text) => {
+    const full = join(releaseRepo, rel);
+    mkdirSync(dirname(full), { recursive: true });
+    writeFileSync(full, text);
+  };
+  const pkgText = version => JSON.stringify({ name: 'ma', version, private: true }, null, 2) + '\n';
+  const notesFor = version => `# ${version}\n\nNew: something.\n\nBreaks: nothing.\n\nTo change in an app: update it.\n`;
+  const releaseGit = (args, label) => run('git', ['-C', releaseRepo, ...args], {}, label);
+  const commitRelease = message => {
+    releaseGit(['add', '-A'], 'staging release fixture');
+    releaseGit(['-c', 'user.name=Check', '-c', 'user.email=check@example.invalid', 'commit', '-q', '-m', message], `committing release fixture ${message}`);
+    return gitOut('-C', releaseRepo, 'rev-parse', 'HEAD');
+  };
+  if (releaseGit(['init', '-q'], 'initializing release fixture') !== null) {
+    writeReleaseFile('package.json', pkgText('0.0.0'));
+    const revs = { base: commitRelease('base 0.0.0') };
+    const addVersion = (version, notes = true) => {
+      writeReleaseFile('package.json', pkgText(version));
+      if (notes) writeReleaseFile(`releases/${version}.md`, notesFor(version));
+      return commitRelease(`version ${version}${notes ? '' : ' without notes'}`);
+    };
+    revs.v010 = addVersion('0.1.0');
+    writeReleaseFile('README.tmp', 'no version change\n');
+    revs.noChange = commitRelease('no version change');
+    revs.v020 = addVersion('0.2.0');
+    revs.v030 = addVersion('0.3.0', false);
+    revs.v040 = addVersion('0.4.0');
+    revs.v050 = addVersion('0.5.0');
+    revs.v060 = addVersion('0.6.0');
+
+    const makeTarball = (version, filename, extra = null) => {
+      const dir = join(releaseWork, 'tars', filename.replace(/\.tgz$/, ''));
+      mkdirSync(join(dir, 'package'), { recursive: true });
+      writeFileSync(join(dir, 'package', 'package.json'), JSON.stringify({ name: 'ma', version, private: true }, null, 2) + '\n');
+      if (extra) extra(dir);
+      const file = join(releaseWork, 'tars', filename);
+      execFileSync('tar', ['-czf', file, '-C', dir, 'package']);
+      const sha = createHash('sha256').update(readFileSync(file)).digest('hex');
+      return { file, sha };
+    };
+    const t000 = makeTarball('0.0.0', 'ma-0.0.0.tgz');
+    const t010 = makeTarball('0.1.0', 'ma-0.1.0.tgz');
+    const t020 = makeTarball('0.2.0', 'ma-0.2.0.tgz');
+    const t030 = makeTarball('0.3.0', 'ma-0.3.0.tgz');
+    const t040 = makeTarball('0.4.0', 'ma-0.4.0.tgz');
+    const t050 = makeTarball('0.5.0', 'ma-0.5.0.tgz');
+
+    let serverState = { releases: [], tags: {}, wrongDigest: false };
+    let requestLog = [];
+    const server = createServer((req, res) => {
+      const chunks = [];
+      req.on('data', chunk => chunks.push(chunk));
+      req.on('end', () => {
+        const body = Buffer.concat(chunks);
+        const parsed = new URL(req.url, 'http://127.0.0.1');
+        const path = parsed.pathname;
+        requestLog.push({ method: req.method, path, query: parsed.search, body });
+        const send = (status, value) => {
+          res.writeHead(status, { 'content-type': 'application/json' });
+          res.end(JSON.stringify(value));
+        };
+        const state = serverState;
+        if (req.method === 'GET' && path === '/repos/public/ma/releases') { send(200, state.releases); return; }
+        const tagMatch = /^\/repos\/public\/ma\/git\/ref\/tags\/(.+)$/.exec(path);
+        if (req.method === 'GET' && tagMatch) {
+          const tag = decodeURIComponent(tagMatch[1]);
+          if (!(tag in state.tags)) { send(404, { message: 'Not Found' }); return; }
+          send(200, { ref: `refs/tags/${tag}`, object: { type: 'commit', sha: state.tags[tag] } });
+          return;
+        }
+        if (req.method === 'POST' && path === '/repos/public/ma/releases') {
+          const data = JSON.parse(body.toString('utf8'));
+          const id = 500 + state.releases.length + 1;
+          const release = {
+            id, tag_name: data.tag_name, target_commitish: data.target_commitish, name: data.name,
+            body: data.body, draft: true, assets: [],
+            html_url: `https://github.com/public/ma/releases/tag/${data.tag_name}`,
+            upload_url: `http://127.0.0.1:${server.address().port}/uploads/repos/public/ma/releases/${id}/assets{?name,label}`,
+          };
+          state.releases.push(release);
+          send(201, release);
+          return;
+        }
+        const assetsListMatch = /^\/repos\/public\/ma\/releases\/(\d+)\/assets$/.exec(path);
+        if (req.method === 'GET' && assetsListMatch) {
+          const release = state.releases.find(r => r.id === Number(assetsListMatch[1]));
+          if (!release) { send(404, { message: 'Not Found' }); return; }
+          send(200, release.assets ?? []);
+          return;
+        }
+        const uploadMatch = /^\/uploads\/repos\/public\/ma\/releases\/(\d+)\/assets$/.exec(path);
+        if (req.method === 'POST' && uploadMatch) {
+          const id = Number(uploadMatch[1]);
+          const release = state.releases.find(r => r.id === id);
+          if (!release) { send(404, { message: 'Not Found' }); return; }
+          const name = parsed.searchParams.get('name');
+          const digest = state.wrongDigest
+            ? `sha256:${'0'.repeat(64)}`
+            : `sha256:${createHash('sha256').update(body).digest('hex')}`;
+          const asset = {
+            id: id * 10 + 1, name, size: body.length, digest,
+            url: `http://127.0.0.1:${server.address().port}/repos/public/ma/releases/assets/${id * 10 + 1}`,
+          };
+          release.assets = [...(release.assets ?? []), asset];
+          release.assetBytes = body;
+          send(201, asset);
+          return;
+        }
+        const assetMatch = /^\/repos\/public\/ma\/releases\/assets\/(\d+)$/.exec(path);
+        if (req.method === 'GET' && assetMatch) {
+          const asset = state.releases.flatMap(r => r.assets ?? []).find(a => a.id === Number(assetMatch[1]));
+          if (!asset) { send(404, { message: 'Not Found' }); return; }
+          send(200, asset);
+          return;
+        }
+        const releaseMatch = /^\/repos\/public\/ma\/releases\/(\d+)$/.exec(path);
+        if (req.method === 'DELETE' && releaseMatch) {
+          const index = state.releases.findIndex(r => r.id === Number(releaseMatch[1]));
+          if (index === -1) { send(404, { message: 'Not Found' }); return; }
+          state.releases.splice(index, 1);
+          res.writeHead(204);
+          res.end();
+          return;
+        }
+        if (req.method === 'PATCH' && releaseMatch) {
+          const release = state.releases.find(r => r.id === Number(releaseMatch[1]));
+          if (!release) { send(404, { message: 'Not Found' }); return; }
+          const data = JSON.parse(body.toString('utf8'));
+          if (typeof data.name === 'string') release.name = data.name;
+          if (typeof data.body === 'string') release.body = data.body;
+          if (typeof data.target_commitish === 'string') release.target_commitish = data.target_commitish;
+          if (data.draft === false) release.draft = false;
+          send(200, release);
+          return;
+        }
+        send(404, { message: 'Not Found' });
+      });
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const port = server.address().port;
+    const uploadUrl = id => `http://127.0.0.1:${port}/uploads/repos/public/ma/releases/${id}/assets{?name,label}`;
+    const resetApi = (overrides = {}) => {
+      serverState = { releases: [], tags: {}, wrongDigest: false, ...overrides };
+      requestLog = [];
+    };
+    const releaseRun = async (main, tarball, sha) => {
+      try {
+        const out = await execFileAsync('node', [
+          'scripts/publish-release.mjs', '--repo', 'public/ma', '--main', main,
+          '--tarball', tarball.file, '--sha256', sha,
+        ], {
+          cwd: releaseRepo, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
+          env: { ...process.env, GITHUB_API_URL: `http://127.0.0.1:${port}`, GITHUB_TOKEN: 'test-token' },
+        });
+        return { ok: true, stdout: out.stdout, stderr: out.stderr };
+      } catch (e) {
+        return { ok: false, stdout: e.stdout ?? '', stderr: e.stderr ?? e.message };
+      }
+    };
+    const mention = (label, text, needles) => {
+      for (const needle of needles) {
+        if (!text.includes(needle)) failures.push(`publish-release ${label} did not say ${JSON.stringify(needle)}:\n${text.trim()}`);
+      }
+    };
+    const noWrites = label => {
+      const wrote = requestLog.filter(r => r.method !== 'GET');
+      if (wrote.length) failures.push(`publish-release ${label} wrote to GitHub: ${wrote.map(r => `${r.method} ${r.path}`).join(', ')}`);
+    };
+    try {
+      /* a new version: draft, upload, verify, publish; tag names the version at the built commit */
+      resetApi();
+      let result = await releaseRun(revs.v010, t010, t010.sha);
+      if (!result.ok) failures.push(`publish-release new version failed:\n${result.stderr.trim()}`);
+      const released = serverState.releases.find(r => r.tag_name === 'v0.1.0');
+      if (!released) failures.push('publish-release new version made no release');
+      else {
+        if (released.draft !== false) failures.push('publish-release new version did not publish the draft');
+        if (released.target_commitish !== revs.v010) failures.push('publish-release new version tag does not target the built commit');
+        if (released.body !== notesFor('0.1.0')) failures.push('publish-release new version notes are not releases/0.1.0.md');
+        if (!released.assetBytes || !released.assetBytes.equals(readFileSync(t010.file))) failures.push('publish-release new version uploaded the wrong bytes');
+        if (released.assets?.[0]?.name !== 'ma-0.1.0.tgz') failures.push(`publish-release new version asset is named ${released.assets?.[0]?.name}`);
+      }
+      const order = requestLog.map(r => `${r.method} ${r.path}`);
+      const createAt = order.findIndex(x => x === 'POST /repos/public/ma/releases');
+      const uploadAt = order.findIndex(x => x.startsWith('POST /uploads/'));
+      const publishAt = order.findIndex(x => x.startsWith('PATCH /repos/public/ma/releases/'));
+      if (!(createAt !== -1 && uploadAt > createAt && publishAt > uploadAt)) {
+        failures.push(`publish-release did not create draft, upload, then publish: ${order.join(' -> ')}`);
+      }
+
+      /* 0.0.0 never releases and calls nobody */
+      resetApi();
+      result = await releaseRun(revs.base, t000, t000.sha);
+      if (!result.ok) failures.push(`publish-release 0.0.0 failed:\n${result.stderr.trim()}`);
+      mention('0.0.0', result.stdout, ['0.0.0']);
+      if (requestLog.length) failures.push('publish-release 0.0.0 called GitHub');
+
+      /* no version change, and a version whose release exists already: left untouched, green */
+      const published = tag => ({ id: 902, tag_name: tag, draft: false, body: 'already published', assets: [], html_url: `https://github.com/public/ma/releases/tag/${tag}` });
+      resetApi({ releases: [published('v0.1.0')] });
+      let before = JSON.stringify(serverState.releases);
+      result = await releaseRun(revs.noChange, t010, t010.sha);
+      if (!result.ok) failures.push(`publish-release no-change failed:\n${result.stderr.trim()}`);
+      mention('no change', result.stdout, ['v0.1.0', 'already published', 'untouched']);
+      noWrites('no change');
+      if (JSON.stringify(serverState.releases) !== before) failures.push('publish-release no-change changed the existing release');
+
+      resetApi({ releases: [published('v0.2.0'), {
+        id: 920, tag_name: 'v0.2.0', draft: true, assets: [], upload_url: uploadUrl(920),
+        html_url: 'https://github.com/public/ma/releases/tag/v0.2.0',
+      }] });
+      before = JSON.stringify(serverState.releases);
+      result = await releaseRun(revs.v020, t020, t020.sha);
+      if (!result.ok) failures.push(`publish-release existing release failed:\n${result.stderr.trim()}`);
+      mention('existing release', result.stdout, ['v0.2.0', 'already published', 'untouched']);
+      noWrites('existing release');
+      if (JSON.stringify(serverState.releases) !== before) failures.push('publish-release existing release or stray draft beside it changed');
+
+      /* missing notes: fail before any write */
+      resetApi();
+      result = await releaseRun(revs.v030, t030, t030.sha);
+      if (result.ok) failures.push('publish-release accepted a version with no notes');
+      mention('missing notes', result.stderr, ['no release notes', 'releases/0.3.0.md']);
+      noWrites('missing notes');
+
+      /* wrong checksum: local mismatch never writes; uploaded mismatch does not publish */
+      resetApi();
+      result = await releaseRun(revs.v040, t040, '0'.repeat(64));
+      if (result.ok) failures.push('publish-release accepted a tarball whose sha256 did not match');
+      mention('local wrong checksum', result.stderr, ['tarball sha256', 'expected']);
+      noWrites('local wrong checksum');
+      resetApi({ wrongDigest: true });
+      result = await releaseRun(revs.v040, t040, t040.sha);
+      if (result.ok) failures.push('publish-release published after a wrong uploaded sha256');
+      mention('uploaded wrong checksum', result.stderr, ['sha256', 'expected']);
+      if (requestLog.some(r => r.method === 'PATCH' && /\/(\d+)$/.test(r.path) && JSON.parse(r.body.toString() || '{}').draft === false)) {
+        failures.push('publish-release published despite a wrong checksum');
+      }
+      const unpublished = serverState.releases.find(r => r.tag_name === 'v0.4.0');
+      if (!unpublished || unpublished.draft !== true) failures.push('publish-release wrong checksum did not leave the draft unpublished');
+
+      /* a leftover draft with another file is deleted and replaced by a fresh draft from this commit */
+      resetApi({ releases: [{
+        id: 905, tag_name: 'v0.5.0', draft: true, upload_url: uploadUrl(905),
+        html_url: 'https://github.com/public/ma/releases/tag/v0.5.0',
+        assets: [{ id: 9051, name: 'ma-0.5.0.tgz', size: 1, digest: `sha256:${'2'.repeat(64)}` }],
+      }] });
+      result = await releaseRun(revs.v050, t050, t050.sha);
+      if (!result.ok) failures.push(`publish-release leftover draft failed:\n${result.stderr.trim()}`);
+      const replaced = serverState.releases.find(r => r.tag_name === 'v0.5.0' && r.draft === false);
+      if (serverState.releases.length !== 1) failures.push(`publish-release leftover draft left ${serverState.releases.length} releases`);
+      if (!replaced || replaced.id === 905) failures.push('publish-release did not replace the leftover draft with a fresh release');
+      if (!replaced?.assetBytes || !replaced.assetBytes.equals(readFileSync(t050.file))) failures.push('publish-release replacement uploaded the wrong bytes');
+      const deleteAt = requestLog.findIndex(r => r.method === 'DELETE' && r.path === '/repos/public/ma/releases/905');
+      const recreateAt = requestLog.findIndex(r => r.method === 'POST' && r.path === '/repos/public/ma/releases');
+      const reuploadAt = requestLog.findIndex(r => r.method === 'POST' && r.path.startsWith('/uploads/'));
+      const republishAt = requestLog.findIndex(r => r.method === 'PATCH' && r.path.startsWith('/repos/public/ma/releases/'));
+      if (!(deleteAt !== -1 && recreateAt > deleteAt && reuploadAt > recreateAt && republishAt > reuploadAt)) {
+        failures.push(`publish-release leftover draft was not deleted, then recreated, uploaded and published: ${requestLog.map(r => `${r.method} ${r.path}`).join(' -> ')}`);
+      }
+
+      /* a tarball that tries to run something: refused, nothing in it runs, no writes */
+      const hookRan = join(releaseWork, 'evil-release-hook-ran');
+      const tEvil = makeTarball('0.6.0', 'ma-evil-0.6.0.tgz', dir => {
+        const hooks = join(dir, 'package', '.git', 'hooks');
+        mkdirSync(hooks, { recursive: true });
+        const hook = join(hooks, 'pre-push');
+        writeFileSync(hook, `#!/bin/sh\necho ran > "${hookRan}"\n`);
+        chmodSync(hook, 0o755);
+      });
+      resetApi();
+      result = await releaseRun(revs.v060, tEvil, tEvil.sha);
+      if (result.ok) failures.push('publish-release accepted a tarball with package/.git');
+      mention('tarball with hook', result.stderr, ['refused path']);
+      if (existsSync(hookRan)) failures.push('publish-release ran a hook from a tarball');
+      noWrites('tarball with hook');
+    } finally {
+      server.closeAllConnections?.();
+      await new Promise(resolve => server.close(resolve));
+    }
+  }
+
   console.log(`check-package: npm package from a fresh checkout, ${packed.size} files`);
 } finally { rmSync(work, { recursive: true, force: true }); }
 if (failures.length) { console.error(`check-package:\n  ${failures.join('\n  ')}`); process.exit(1); }

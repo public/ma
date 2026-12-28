@@ -155,6 +155,15 @@ corridor that cuts off a link.
 A push to main runs `.github/workflows/pages.yml` on GitHub, which builds the site, checks it and
 publishes it at https://public.github.io/ma/. It can also be run by hand there.
 
+GitHub Pages sends no headers of ours, so the CSP is a `<meta>` tag that `scripts/site.mjs` writes
+into each page. Without headers:
+
+- a meta tag can't say `frame-ancestors`, so any site may frame these pages;
+- there is no `X-Content-Type-Options: nosniff`;
+- the hashed files get no long cache;
+- `'self'` means all of `public.github.io`, not only `/ma/`, and the pages share that origin's
+  storage.
+
 ## How the package branch is built
 
 A push to main on public/ma also runs `.github/workflows/package.yml` on GitHub
@@ -170,9 +179,10 @@ disabled. It
 commits exactly the package's content as one new commit on top of the `package` branch, naming the
 main commit in its message and in `package.json`'s `gitHead`. Both jobs use `github.sha`, the commit
 the push triggered on. The first run creates the branch; it is never force-pushed or deleted, and
-main is never written. Only the publish job has `contents: write`, its actions are pinned to full
-commit ids, and the workflow runs only in `public/ma`. The script refuses to run `npm pack` while
-`GITHUB_TOKEN` or `GH_TOKEN` is set, so the write token is only in the publish job.
+main is never written. Only the write jobs (publish and release) have `contents: write`, their
+actions are pinned to full commit ids, and the workflow runs only in `public/ma`. The script refuses
+to run `npm pack` while `GITHUB_TOKEN` or `GH_TOKEN` is set, so the build job never sees the write
+token.
 
 The workflow has one concurrency group that does not cancel a running job: GitHub keeps at most one
 waiting run, so a push that replaces a waiting one may skip that main commit's run, which is fine as
@@ -180,23 +190,28 @@ long as the newest main ends up packed. The script also checks history: if an ol
 push after a newer main is already on the branch, it leaves the branch alone instead of putting an
 older ma on top; if two pushes race, the loser re-reads the branch and adds its commit on top.
 
-On GitHub, set a repository ruleset on `refs/heads/package` to Active with **Restrict deletions**
-and **Block force pushes**, and leave the bypass list empty (not tried yet); this forbids deleting
-the branch and rewriting its history, so apps can pin its commits. Do not enable **Restrict
-updates**: as far as we know, GitHub only lets an app bypass a ruleset when it belongs to the
-ruleset's source or owner organization, so on a user-owned repository the GitHub Actions app cannot
-be a bypass actor and Restrict updates would block this Action too. A ruleset also cannot limit
-writing to this one workflow: any workflow granted `contents: write`, and people with write access,
-can add commits; this workflow is the only one that asks for `contents: write`.
+## How a release is made
 
-GitHub Pages sends no headers of ours, so the CSP is a `<meta>` tag that `scripts/site.mjs` writes
-into each page. Without headers:
+A maintainer with write access to main releases ma by merging a commit that changes the version in
+`package.json` and adds short notes in `releases/<version>.md` (what is new, what breaks, what to
+change in an app). Do that when main has something apps should pick up, not on every merge; a fix is
+a new version, never a replacement. `0.0.0` never makes a release.
 
-- a meta tag can't say `frame-ancestors`, so any site may frame these pages;
-- there is no `X-Content-Type-Options: nosniff`;
-- the hashed files get no long cache;
-- `'self'` means all of `public.github.io`, not only `/ma/`, and the pages share that origin's
-  storage.
+The release job in `.github/workflows/package.yml` runs `scripts/publish-release.mjs` with the
+tarball the read-only build job packed (no npm, and nothing out of the tarball runs). It checks
+whether the version in main's `package.json` already has a published release: if so it leaves it
+untouched and passes, so a push without a version change makes no release. Otherwise it fails if
+the version has no notes, deletes any leftover draft release with tag `v<version>` (a draft was
+never public), makes a fresh draft release at the built commit, uploads the tarball, checks its
+sha256, then publishes it; GitHub makes the tag when the draft is published, and immutable releases
+need the file before publishing. A run that breaks off leaves nothing public, and the next run
+deletes its draft and makes the version's release. A published release and its file are never
+changed; a tag pointing at another commit stops the run and says to delete the tag, since tags never
+move. `check:package` also fails before merge if a version other than `0.0.0` has no non-empty
+`releases/<version>.md`.
+
+Release immutability must be on in GitHub's settings (Settings > General > Releases) before a
+version is released.
 
 ## CI
 
@@ -228,7 +243,11 @@ and resolves every CSS and font export, and checks that ma's bundled Wet Ink (wi
 resolves and that an app's own `wet-ink` does no harm. It also runs `publish-package.mjs` against a
 throwaway bare repository (the first run creates `package`, the next adds one commit on top, an
 older main changes nothing, main is untouched) and checks that it refuses to run `npm pack` while a
-GitHub token is set (the workflow packs in a read-only job). Run the same commands before you push.
+GitHub token is set (the workflow packs in a read-only job). `publish-release.mjs` is run against a
+stand-in GitHub API for a new version, no version change, an existing published release (with a
+stray draft beside it), missing notes, wrong checksums, a run that broke off after the draft (its
+draft is replaced), and a tarball that tries to run something.
+Run the same commands before you push.
 
 ## Check it worked
 
