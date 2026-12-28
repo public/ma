@@ -27,7 +27,7 @@ describe('checks (ma/core/checks.js)', () => {
     expect(checkPage(el).map(f => f.detail)).to.deep.equal([]);
   });
   it('measures visible text inside aria-hidden: it is hidden from a screen reader, not the eye', async () => {
-    const el = await fixture(html`<div style="background:#fff"><pre aria-hidden="true"><span style="color:#bbb">faint</span></pre></div>`);
+    const el = await fixture(html`<div style="background:#fff;padding:8px"><pre aria-hidden="true"><span style="color:#bbb">faint</span></pre></div>`);
     expect(checkPage(el).map(f => [f.check, f.element!.textContent])).to.deep.equal([['contrast', 'faint']]);
   });
   it('measures a code editor\'s coloured <pre aria-hidden> over its textarea of transparent text', async () => {
@@ -81,6 +81,164 @@ describe('checks (ma/core/checks.js)', () => {
     expect(f).to.have.length(1);
     expect(f[0].detail).to.match(/^p/);
   });
+  it('finds a section head and list directly in .ma-grid touching the window, and names the likely cause', async () => {
+    const el = await fixture(html`<main class="ma-grid">
+      <header class="ma-section-head"><h2>Saved configurations</h2></header>
+      <ul class="ma-list"><li data-tone="problem"><span class="ma-list-id">b-9fx1</span><span class="ma-list-name">Release candidate</span><span class="ma-list-end"><span class="ma-chip" data-tone="problem" data-shape="triangle">Needs you</span></span></li></ul>
+    </main>`);
+    const found = checkPage(el).filter(f => f.check === 'overflow' && /text touches the window's edge/.test(f.detail));
+    expect(found.map(f => f.element?.tagName)).to.include('H2');
+    for (const f of found) {
+      expect(f.detail).to.match(/text touches the window's edge \(.*\); give it the page's margin; if a section head or list sits directly in \.ma-grid, put it in a \.ma-sub/);
+      expect(f.detail.endsWith(" (ma's docs/how-to/build-a-screen.md; skill ma-design-review)")).to.be.true;
+    }
+  });
+  it('passes the complete head and list inside a .ma-sub in .ma-grid', async () => {
+    const el = await fixture(html`<main class="ma-grid"><section class="ma-sub">
+      <header class="ma-section-head"><h2>Saved configurations</h2></header>
+      <ul class="ma-list"><li data-tone="problem"><span class="ma-list-id">b-9fx1</span><span class="ma-list-name">Release candidate</span><span class="ma-list-end"><span class="ma-chip" data-tone="problem" data-shape="triangle">Needs you</span></span></li></ul>
+    </section></main>`);
+    expect(checkPage(el).map(f => `${f.check}: ${f.detail}`)).to.deep.equal([]);
+  });
+  it('finds text touching the right edge of the window', async () => {
+    const el = await fixture(html`<main class="ma-grid"><p style="position:fixed;top:0;right:0;margin:0">at the right edge</p></main>`);
+    const found = checkPage(el).filter(f => f.check === 'overflow' && /text touches the window's edge/.test(f.detail));
+    expect(found).to.have.length(1);
+    expect(found[0].detail).to.match(/text touches the window's edge \(.*\); give it the page's margin; if a section head or list sits directly in \.ma-grid, put it in a \.ma-sub/);
+  });
+  it('skips text its own box cuts with an ellipsis, even when the uncut line passes the window edge', async () => {
+    const el = await fixture(html`<div><p style="margin:0 24px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${'A long title cut with an ellipsis inside its own box '.repeat(10)}</p></div>`);
+    expect(checkPage(el).filter(f => f.check === 'overflow').map(f => f.detail)).to.deep.equal([]);
+  });
+  it('keeps the window edge when page CSS styles divs', async () => {
+    const style = document.createElement('style');
+    style.textContent = 'html > div { margin: 0 40px; }';
+    document.head.append(style);
+    try {
+      const el = await fixture(html`<div><p style="margin:0 0 0 735px">safe</p></div>`);
+      expect(checkPage(el).filter(f => f.check === 'overflow').map(f => f.detail)).to.deep.equal([]);
+    } finally {
+      style.remove();
+    }
+  });
+  it('measures text below the first screen when body hides overflow-x with html and body at full height', async () => {
+    const root = document.documentElement, body = document.body;
+    const oldRoot = root.getAttribute('style'), oldBody = body.getAttribute('style');
+    root.style.height = '100%';
+    body.style.height = '100%';
+    body.style.overflowX = 'hidden';
+    try {
+      const el = await fixture(html`<div><div style="height:150vh"></div><p style="margin:0">below the first screen with full-height body</p></div>`);
+      const found = checkPage(el).filter(f => f.check === 'overflow' && /text touches the window's edge/.test(f.detail));
+      expect(found.map(f => f.element?.textContent)).to.deep.equal(['below the first screen with full-height body']);
+    } finally {
+      if (oldRoot === null) root.removeAttribute('style'); else root.setAttribute('style', oldRoot);
+      if (oldBody === null) body.removeAttribute('style'); else body.setAttribute('style', oldBody);
+    }
+  });
+  it('still skips text wholly outside a body that really clips because html is not visible', async () => {
+    const root = document.documentElement, body = document.body;
+    const oldRoot = root.getAttribute('style'), oldBody = body.getAttribute('style');
+    root.style.height = '100%';
+    root.style.overflowX = 'hidden';
+    body.style.height = '100%';
+    body.style.overflow = 'hidden';
+    try {
+      const el = await fixture(html`<div><div style="height:150vh"></div><p style="margin:0">clipped by a body that really clips</p></div>`);
+      expect(checkPage(el).filter(f => f.check === 'overflow').map(f => f.detail)).to.deep.equal([]);
+    } finally {
+      if (oldRoot === null) root.removeAttribute('style'); else root.setAttribute('style', oldRoot);
+      if (oldBody === null) body.removeAttribute('style'); else body.setAttribute('style', oldBody);
+    }
+  });
+  it('finds below-the-fold text in a scrolling main that hides overflow-x', async () => {
+    const el = await fixture(html`<main style="height:100vh;overflow:hidden auto"><div style="height:150vh"></div><p style="margin:0">below the fold in a hidden-overflow-x scrolling main</p></main>`);
+    const found = checkPage(el).filter(f => f.check === 'overflow' && /text touches the window's edge/.test(f.detail));
+    expect(found.map(f => f.element?.textContent)).to.deep.equal(['below the fold in a hidden-overflow-x scrolling main']);
+  });
+  it('finds below-the-fold text in a fixed scrolling main that hides overflow-x', async () => {
+    const el = await fixture(html`<main style="position:fixed;inset:0;overflow:hidden auto"><div style="height:150vh"></div><p style="margin:0">below the fold in a fixed hidden-overflow-x scrolling main</p></main>`);
+    const found = checkPage(el).filter(f => f.check === 'overflow' && /text touches the window's edge/.test(f.detail));
+    expect(found.map(f => f.element?.textContent)).to.deep.equal(['below the fold in a fixed hidden-overflow-x scrolling main']);
+  });
+  it('finds below-the-fold text in a scrolling body under a clipped html', async () => {
+    const root = document.documentElement, body = document.body;
+    const oldRoot = root.getAttribute('style'), oldBody = body.getAttribute('style');
+    root.style.height = '100%';
+    root.style.overflow = 'hidden';
+    body.style.height = '100%';
+    body.style.overflow = 'hidden auto';
+    try {
+      const el = await fixture(html`<div><div style="height:150vh"></div><p style="margin:0">below the fold in a scrolling body under clipped html</p></div>`);
+      const found = checkPage(el).filter(f => f.check === 'overflow' && /text touches the window's edge/.test(f.detail));
+      expect(found.map(f => f.element?.textContent)).to.deep.equal(['below the fold in a scrolling body under clipped html']);
+    } finally {
+      if (oldRoot === null) root.removeAttribute('style'); else root.setAttribute('style', oldRoot);
+      if (oldBody === null) body.removeAttribute('style'); else body.setAttribute('style', oldBody);
+    }
+  });
+  it('finds below-the-fold text in a clipped app shell around a scrolling main', async () => {
+    const el = await fixture(html`<div style="height:100vh;overflow:hidden"><main style="height:100%;overflow:auto"><div style="height:150vh"></div><p style="margin:0">below the fold inside a clipped app shell</p></main></div>`);
+    const found = checkPage(el).filter(f => f.check === 'overflow' && /text touches the window's edge/.test(f.detail));
+    expect(found.map(f => f.element?.textContent)).to.deep.equal(['below the fold inside a clipped app shell']);
+  });
+  it('finds text touching the window edge below the first screen', async () => {
+    const el = await fixture(html`<div><div style="height:150vh"></div><p style="margin:0">below the first screen</p></div>`);
+    const found = checkPage(el).filter(f => f.check === 'overflow' && /text touches the window's edge/.test(f.detail));
+    expect(found.map(f => f.element?.textContent)).to.deep.equal(['below the first screen']);
+  });
+  it('finds text at the edge inside a vertically scrolling main, including below its visible box', async () => {
+    const el = await fixture(html`<main style="height:40px;overflow-y:auto">
+      <p style="margin:0">at the top of the scrolling main</p>
+      <div style="height:400px"></div>
+      <p style="margin:0">below the scrolling main's visible box</p>
+    </main>`);
+    const found = checkPage(el).filter(f => f.check === 'overflow' && /text touches the window's edge/.test(f.detail));
+    expect(found.map(f => f.element?.textContent).sort()).to.deep.equal([
+      'at the top of the scrolling main',
+      "below the scrolling main's visible box",
+    ]);
+  });
+  it('finds text at the edge when body hides overflow-x', async () => {
+    const old = document.body.style.overflowX;
+    document.body.style.overflowX = 'hidden';
+    try {
+      const el = await fixture(html`<div><p style="margin:0">at the edge with body overflow hidden</p></div>`);
+      const found = checkPage(el).filter(f => f.check === 'overflow' && /text touches the window's edge/.test(f.detail));
+      expect(found.map(f => f.element?.textContent)).to.deep.equal(['at the edge with body overflow hidden']);
+    } finally {
+      document.body.style.overflowX = old;
+    }
+  });
+  it('does not flag text at the edge of a narrower, inset html', async () => {
+    const root = document.documentElement;
+    const old = root.getAttribute('style');
+    root.style.cssText = 'max-width:200px;margin:0 20px';
+    try {
+      const el = await fixture(html`<div><p style="margin:0;width:200px;text-align:right">at the narrower html's edge</p></div>`);
+      expect(checkPage(el).filter(f => f.check === 'overflow').map(f => f.detail)).to.deep.equal([]);
+    } finally {
+      if (old === null) root.removeAttribute('style'); else root.setAttribute('style', old);
+    }
+  });
+  it('leaves rules, tints and pictures at the window edge alone', async () => {
+    const el = await fixture(html`<div style="height:40px;background:#000;box-shadow:inset 0 0 0 2px #000"><svg width="100%" height="20" role="img" aria-label="decor"></svg><div style="height:2px;background:#000"></div></div>`);
+    expect(checkPage(el).map(f => `${f.check}: ${f.detail}`)).to.deep.equal([]);
+  });
+  it('skips text scrolled out of sight, clipped, visually hidden or in a closed part', async () => {
+    const el = await fixture(html`<div>
+      <div style="overflow:auto;height:40px;width:100px"><p style="margin-left:-80px">scrolled sideways</p></div>
+      <p style="position:fixed;left:-999px;top:0;margin:0">off screen</p>
+      <div style="overflow:hidden;width:10px;height:10px"><p>clipped</p></div>
+      <p style="opacity:0">faded</p>
+      <p style="visibility:hidden">invisible</p>
+      <p hidden>not rendered</p>
+      <details><summary style="margin-left:20px">Closed</summary><p>closed content at the edge</p></details>
+      <dialog><p>closed dialog at the edge</p></dialog>
+      <p style="position:fixed;left:0;top:calc(100% + 20px);margin:0">below the window</p>
+    </div>`);
+    expect(checkPage(el).filter(f => f.check === 'overflow').map(f => f.detail)).to.deep.equal([]);
+  });
 });
 describe('checks: where to read on', () => {
   it('ends each finding with the guide and the review skill', async () => {
@@ -92,7 +250,7 @@ describe('checks: where to read on', () => {
 });
 describe('checks: what is by design', () => {
   it('skips a glyph in a line of text and anything inside a box that scrolls sideways', async () => {
-    const el = await fixture(html`<div><p>text <span class="ma-chip" style="display:inline-block;height:13px">g</span></p>
+    const el = await fixture(html`<div style="padding:8px"><p>text <span class="ma-chip" style="display:inline-block;height:13px">g</span></p>
       <div style="overflow-x:auto;width:100px"><code style="display:block;width:900px">a long line of code</code></div></div>`);
     expect(checkPage(el).map(f => f.detail)).to.deep.equal([]);
   });

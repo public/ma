@@ -118,10 +118,14 @@ attribute (`<ma-headline break>`) takes `--ma-break-column` instead. It is
 ### `.ma-sub`
 
 A child that takes its columns from its parent grid (`grid-template-columns: subgrid`). Subgrid
-works across shadow roots, so components inside take the page's columns. Give it a `grid-column`.
+works across shadow roots, so components inside take the page's columns. As a direct child of
+`.ma-grid` it spans the content columns (`2 / -2`, as every child does); inside another `.ma-sub`,
+give it a `grid-column` (`1 / -1` for the full width).
 
 ```html
-<div class="ma-sub" style="grid-column: 2 / -2"><ma-row>…</ma-row></div>
+<main class="ma-grid">
+  <section class="ma-sub"><ma-row>…</ma-row></section>
+</main>
 ```
 
 ### `data-ma-structure`
@@ -532,26 +536,25 @@ One style for every filter and every choice of one (a time range).
 ### `.ma-section-head`
 
 What separates one group from the next (a project, a place, a day): its heading, a count, an optional
-state chip and its actions.
+state chip and its actions. Put it with its `.ma-list` in a `.ma-sub` inside `.ma-grid` (see the
+complete section under `.ma-list`); directly in `.ma-grid` it takes the two margin columns too and
+its rule runs to the window's edge.
 
 | Selector | Styles |
 |---|---|
-| `.ma-section-head` | Across its grid; a wrapping row, one baseline tall at least, a baseline above it and half a baseline of air inside its top, ruled above with 2px of `--ma-fg`: stronger than the rules between rows, so groups read apart. |
+| `.ma-section-head` | Across its `.ma-sub`'s columns; a wrapping row, one baseline tall at least, a baseline above it and half a baseline of air inside its top, ruled above with 2px of `--ma-fg`: stronger than the rules between rows, so groups read apart. |
 | `.ma-section-head > .ma-n` | The count, at `--ma-size-small` in `--ma-fg-2`. |
 | `.ma-section-head > .ma-row-actions` | The actions, pushed to the end. |
-
-```html
-<header class="ma-section-head"><h2>Builds</h2><span class="ma-n">4</span>
-  <span class="ma-chip" data-tone="problem" data-shape="triangle">1 problem</span>
-  <div class="ma-row-actions"><button>Pause all</button></div></header>
-```
 
 ### `.ma-list`
 
 A list of records (builds, keys, files, people) as rows on the page's columns. It is a subgrid: put
-it where an `<ma-row>` would go (in `.ma-grid`, or a `.ma-sub` spanning its 12 columns). On wide
-screens a row's places are an `<ma-row>`'s, so the two line up; on phones its id and state share the
-first line and its name, facts and actions each take the width under them (`--ma-list-*` tokens).
+it with its `.ma-section-head` in a `.ma-sub` inside `.ma-grid`, not directly in `.ma-grid` (there
+the head and list also take the two margin columns, so their rules run to the window's edge). On
+wide screens a row's places are an `<ma-row>`'s, so the two line up, and the first column holds the
+triangle of a row that needs someone, so ids start one column in; on phones its id and state share
+the first line and its name, facts and actions each take the width under them (`--ma-list-*`
+tokens).
 
 | Selector | Styles |
 |---|---|
@@ -564,13 +567,27 @@ first line and its name, facts and actions each take the width under them (`--ma
 | `.ma-list-sub` | `--ma-list-sub`; the row's facts as a wrapping line, sans at `--ma-size-small` in `--ma-fg-2`. |
 | `.ma-list > li > .ma-row-actions` | `--ma-list-actions`, aligned by `--ma-list-actions-justify`. |
 
+A complete section, head and list together, inside the page's grid:
+
 ```html
-<ul class="ma-list">
-  <li data-tone="problem"><span class="ma-list-id">b-9fx1</span><span class="ma-list-name">Release candidate</span>
-    <span class="ma-list-end"><span class="ma-chip" data-tone="problem" data-shape="triangle">Needs you</span></span>
-    <span class="ma-list-sub"><span>manual</span><span>12 min</span></span>
-    <span class="ma-row-actions"><button>Open</button><button>Stop</button></span></li>
-</ul>
+<main class="ma-grid">
+  <section class="ma-sub">
+    <header class="ma-section-head">
+      <h2>Builds</h2><span class="ma-n">2</span>
+      <span class="ma-chip" data-tone="problem" data-shape="triangle">1 problem</span>
+      <div class="ma-row-actions"><button>Pause all</button></div>
+    </header>
+    <ul class="ma-list">
+      <li><span class="ma-list-id">b-7k2q</span><span class="ma-list-name">Nightly build</span>
+        <span class="ma-list-end"><span class="ma-chip" data-shape="circle">Passed</span></span>
+        <span class="ma-list-sub"><span>on push</span><span>3 min 12 s</span></span></li>
+      <li data-tone="problem"><span class="ma-list-id">b-9fx1</span><span class="ma-list-name">Release candidate</span>
+        <span class="ma-list-end"><span class="ma-chip" data-tone="problem" data-shape="triangle">Needs you</span></span>
+        <span class="ma-list-sub"><span>manual</span><span>12 min</span></span>
+        <span class="ma-row-actions"><button>Open</button><button>Stop</button></span></li>
+    </ul>
+  </section>
+</main>
 ```
 
 ### `.ma-row-actions`

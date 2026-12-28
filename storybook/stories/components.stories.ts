@@ -84,7 +84,7 @@ export const RowParts = () => html`<style>
 export const Headline = {
   args: { text: 'Run 4811 failed on fix/rhythm', size: '1', break: false, organic: false },
   argTypes: { size: { control: 'select', options: ['1', '2'] } },
-  render: (a: { text: string; size: string; break: boolean; organic: boolean }) => html`<main class="ma-grid" style="padding-block: var(--ma-lh)"><ma-headline style="grid-column: 1 / -1" size=${a.size} ?break=${a.break} ?organic=${a.organic}>${a.text}</ma-headline></main>`,
+  render: (a: { text: string; size: string; break: boolean; organic: boolean }) => html`<main class="ma-grid" style="padding-block: var(--ma-lh)"><ma-headline size=${a.size} ?break=${a.break} ?organic=${a.organic}>${a.text}</ma-headline></main>`,
 };
 
 /** The mark on a list of claims, each with its own seed, so no two strokes are alike; switch the theme to see it faint on dark. */
@@ -98,7 +98,7 @@ export const MetaAndMark = () => frame(html`
 
 export const Mix = {
   args: { unsettled: true },
-  render: (a: { unsettled: boolean }) => html`<main class="ma-grid" style="padding-block: var(--ma-lh)"><ma-mix style="grid-column: 1 / -1; font: 300 var(--ma-r6)/calc(var(--ma-lh) * 3) var(--ma-serif)" ?unsettled=${a.unsettled}>Waiting for a runner</ma-mix></main>`,
+  render: (a: { unsettled: boolean }) => html`<main class="ma-grid" style="padding-block: var(--ma-lh)"><ma-mix style="font: 300 var(--ma-r6)/calc(var(--ma-lh) * 3) var(--ma-serif)" ?unsettled=${a.unsettled}>Waiting for a runner</ma-mix></main>`,
 };
 
 /** Two things in conflict, on their own: the field forms once, then holds still. */

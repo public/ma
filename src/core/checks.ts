@@ -98,14 +98,62 @@ function* walk(root: Element | ShadowRoot): Generator<Element> {
     yield* walk(el);
   }
 }
+/* as the page is laid out: slotted content sits in its slot, so a component's own box can clip it */
+const up = (e: Element): Element | null => e.assignedSlot ?? e.parentElement ?? ((e.getRootNode() as ShadowRoot).host ?? null);
 /* inside a box that scrolls or clips sideways (a code block, a corridor that scrolls): reaching past the window there is by design */
 function inScroller(el: Element): boolean {
-  /* as the page is laid out: slotted content sits in its slot, so a component's own box can clip it */
-  const up = (e: Element): Element | null => e.assignedSlot ?? e.parentElement ?? ((e.getRootNode() as ShadowRoot).host ?? null);
   for (let e = up(el); e && e !== document.documentElement; e = up(e)) {
     if (/auto|scroll|hidden|clip/.test(getComputedStyle(e).overflowX)) return true;
   }
   return false;
+}
+/* a scrolling or clipping box (the element or an ancestor) hides text, or cuts it sideways, when it
+   has practically no size (visually hidden or collapsed), the line reaches past its left or right
+   edge, or it clips and the line lies wholly outside it on a clipped axis. Text that merely has to
+   be scrolled to vertically is not hidden: a vertical scroller below a clipping box keeps the line
+   reachable. Overflow on html, or on body while html's overflow is visible, applies to the window,
+   not to that box. */
+function hiddenByAncestor(el: Element, r: DOMRect): boolean {
+  const root = getComputedStyle(document.documentElement);
+  const bodyToWindow = root.overflowX === 'visible' && root.overflowY === 'visible';
+  let verticalScroller = false;
+  for (let e: Element | null = el; e && e !== document.documentElement; e = up(e)) {
+    if (e === document.body && bodyToWindow) continue;
+    const cs = getComputedStyle(e);
+    const clips = /auto|scroll|hidden|clip/;
+    if (!clips.test(cs.overflowX) && !clips.test(cs.overflowY)) continue;
+    const box = e.getBoundingClientRect();
+    if (box.width <= 1 || box.height <= 1) return true;
+    if (r.left < box.left - 1 || r.right > box.right + 1) return true;
+    const clipX = /hidden|clip/.test(cs.overflowX);
+    const clipY = /hidden|clip/.test(cs.overflowY);
+    if (clipX && (r.right <= box.left || r.left >= box.right)) return true;
+    if (clipY && !verticalScroller && (r.bottom <= box.top || r.top >= box.bottom)) return true;
+    if (/auto|scroll/.test(cs.overflowY)) verticalScroller = true;
+  }
+  return false;
+}
+/* a vertical scroll ancestor can bring a line below its visible box into view */
+function scrollsVertically(el: Element): boolean {
+  for (let e = up(el); e; e = up(e)) {
+    if (/auto|scroll/.test(getComputedStyle(e).overflowY)) return true;
+  }
+  return false;
+}
+/* the fixed ancestor a line sits in, if any: fixed content doesn't scroll with the document */
+function fixedAt(el: Element): Element | null {
+  for (let e: Element | null = el; e; e = up(e)) if (getComputedStyle(e).position === 'fixed') return e;
+  return null;
+}
+/* the window's content box: a fixed probe leaves out a reserved scrollbar gutter, without taking the
+   root element's own width or margin for the window's edge */
+function windowBox(): DOMRect {
+  const probe = document.createElement('div');
+  probe.style.cssText = 'all:initial;position:fixed;inset:0;visibility:hidden;pointer-events:none';
+  document.documentElement.append(probe);
+  const box = probe.getBoundingClientRect();
+  probe.remove();
+  return box;
 }
 const label = (el: Element) => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.classList.length ? '.' + [...el.classList].join('.') : '');
 
@@ -149,13 +197,18 @@ function inkOf(el: Element, under: string): string {
  *   aria-hidden or not; wholly transparent text, its own or an ancestor's, isn't measured;
  * - rhythm: every block-level ma component (ma-*) and ma part (class .ma-*) whose height isn't a
  *   whole number of half-baselines (a part an app marks data-ma-free is exempt);
- * - overflow: the page scrolls sideways, or an element reaches past the window's edge (not inside a
+ * - overflow: the page scrolls sideways, an element reaches past the window's edge (not inside a
  *   box that scrolls sideways itself, not one marked data-ma-bleed, and not aria-hidden decoration,
- *   which hangs past the edge by design; if it makes the page scroll, that is still found).
+ *   which hangs past the edge by design; if it makes the page scroll, that is still found), or
+ *   visible text touches the left or right edge of the window (text only; not decoration, text
+ *   hidden or in a closed part, cut sideways or hidden by an ancestor, or fixed content outside the
+ *   window; text below the first screen is measured too).
  */
 export function checkPage(root: Element = document.body, { floor = 4.5 } = {}): Finding[] {
   const found: Finding[] = [];
   const width = document.documentElement.clientWidth;
+  const view = windowBox();
+  const docHeight = Math.max(document.documentElement.scrollHeight, document.body?.scrollHeight ?? 0);
   const fail = (check: Finding['check'], element: Element | null, detail: string) => found.push({ check, element, detail: detail + READ_ON });
   if (document.documentElement.scrollWidth > width + 1) fail('overflow', null, `the page scrolls sideways: ${document.documentElement.scrollWidth}px wide in a ${width}px window`);
   for (const el of walk(root)) {
@@ -164,7 +217,8 @@ export function checkPage(root: Element = document.body, { floor = 4.5 } = {}): 
     if (cs.display === 'none' || cs.visibility === 'hidden') continue;
     const box = el.getBoundingClientRect();
     if (!box.width || !box.height) continue;
-    const text = Array.from(el.childNodes).some(n => n.nodeType === Node.TEXT_NODE && n.textContent!.trim());
+    const textNodes = Array.from(el.childNodes).filter((n): n is Text => n.nodeType === Node.TEXT_NODE && !!n.textContent!.trim());
+    const text = textNodes.length > 0;
     /* wholly transparent text shows nothing itself: something else draws the words (ma-mix's colour layers) */
     if (text && el.checkVisibility({ checkOpacity: true }) && rgb(cs.color)[3] > 0) {
       const under = backdrop(el), ratio = contrast(inkOf(el, under), under);
@@ -177,9 +231,39 @@ export function checkPage(root: Element = document.body, { floor = 4.5 } = {}): 
       const r = onRhythm(el);
       if (!r.ok) fail('rhythm', el, `${label(el)}: ${r.height.toFixed(1)}px is ${r.units.toFixed(2)} half-baselines`);
     }
+    let past = false;
     if ((box.left < -1 || box.right > width + 1) && !el.closest('[aria-hidden="true"]')) {
       const clipped = cs.position !== 'fixed' && !el.closest('[data-ma-bleed]') && !inScroller(el);
-      if (clipped) fail('overflow', el, `${label(el)} reaches past the window: ${Math.round(box.left)}..${Math.round(box.right)}px of ${width}px`);
+      if (clipped) { fail('overflow', el, `${label(el)} reaches past the window: ${Math.round(box.left)}..${Math.round(box.right)}px of ${width}px`); past = true; }
+    }
+    /* visible text touching the window's side: measured on the text's own line boxes, so rules and
+       pictures that run to the edge are left alone. Hidden text, closed parts, text cut sideways or
+       hidden by an ancestor, text outside the document and fixed text outside the window are skipped;
+       text below the first screen and text scrolled to vertically are measured. 1px allows for layout
+       rounding. */
+    if (!past && text && rgb(cs.color)[3] > 0 && el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && !el.closest('[data-ma-bleed]')) {
+      const fixed = fixedAt(el), vertical = scrollsVertically(el);
+      for (const node of textNodes) {
+        const range = document.createRange(); range.selectNodeContents(node);
+        let hit: DOMRect | null = null;
+        for (const r of Array.from(range.getClientRects())) {
+          if (r.width <= 0 || r.height <= 0 || r.right <= view.left || r.left >= view.right) continue;
+          if (fixed) {
+            const box = fixed.getBoundingClientRect();
+            if (box.bottom <= view.top || box.top >= view.bottom) continue;
+            if (!vertical && (r.bottom <= view.top || r.top >= view.bottom)) continue;
+          } else if (!vertical) {
+            const top = r.top + window.scrollY, bottom = r.bottom + window.scrollY;
+            if (bottom <= view.top || top >= docHeight) continue;
+          }
+          if (hiddenByAncestor(el, r)) continue;
+          if (r.left <= view.left + 1 || r.right >= view.right - 1) { hit = r; break; }
+        }
+        if (hit) {
+          fail('overflow', el, `${label(el)}: text touches the window's edge (${Math.round(hit.left)}..${Math.round(hit.right)}px of ${Math.round(view.width)}px); give it the page's margin; if a section head or list sits directly in .ma-grid, put it in a .ma-sub`);
+          break;
+        }
+      }
     }
   }
   return found;

@@ -795,7 +795,7 @@ helpers back ma's tests.
 
 | Export | Returns |
 | --- | --- |
-| `checkPage(root = document.body, { floor = 4.5 })` | `Finding[]`, empty when the page passes: text under the contrast `floor` against its backdrop; an ma component (`ma-*`) or part (`.ma-*`) whose height isn't a whole number of half-baselines; the page scrolling sideways, or an element reaching past the window. See [what it skips](#what-checkpage-skips). |
+| `checkPage(root = document.body, { floor = 4.5 })` | `Finding[]`, empty when the page passes: text under the contrast `floor` against its backdrop; an ma component (`ma-*`) or part (`.ma-*`) whose height isn't a whole number of half-baselines; the page scrolling sideways, an element reaching past the window, or visible text touching the left or right edge of the window. See [what it skips](#what-checkpage-skips). |
 | `onRhythm(el)` | `{ height, h, units, ok }`: whether `el` is a whole number of half-baselines tall. |
 | `halfBaselinePx(el?)` | `--ma-h` in px. |
 | `contrast(a, b)` | The WCAG ratio of colour `a` (text, an edge) on background `b`. Alpha counts: `b` is laid over white, `a` over that. |
@@ -815,7 +815,21 @@ ma parts in it for rhythm, like any other. It skips:
   an ancestor at `opacity: 0`.
 - **Overflow of `aria-hidden` elements:** decoration hangs past the window's edge by design. If it
   makes the page scroll sideways, that is still found.
-- **Overflow inside a box that scrolls or clips sideways,** or under `data-ma-bleed`.
+- **Overflow inside a box that scrolls or clips sideways,** or under `data-ma-bleed`: a line whose
+  box reaches past the left or right edge of the text's element or an ancestor that scrolls or
+  clips is left alone, as is text wholly outside a box on an axis that box hides or clips, or a box
+  with practically no size (visually hidden or collapsed). Text that merely has to be scrolled
+  vertically is still measured, including inside a vertical scroller within a clipping box.
+  Overflow on `html`, or on `body` while `html`'s overflow is visible, applies to the window rather
+  than clipping that element's own box.
+- **Text at the window's edge:** only visible text is measured, using its rendered line boxes, so
+  rules, tints and pictures that run to the edge are not flagged; a line counts as touching when its
+  line box starts within 1px of the window's left content edge or ends within 1px of its right
+  content edge (the content edges exclude a reserved scrollbar gutter and are not the root box, so a
+  narrower or inset `html` is not flagged at its edge; 1px allows for layout rounding). Text below
+  the first screen is measured, within the document or reachable by scrolling a vertically
+  scrolling ancestor; text above or beyond the document, fixed content outside the window,
+  visually hidden text, and text in a closed `details` or `dialog` are skipped.
 - **Rhythm of inline and short boxes,** which sit on their line, and of a part marked `data-ma-free`.
 
 Text in layers that multiply over each other (`ma-mix`) is judged by the colour they make together.
@@ -823,9 +837,11 @@ Contrast is read from computed colours: images, gradients and partial opacity ar
 account.
 
 A `Finding` is `{ check: 'contrast' | 'rhythm' | 'overflow', element, detail }`; each `detail` ends
-with where to read on, ma's guide and its design review skill. Mark a deliberate
-break (something hung past the edge on purpose) `data-ma-bleed`, and a part an app sizes freely
-`data-ma-free`; the checks skip them.
+with where to read on, ma's guide and its design review skill. A text-at-edge finding says to give
+the text the page's margin, and names the likely cause as a condition: if a section head or list
+sits directly in `.ma-grid`, put it in a `.ma-sub`. Mark a deliberate break (something hung past
+the edge on purpose) `data-ma-bleed`, and a part an app sizes freely `data-ma-free`; the checks skip
+them.
 
 ```js
 import { checkPage } from 'ma/core/checks.js';

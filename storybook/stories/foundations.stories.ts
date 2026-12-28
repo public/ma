@@ -7,10 +7,10 @@ const page = (body: TemplateResult) => html`<main class="ma-grid" style="padding
 
 /** The three voices: what a person wrote, the interface, and what the machine reports. */
 export const Voices = () => page(html`
-  <div class="ma-sub" style="grid-column: 1 / -1">
-    <p style="grid-column: 2 / -2; font: 400 var(--ma-r5)/calc(var(--ma-lh) * 2) var(--ma-serif)">“Bump the lockfile and rerun the rhythm tests”</p>
-    <p style="grid-column: 2 / -2; font: 400 var(--ma-r3)/var(--ma-lh) var(--ma-sans)">Rerun only the failed jobs; the passed ones are kept</p>
-    <p style="grid-column: 2 / -2; font: 400 var(--ma-r2)/var(--ma-lh) var(--ma-mono)">run 4811 · commit 9f2c41ab · ci-vm-2 · exit 1</p>
+  <div class="ma-sub">
+    <p style="grid-column: 1 / -1; font: 400 var(--ma-r5)/calc(var(--ma-lh) * 2) var(--ma-serif)">“Bump the lockfile and rerun the rhythm tests”</p>
+    <p style="grid-column: 1 / -1; font: 400 var(--ma-r3)/var(--ma-lh) var(--ma-sans)">Rerun only the failed jobs; the passed ones are kept</p>
+    <p style="grid-column: 1 / -1; font: 400 var(--ma-r2)/var(--ma-lh) var(--ma-mono)">run 4811 · commit 9f2c41ab · ci-vm-2 · exit 1</p>
   </div>`);
 
 /** The scale: every size comes from --ma-unit and --ma-ratio. */
@@ -30,7 +30,7 @@ export const ColourRoles = () => page(html`
 
 /** Turn on Structure in the toolbar to see the columns and baselines. */
 export const GridAndBaseline = () => page(html`
-  <h1 style="grid-column: 1 / -1">The section edge</h1>
+  <h1 style="font: 400 var(--ma-r5) / calc(var(--ma-lh) * 2) var(--ma-serif)">The section edge</h1>
   <p style="grid-column: 4 / -2">The reading edge, where running text starts. Every line sits on a baseline, and every gap is a whole number of half-baselines.</p>`);
 
 /** Motion by frequency: press each to see it once. Productive is short with no overshoot; expressive is longer and its movement overshoots a little; the afterglow only fades, and reduced motion keeps it. */

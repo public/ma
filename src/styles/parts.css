@@ -239,8 +239,9 @@
 
   /* A list of records (builds, keys, files, people): rows on the page's columns. On wide screens
      its places are an <ma-row>'s, so the two line up; on phones a row's name, facts and actions each
-     take the width (--ma-list-* tokens). The list is a subgrid: put it where an <ma-row> would go (in
-     .ma-grid, or a .ma-sub spanning its 12 columns).
+     take the width (--ma-list-* tokens). The list is a subgrid: put it with its .ma-section-head in
+     a .ma-sub inside .ma-grid, not directly in .ma-grid (there head and list also take the two
+     margin columns, so their rules run to the window's edge).
      A row is its id, its name, a line of facts under the name, its state at the end and its actions;
      long words wrap onto the next baseline rather than widen the page. A row that needs someone is
      marked in the first column with a triangle, as <ma-row> marks one.
