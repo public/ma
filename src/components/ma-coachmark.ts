@@ -67,7 +67,7 @@ export class MaCoachmark extends LitElement {
     /* empty: no room of its own, over the nearest positioned ancestor */
     :host { position: absolute; top: 0; left: 0; width: 0; height: 0; pointer-events: none; }
     /* wrapping: the box of what it marks */
-    :host([data-wraps]) { position: relative; top: auto; left: auto; display: inline-block; width: auto; height: auto; pointer-events: auto; }
+    :host([data-wraps]) { position: relative; top: auto; left: auto; display: inline-block; width: auto; height: auto; pointer-events: inherit; }
     /* a tick: in the line, as wide as the tick */
     :host([shape="tick"]) { position: relative; top: auto; left: auto; display: inline-block; width: auto; height: 0; vertical-align: baseline; }
     /* the renderer's frame, over the mark's frame: its pixels in the canvas, or its SVG in the canvas's

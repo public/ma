@@ -41,14 +41,14 @@
     <label><input type="checkbox" name="mine"> Only runs I started</label>
     <div class="ma-form-actions"><button>Search</button><button type="reset" class="ma-quiet">Clear</button></div>
   </form>
-  <dialog class="ma-sheet" id="sheet">
-    <header><p class="eyebrow">Rerun</p><h3 class="ma-docs-h3">Run 4811 on fix/rhythm</h3></header>
+  <dialog class="ma-sheet" id="sheet" aria-labelledby="sheet-title">
+    <header><p class="eyebrow">Rerun</p><h3 class="ma-docs-h3" id="sheet-title">Run 4811 on fix/rhythm</h3></header>
     <div class="ma-sheet-body">
       <label class="ma-choice"><input type="radio" name="step" checked><span>Only the failed jobs</span><small>The 4 passed jobs are kept</small></label>
       <label class="ma-choice ma-docs-gap-h"><input type="radio" name="step"><span>Every job</span><small>Takes about 3 minutes longer</small></label>
       <dl class="ma-facts ma-docs-gap-1"><dt>Commit</dt><dd class="ma-exact">9f2c41ab</dd><dt>Runner</dt><dd>the next free one</dd></dl>
     </div>
-    <footer><span class="ma-meta-line">2 runs queued ahead</span><span class="actions"><button class="ma-quiet" id="cancel">Cancel</button><button>Rerun</button></span></footer>
+    <footer><span class="ma-meta-line">2 runs queued ahead</span><button class="ma-quiet" id="cancel">Cancel</button><button>Rerun</button></footer>
   </dialog>
   <section class="ma-sub ma-docs-gap-3" id="lists" aria-label="Lists">
     <header class="ma-section-head"><h2>Builds</h2><span class="ma-n">3</span><span class="ma-chip" data-shape="circle">Up to date</span>

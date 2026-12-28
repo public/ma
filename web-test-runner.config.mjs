@@ -11,6 +11,23 @@ export default {
        the painted result can say */
     { name: 'pixels', async executeCommand({ command, payload, session }) {
       if (command === 'pixels') return session.browser.getPage(session.id).screenshot({ clip: payload, encoding: 'base64' });
+    } },
+    /* emulated device safe-area insets (a phone on its side), for testing env(safe-area-inset-*) */
+    { name: 'safe-area', async executeCommand({ command, payload, session }) {
+      if (command !== 'safe-area') return undefined;
+      const client = await session.browser.getPage(session.id).createCDPSession();
+      try { await client.send('Emulation.setSafeAreaInsetsOverride', { insets: payload }); }
+      finally { await client.detach(); }
+      return true;
+    } },
+    /* accessible names of nodes by role, from Chromium's accessibility tree: for the sheet's name */
+    { name: 'ax', async executeCommand({ command, payload, session }) {
+      if (command !== 'ax') return undefined;
+      const client = await session.browser.getPage(session.id).createCDPSession();
+      try {
+        const { nodes } = await client.send('Accessibility.getFullAXTree');
+        return nodes.filter(n => n.role?.value === payload.role && !n.ignored).map(n => n.name?.value ?? '');
+      } finally { await client.detach(); }
     } }],
   nodeResolve: true,
   /* one page at a time: Chrome pauses requestAnimationFrame in background pages, which

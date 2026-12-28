@@ -45,7 +45,7 @@ In `controls.css` and `parts.css`, selectors are wrapped in `:where()`, so their
 zero and any app selector wins even inside a layer of its own. Pseudo-classes and attribute
 selectors written after the `:where()` add specificity: for example
 `:where(button, .ma-btn):hover:not(:disabled)` and `:where(input, select, textarea)[aria-invalid="true"]`.
-`:root:has(dialog.ma-sheet[open])` is not wrapped. `base.css`, `layout.css`, `tokens.css` and
+`:root:has(dialog.ma-sheet…)` rules are not wrapped. `base.css`, `layout.css`, `tokens.css` and
 `rooms.css` use plain selectors.
 
 ## Fonts
@@ -261,28 +261,82 @@ and the `--ma-raised` fill.
 
 `dialog.ma-sheet`: a native `<dialog>` opened with `showModal()`. The browser traps focus, closes it
 on Escape, makes the page behind inert and returns focus. On narrow screens it is a sheet along the
-bottom with rounded top corners, a grab handle, and at most 85% of the viewport high; at
-`min-width: 56rem`, a full-height 480px panel at the right. The `--ma-sheet-*` tokens place it
-([Tokens: sheet](tokens.md#sheet)).
+bottom with rounded top corners and at most 85% of the viewport high; at `min-width: 56rem`, a
+full-height 480px panel at the right. The `--ma-sheet-*` tokens place it
+([Tokens: sheet](tokens.md#sheet)). Give the dialog an accessible name: `aria-labelledby` pointing at
+its heading. There is no grab handle: nothing listens for a drag, so a handle would promise one.
+
+It comes in from `--ma-sheet-from` over `--ma-t3` and leaves the way it came over `--ma-t2`, fading
+the dimming with it; under reduced motion both happen at once. `close()`, Escape and a form with
+`method="dialog"` all close the native dialog, so the way out is native too. The three-row grid is on
+`dialog.ma-sheet` itself, not only `[open]`, so during the way out the header and the footer stay in
+place and the body keeps its box until the sheet is gone. The native `cancel` event reaches the app
+before closing and can be stopped with `preventDefault()`. In Chromium, after a `cancel` listener
+prevents one Escape, a second Escape with no interaction in between is not cancelable and closes the
+sheet anyway. Calling `showModal()` while the sheet is still leaving brings it back.
+
+Sides keep clear of a notch through `env(safe-area-inset-left/right)`: the header, body and footer
+use `max(--ma-r4, env(safe-area-inset-left/right))` as their side padding, and the footer uses
+`max(--ma-h, env(safe-area-inset-bottom))` at the bottom. In the footer, buttons (`button`, `.ma-btn` or `ma-button`) are
+direct children: the footer puts any leading count or status line at the start and the buttons side
+by side at the end with its gap; below `56rem` the leading words take a row of their own so the
+buttons stay together, and at `min-width: 56rem` they share a row when they fit; a wrapper around
+the buttons is one item there and gives its buttons no gap.
+
+While a modal sheet is open and until the way out ends, `:root` holds the page still: `overflow:
+hidden` while open and `pointer-events: none` while modal, both released after `--ma-t2` by delayed
+discrete transitions (a removed sheet releases at once). Only while a ma sheet is in the page, open
+dialogs (`dialog:modal`, `dialog[open]`) and popovers (`:popover-open`) get `pointer-events: auto`
+back, so an app dialog or a dialog/popover opened during the way out can be tapped; a popover over
+an open modal sheet stays inert because the modal makes it so. A sheet opened with `show()` or the
+`open` attribute leaves the page live.
+
+What an app must know: the `:root` transition and hold exist on any page that has a `dialog.ma-sheet`
+in its DOM, even an unopened one; they scope their `pointer-events: auto` rule to that page as well.
+While any sheet is in the DOM, a change to `:root`'s `overflow` or `pointer-events` — including an
+app setting its own inline value — waits `--ma-t2` to apply. An unlayered app `transition` on `:root`
+or `html` replaces ma's (app CSS is unlayered and wins); a layered one wins or loses by layer order.
+In an app transition on `:root`, include `overflow` and `pointer-events` or leave `:root`'s
+transition to ma. An element that sets `pointer-events: auto` itself is not held during the way out. A tap beside the open sheet does nothing, on purpose: the sheet stays open. A tap that is
+swallowed during the way out still may move focus from the returned opener to the page body, as a
+tap outside any control can; closing itself returns focus to the opener.
 
 | Selector | Styles |
 |---|---|
-| `dialog.ma-sheet` | Fixed, placed by the sheet tokens, `--ma-bg` background, 1px `--ma-rule` outline. Transitions `translate`, `overlay` and `display` over `--ma-t3`. |
-| `dialog.ma-sheet[open]` | A grid of three rows: header, body (takes the rest), footer. Opens from `--ma-sheet-from`. |
-| `dialog.ma-sheet::before` | The grab handle (`display: var(--ma-sheet-handle)`). |
-| `dialog.ma-sheet::backdrop` | Black at 40%, fading in from transparent. |
-| `dialog.ma-sheet > header` | Padding: a baseline above, `--ma-r4` at the sides. |
-| `.ma-sheet-body` | The body: scrolls, with `overscroll-behavior: contain`. |
-| `dialog.ma-sheet > footer` | Stays in view; flex, wrapping, items spread apart; ruled above; keeps clear of the bottom safe area. |
-| `:root:has(dialog.ma-sheet[open])` | The page behind does not scroll (`overflow: hidden`). |
+| `dialog.ma-sheet` | Fixed, placed by the sheet tokens, `--ma-bg` background, 1px `--ma-rule` outline; `display: none` at rest and a grid of three rows (header, body taking the rest, footer) whenever it is shown. Translated to `--ma-sheet-from`; transitions `translate`, `overlay` and `display` over `--ma-t2` (leaving). |
+| `dialog.ma-sheet[open]` | Shown (`display: grid`), translated to `0 0`, `pointer-events: auto`; transitions over `--ma-t3` (arriving); opens from `--ma-sheet-from` via `@starting-style`. |
+| `dialog.ma-sheet::backdrop` | Transparent at rest; black at 40% while open, fading out over `--ma-t2` and in over `--ma-t3` with the sheet. |
+| `dialog.ma-sheet > header` | Padding: a baseline above; sides `max(--ma-r4, env(safe-area-inset-left/right))`. |
+| `.ma-sheet-body` | The body: scrolls, with `overscroll-behavior: contain`; side padding `max(--ma-r4, env(safe-area-inset-left/right))`. `:focus-visible` draws ma's 2px `--ma-focus` outline inset (opened from script in Chromium, a scrolling body takes focus rather than a dark browser ring). |
+| `.ma-sheet-body[aria-busy="true"]` | No opacity fade: any fade takes live text, chips or disabled controls under 4.5:1 in light. It sets `cursor: progress`; put a `role="status"` line with `<ma-status state="running">` and words in the header or footer, outside the busy body. |
+| `dialog.ma-sheet > footer` | Stays in view; flex, wrapping, its leading words at the start and direct-child buttons (`button`, `.ma-btn`, `ma-button`) side by side at the end with the part's gap, the leading words on their own row below `56rem`; ruled above; side padding `max(--ma-r4, env(safe-area-inset-left/right))` and bottom `max(--ma-h, env(safe-area-inset-bottom))`. |
+| `:root:has(dialog.ma-sheet) :where(dialog:modal, dialog[open], :popover-open)` | `pointer-events: auto`, scoped to pages with a ma sheet: open app dialogs stay tappable over a modal sheet or while one leaves; a popover opened while a modal sheet is open stays inert; a popover opened during the way out is tappable. |
+| `:root:has(dialog.ma-sheet)` | While a sheet is in the page, sets a delayed `transition` on overflow and pointer-events, and holds the page behind still: `overflow: hidden` while open, `pointer-events: none` while modal, released only after the way out (`--ma-t2`). An app `transition` on `:root`/`html` wins or waits as above, and an element with its own `pointer-events: auto` is not held. |
 
 ```html
-<dialog class="ma-sheet">
-  <header>…</header>
+<dialog class="ma-sheet" aria-labelledby="sheet-title">
+  <header><h2 id="sheet-title">Rerun 4811 on fix/rhythm</h2></header>
   <div class="ma-sheet-body">…</div>
   <footer><button class="ma-quiet">Cancel</button><button>Rerun</button></footer>
 </dialog>
+
+<!-- busy: no fade; the status line sits outside the aria-busy body -->
+<dialog class="ma-sheet" aria-labelledby="busy-sheet-title">
+  <header><h2 id="busy-sheet-title">Rerun 4811</h2></header>
+  <div class="ma-sheet-body" aria-busy="true">…</div>
+  <footer>
+    <p role="status" class="ma-callout" data-tone="live"><ma-status state="running"></ma-status> Waiting for a runner…</p>
+    <button class="ma-quiet">Close</button>
+  </footer>
+</dialog>
 ```
+
+Changing the placing tokens (`--ma-sheet-inset`, `--ma-sheet-width`, `--ma-sheet-height`,
+`--ma-sheet-from` and the rest) while the sheet is open moves it without playing the arrival again:
+only `translate`, `display` and `overlay` move it.
+
+Tested in Chromium 156 only. Firefox and Safari are not tested: without `overlay` or
+`transition-behavior: allow-discrete`, the way out and the held page may differ.
 
 ### `.ma-card`
 

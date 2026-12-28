@@ -32,22 +32,63 @@ export const Facts = () => frame(html`
     <dt>Took</dt><dd>3 min 12 s</dd>
   </dl>`);
 
-/** Something over the page: a choice with what it means, and the facts. Press Open: the page behind dims. */
-export const Sheet = () => {
+/* Both sheet stories stand over the same page, so the dimming and the hold can be judged against
+   what is behind; the opener is on that page. */
+const sheetStory = (opener: string, busy: boolean) => {
   const open = (e: Event) => (e.target as Element).closest('main')!.querySelector('dialog')!.showModal();
   const close = (e: Event) => (e.target as Element).closest('dialog')!.close();
   return frame(html`
-    <button @click=${open}>Open the sheet</button>
-    <dialog class="ma-sheet">
-      <header><h2>Rerun 4811 on fix/rhythm</h2></header>
-      <div class="ma-sheet-body">
-        <label class="ma-choice"><input type="radio" name="how" checked><span>Only the failed jobs</span><small>The 4 passed jobs are kept</small></label>
+    <article class="ma-card">
+      <div class="ma-meta-line"><span class="ma-chip" data-shape="circle">Passed</span><span>main</span><span>4 min ago</span></div>
+      <h3>Run 4812 on main</h3>
+      <p class="ma-quote">Bump the lockfile and rerun the rhythm tests</p>
+      <dl class="ma-facts"><dt>Commit</dt><dd class="ma-exact">4e1d0c3b2a19</dd><dt>Took</dt><dd>3 min 12 s, on ci-vm-2</dd></dl>
+    </article>
+    <article class="ma-card" data-tone="problem">
+      <div class="ma-meta-line"><span class="ma-chip" data-tone="problem" data-shape="triangle">Failed</span><span>fix/rhythm</span><span>12 min ago</span></div>
+      <h3>Run 4811 on fix/rhythm</h3>
+      <p class="ma-quote">Fix the baseline drift in the stats tiles</p>
+    </article>
+    <div class="actions" style="margin-top: var(--ma-lh)"><button @click=${open}>${opener}</button></div>
+    <dialog class="ma-sheet" aria-labelledby=${busy ? 'busy-sheet-title' : 'sheet-title'}>
+      <header><h2 id=${busy ? 'busy-sheet-title' : 'sheet-title'}>Rerun 4811 on fix/rhythm</h2></header>
+      <div class="ma-sheet-body" ?aria-busy=${busy}>
+        <label class="ma-choice"><input type="radio" name=${busy ? 'busy-how' : 'how'} checked ?disabled=${busy}><span>Only the failed jobs</span><small>The 4 passed jobs are kept</small></label>
+        ${busy ? '' : html`
         <label class="ma-choice" style="margin-top: var(--ma-h)"><input type="radio" name="how"><span>Every job</span><small>About 3 minutes longer</small></label>
-        <dl class="ma-facts" style="margin-top: var(--ma-lh)"><dt>Commit</dt><dd class="ma-exact">9f2c41ab</dd><dt>Runner</dt><dd>the next free one</dd></dl>
+        <label class="ma-choice" style="margin-top: var(--ma-h)"><input type="radio" name="how"><span>Only the jobs that need the runner</span><small>The 2 that can run here are skipped</small></label>
+        <p class="ma-quote" style="margin-top: var(--ma-lh)">Keep the passed jobs; rerun only what failed.</p>
+        <dl class="ma-facts" style="margin-top: var(--ma-lh)">
+          <dt>Commit</dt><dd class="ma-exact">9f2c41ab</dd>
+          <dt>Runner</dt><dd>the next free one</dd>
+          <dt>Requested by</dt><dd>a push to fix/rhythm</dd>
+          <dt>Queued ahead</dt><dd>2 runs, about 6 minutes</dd>
+          <dt>Image</dt><dd class="ma-exact">ci-base:2026.11</dd>
+          <dt>Took last time</dt><dd>3 min 12 s</dd>
+          <dt>Logs kept</dt><dd>30 days</dd>
+          <dt>Artifacts</dt><dd>4 files, 18 MB</dd>
+          <dt>Workspace</dt><dd>2 CPUs · 4 GB</dd>
+        </dl>`}
+        ${busy ? html`<dl class="ma-facts" style="margin-top: var(--ma-lh)"><dt>Commit</dt><dd class="ma-exact">9f2c41ab</dd><dt>Runner</dt><dd>the next free one</dd></dl>` : ''}
       </div>
-      <footer><span class="ma-meta-line">2 runs queued ahead</span><span class="actions"><button class="ma-quiet" @click=${close}>Cancel</button><button @click=${close}>Rerun</button></span></footer>
+      <footer>
+        ${busy
+          ? html`<p role="status" class="ma-callout" data-tone="live"><ma-status state="running"></ma-status> Waiting for a runner to take the run…</p><button class="ma-quiet" @click=${close}>Close</button>`
+          : html`<span class="ma-meta-line">2 runs queued ahead</span><button class="ma-quiet" @click=${close}>Cancel</button><button @click=${close}>Rerun</button>`}
+      </footer>
     </dialog>`);
 };
+
+/** Something over the page: a choice with what it means and the facts, long enough to scroll on a
+    phone while the footer stays. There is no grab handle: nothing drags it. Press Open on the page,
+    then Escape, Cancel or Rerun: it leaves the way it came and fades the dimming; press Open again
+    while it leaves. On a phone it is at most 85dvh; on its side the sides keep clear of the notch. */
+export const Sheet = () => sheetStory('Open the sheet', false);
+
+/** A busy sheet: `aria-busy="true"` on `.ma-sheet-body` shows a progress cursor and is not faded (a
+    fade would take live text, chips and disabled controls under 4.5:1 in light). The footer's
+    `role="status"` line, outside the busy body, names what it waits for with the running shape. */
+export const SheetBusy = () => sheetStory('Open busy', true);
 
 /** A form on the page's columns: labels above their fields on a phone, beside them on a wide screen, the
     fields from where row names start. A label that wraps, a textarea, a checkbox, an ma-field and the actions. */

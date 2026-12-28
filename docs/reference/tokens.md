@@ -169,8 +169,8 @@ scrollbars match.
 | `--ma-settle` | `cubic-bezier(.34, 1.32, .5, 1)` | | Curve for things coming to rest: the jolt, `<ma-mix>` layers. |
 | `--ma-glide` | `cubic-bezier(.22, .68, .16, 1)` | | Curve for movement and colour changes: buttons, the sheet, rooms. |
 | `--ma-t1` | `.236s` | `1ms` | Shortest duration: a button's press. |
-| `--ma-t2` | `.382s` | `1ms` | Hover, focus and state changes. |
-| `--ma-t3` | `.618s` | `1ms` | The sheet and its backdrop, `<ma-mix>` layers. |
+| `--ma-t2` | `.382s` | `1ms` | Hover, focus and state changes; the sheet leaving and its dimming fading out. |
+| `--ma-t3` | `.618s` | `1ms` | The sheet arriving and its backdrop, `<ma-mix>` layers. |
 | `--ma-t4` | `1s` | `1ms` | The jolt (`.ma-jolt`, `<ma-field>`); the pen's clock in `<ma-coachmark>` (one second of its stroke model's time). |
 | `--ma-through` | `.7s` | `1ms` | Moving between rooms (`rooms.css`). |
 | `--ma-dim` | `brightness(.72) saturate(.85)` | | `filter` on a room as it leaves and as the next one enters. |
@@ -276,8 +276,8 @@ Read by `dialog.ma-sheet` (see [CSS: the sheet](css.md#the-sheet)).
 | `--ma-sheet-height` | `auto` | `100dvh` | Height. |
 | `--ma-sheet-max-height` | `85dvh` | `100dvh` | Maximum height. |
 | `--ma-sheet-radius` | `var(--ma-r4) var(--ma-r4) 0 0` | `0` | `border-radius`. |
-| `--ma-sheet-from` | `0 100%` | `100% 0` | `translate` it opens from: below, or from the right. |
-| `--ma-sheet-handle` | `block` | `none` | `display` of the grab handle. |
+| `--ma-sheet-from` | `0 100%` | `100% 0` | `translate` it opens from and leaves to: below, or from the right. |
+| `--ma-sheet-footer-lead` | `100%` | `auto` | `flex-basis` of the footer's leading count or status line: its own row on phones so the buttons stay together, sharing the row on wide screens when they fit. |
 
 ## Place nav
 
