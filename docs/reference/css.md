@@ -561,7 +561,7 @@ tokens).
 | `.ma-list` | A subgrid across its container, no bullets. |
 | `.ma-list > li` | A row: a subgrid, its cells at the top of their line (each one baseline), half a baseline of air above and below, ruled above with 1px of `--ma-rule`. Cells fill gaps (`grid-auto-flow: row dense`), so the actions sit beside the facts on wide screens. |
 | `.ma-list > li[data-tone="problem"]` | A triangle in `--ma-a-text` in the first column, as `<ma-row>` marks one. |
-| `.ma-list-id` | `--ma-list-id`; the machine voice at `--ma-size-small` in `--ma-fg-2`, cut with an ellipsis. |
+| `.ma-list-id` | `--ma-list-id`; the machine voice at `--ma-size-small` in `--ma-fg-2`, cut with an ellipsis. When an id button in it is open, the cell takes the row's columns (`2 / -1`) and shows the id whole: no ellipsis, normal wrapping, a `--ma-lh` line each. |
 | `.ma-list-name` | `--ma-list-name`; sans 500 at `--ma-size-control`; long words wrap onto the next baseline rather than widen the page. |
 | `.ma-list-end` | `--ma-list-end`, at the end; the machine voice at `--ma-size-small` in `--ma-fg-2`, for a state chip or a time. |
 | `.ma-list-sub` | `--ma-list-sub`; the row's facts as a wrapping line, sans at `--ma-size-small` in `--ma-fg-2`. |
@@ -603,19 +603,39 @@ row says. Removing is an ordinary choice: no action takes colour A for it.
 ### `.ma-id`
 
 What the machine calls a thing (a run, a commit, a key): short, in the machine voice at the size of
-the line it sits in, never a smaller monospace inside larger text. The full id goes in `title`; on a
-`<button>` with `data-full`, [`copyIds()`](core.md#ids) copies it on a click.
-
-| Selector | Styles |
-|---|---|
-| `.ma-id` | `--ma-mono` at the line's own size and weight, in the line's colour; breaks anywhere rather than widen its line. |
-| `button.ma-id` | Inline, no fill, no edge, the line's own size; a dotted underline and a copy cursor. |
-| `.ma-id[data-ma-copied]` | " copied" after it, in the interface voice; `[data-ma-copied="failed"]`: " not copied". |
+the line it sits in, never a smaller monospace inside larger text. A button with `data-full` copies
+its id on a press ([`copyIds()`](core.md#ids)); add `aria-expanded="false"` and put the short text
+in an element, usually a span, to let it open in place too. Without the span CSS cannot hide the
+bare short text, so both values show.
 
 ```html
 <code class="ma-id" title="4e1d0c3b2a19">4e1d0c3</code>
 <button type="button" class="ma-id" data-full="b-9fx1c02e77a4" title="b-9fx1c02e77a4">b-9fx1</button>
+<button type="button" class="ma-id" data-full="b-9fx1c02e77a4d1" aria-expanded="false"
+  title="b-9fx1c02e77a4d1"><span>b-9fx1</span></button>
 ```
+
+| What the app writes | What it gets |
+|---|---|
+| `.ma-id` | `--ma-mono` at the line's own size and weight, in the line's colour; breaks anywhere rather than widen its line. |
+| `button.ma-id` (closed, with or without `aria-expanded="false"`) | No fill or edge, the line's own size, a dotted underline and a copy cursor; a click copies. |
+| `button.ma-id[data-full][aria-expanded="true"]` (open) | The full value from `data-full` shown by `::before` in place, with its child elements hidden; text starts at the left (`text-align: start`), each line is `--ma-lh` and the first line keeps the line's baseline (`baseline-source: first`), so an underline never runs into the next line and the id does not move when it opens. Long ids break between characters. Its first press also copies. |
+| `.ma-id[data-ma-copied]` | " copied" after the id, in the interface voice, set off by a `.3em` start margin (for every copying id, opt-in or not); `[data-ma-copied="failed"]`: " not copied". |
+| `ma-row:has(> button.ma-id[slot="id"][data-full][aria-expanded="true"], > [slot="id"] button.ma-id[data-full][aria-expanded="true"])` | An open id in a row takes a line of its own across the row; name and end move under it, sub and progress word under them, conflict above the rule, rule last. Rows grow by whole half-baselines, and the gap from the id's last line to the name is the same however many lines it takes. |
+
+An open id wraps where it sits: running text and `dl.ma-facts` keep the label on its first line
+(in facts the label stands on the first line's baseline, not the last); `.ma-list` gives the cell
+the row's full columns (`2 / -1`), lifts the ellipsis (`overflow: visible`, `text-overflow: clip`,
+`white-space: normal`) and puts the id on its own line; `ma-row` gives an id in the `id` slot a
+line of its own, and an id in the `sub` line (wrapped in an element or the button itself) keeps the
+row's places and lets that line grow; with both open, the sub line grows under the id and the rule
+stays last. An open id with text around it in the `name` or `sub` line wraps with that text instead
+of showing an ellipsis. Put an id that opens first in a `name` or `sub` line, since closed lines
+are cut at the end and an id behind the cut cannot be pressed. A 64-character id stays within the line at 320 and 390 and takes a line of its own across `ma-row`
+and `.ma-list` (three `--ma-lh` lines at 320, two at 390). An open id in `ma-row`'s `id` slot (the
+button itself or inside it), in `.ma-list`'s id cell, or in `dl.ma-facts` keeps " copied"'s hidden
+place so showing and clearing it does not change the height again; a name, sub or end line, other
+list cells, and running text keep no hidden room, so " copied" comes and goes there.
 
 ### `.ma-usage`
 

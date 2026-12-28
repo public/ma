@@ -472,13 +472,32 @@ Between pages with no door involved, no element is named `ma-title`, so titles d
 ## ids
 
 Ids that copy: a click on a `<button class="ma-id" data-full="…">` copies its full id, marks it
-`data-ma-copied` for `COPIED_MS` (1600 ms; the part shows "copied"), and says so in one polite
+`data-ma-copied` for `COPIED_MS` (1600 ms; the part shows " copied"), and says so in one polite
 `role="status"` region on the page. Plain functions, no Lit.
+
+To let an id open too, give its button `aria-expanded="false"` and put the short text in an element,
+usually a span:
+
+```html
+<button type="button" class="ma-id" data-full="b-9fx1c02e77a4d1" aria-expanded="false"
+  title="b-9fx1c02e77a4d1"><span>b-9fx1</span></button>
+```
+
+The first press opens it (`aria-expanded="true"`: the full value is drawn from `data-full` by
+`::before` and the button's child elements are hidden by CSS) and copies it; a second press closes
+it without copying. Enter and Space press it as any button, Escape is not bound, and several ids
+may be open at once; `aria-expanded` is the only state, and the full value is generated content in
+the button's accessible name rather than an `aria-label`. `copyIds()` only flips the attribute on a
+press and calls `copyId()`: it keeps no state and observes nothing. The same button shows a new
+`data-full` or new text inside its span while open; a replaced button comes back as drawn (closed
+unless the app renders `aria-expanded="true"` itself). Without an element around the short text,
+CSS has nothing to hide and both values show while open. Ids without `aria-expanded` are unchanged:
+a click only copies.
 
 | Export | What it does |
 |---|---|
-| `copyIds(root = document)` | One click listener on `root` for every `button.ma-id[data-full]` under it, now and later. Returns a function that removes it. |
-| `copyId(el)` | Copies `el`'s `data-full` (else its text). Resolves `true` when copied; on failure marks it `data-ma-copied="failed"` and says it couldn't. |
+| `copyIds(root = document)` | One click listener on `root` for every `button.ma-id[data-full]` under it, now and later; flips `aria-expanded` when the button has it, and copies. Returns a function that removes the listener. |
+| `copyId(el)` | Copies `el`'s `data-full` (else its text). Resolves `true` when copied; on failure marks `data-ma-copied="failed"` and says it couldn't. |
 
 ```js
 import { copyIds } from 'ma/core/ids.js';

@@ -256,6 +256,11 @@
     padding-block: var(--ma-h); box-shadow: inset 0 1px var(--ma-rule); min-width: 0;
   }
   :where(.ma-list-id) { grid-column: var(--ma-list-id); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); }
+  /* an id opened in a list row takes a line of its own across the row, in place of its cut column */
+  :where(.ma-list-id:has(> button.ma-id[data-full][aria-expanded="true"])),
+  :where(button.ma-list-id.ma-id[data-full][aria-expanded="true"]) {
+    grid-column: 2 / -1; overflow: visible; text-overflow: clip; white-space: normal;
+  }
   :where(.ma-list-name) { grid-column: var(--ma-list-name); min-width: 0; overflow-wrap: anywhere; font: var(--ma-weight-medium) var(--ma-size-control) / var(--ma-lh) var(--ma-sans); }
   :where(.ma-list-end) { grid-column: var(--ma-list-end); justify-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 var(--ma-r2); min-width: 0; font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); }
   :where(.ma-list-sub) { grid-column: var(--ma-list-sub); display: flex; flex-wrap: wrap; gap: 0 var(--ma-r3); min-width: 0; overflow-wrap: anywhere; font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); }
@@ -281,9 +286,14 @@
   /* An id: what the machine calls a thing (a run, a commit, a key), short, in the machine voice at
      the size of the line it sits in (never a smaller monospace inside larger text). The full id is
      in title, and in data-full on a button, which copyIds() (ma/core/ids.js) copies on a click; the
-     words "copied" follow it for a moment.
+     words "copied" follow it for a moment. A button given aria-expanded opens too: a press opens it
+     (aria-expanded="true", the full id shown by ::before from data-full, and it copies), a second
+     press closes it; it wraps in place, and in a list row or <ma-row> takes a line of its own across
+     the row. Put the short text in an element (a span) so opening can hide it; without one both
+     values show.
        <code class="ma-id" title="b-9fx1c02e77a4">b-9fx1</code>
-       <button type="button" class="ma-id" data-full="b-9fx1c02e77a4" title="b-9fx1c02e77a4">b-9fx1</button> */
+       <button type="button" class="ma-id" data-full="b-9fx1c02e77a4" title="b-9fx1c02e77a4">b-9fx1</button>
+       <button type="button" class="ma-id" data-full="b-9fx1c02e77a4" aria-expanded="false" title="b-9fx1c02e77a4"><span>b-9fx1</span></button> */
   :where(.ma-id) { font-family: var(--ma-mono); font-size: inherit; font-weight: var(--ma-weight); color: inherit; overflow-wrap: anywhere; }
   :where(button.ma-id) {
     display: inline; height: auto; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; cursor: copy;
@@ -294,14 +304,68 @@
   /* in an <ma-row> the value's line is half a baseline: the button keeps a whole one to aim at */
   :where(ma-row) > :where(button.ma-id) { padding-block: calc(var(--ma-h) / 2); margin-block: calc(var(--ma-h) / -2); }
   :where(ma-row) > :where(button.ma-id[slot="id"]):focus-visible { outline-offset: -2px; }  /* the id's column clips at its sides */
+  /* an open id: the full value from data-full, wrapping in place with its first line on the line's
+     baseline and a whole line-height per line; its own child elements stay in the DOM, hidden while
+     open, and copied's ::after still follows it */
+  :where(button.ma-id[data-full][aria-expanded="true"]) {
+    white-space: normal; word-break: break-all; text-align: start; line-height: var(--ma-lh); baseline-source: first;
+  }
+  :where(button.ma-id[data-full][aria-expanded="true"])::before { content: attr(data-full); text-decoration: inherit; }
+  :where(button.ma-id[data-full][aria-expanded="true"] > *) { display: none; }
+  /* an open id in the sub line keeps the row's places and lets that line grow instead of clipping it;
+     this comes before the id rule so an open id in the id column still takes its line across the row */
+  ma-row:has(> button.ma-id[slot="sub"][data-full][aria-expanded="true"], > [slot="sub"] button.ma-id[data-full][aria-expanded="true"]) {
+    grid-template-rows: calc(var(--ma-h) / 2) minmax(var(--ma-lh), auto) minmax(var(--ma-h), auto) auto calc(var(--ma-h) / 2);
+  }
+  /* in an <ma-row> an open id takes a line of its own across the row: the name and end move under
+     it, the sub line and its words under them, and the rule last; the row grows by whole half-baselines */
+  ma-row:has(> button.ma-id[slot="id"][data-full][aria-expanded="true"], > [slot="id"] button.ma-id[data-full][aria-expanded="true"]) {
+    grid-template-rows: calc(var(--ma-h) / 2) minmax(var(--ma-lh), auto) minmax(var(--ma-lh), auto) minmax(var(--ma-h), auto) auto calc(var(--ma-h) / 2);
+  }
+  /* an open id with text around it in the sub or name line wraps with that text instead of an ellipsis */
+  ma-row:has(> button.ma-id[slot="sub"][data-full][aria-expanded="true"], > [slot="sub"] button.ma-id[data-full][aria-expanded="true"])::part(sub),
+  ma-row:has(> button.ma-id:not([slot])[data-full][aria-expanded="true"], > :not([slot]) button.ma-id[data-full][aria-expanded="true"])::part(name) {
+    white-space: normal; overflow-wrap: anywhere;
+  }
+  ma-row:has(> button.ma-id[slot="id"][data-full][aria-expanded="true"], > [slot="id"] button.ma-id[data-full][aria-expanded="true"])::part(id) {
+    grid-column: 2 / -1; grid-row: 2; margin-inline-end: 0;
+  }
+  ma-row:has(> button.ma-id[slot="id"][data-full][aria-expanded="true"], > [slot="id"] button.ma-id[data-full][aria-expanded="true"])::part(name),
+  ma-row:has(> button.ma-id[slot="id"][data-full][aria-expanded="true"], > [slot="id"] button.ma-id[data-full][aria-expanded="true"])::part(end) { grid-row: 3; }
+  ma-row:has(> button.ma-id[slot="id"][data-full][aria-expanded="true"], > [slot="id"] button.ma-id[data-full][aria-expanded="true"])::part(sub),
+  ma-row:has(> button.ma-id[slot="id"][data-full][aria-expanded="true"], > [slot="id"] button.ma-id[data-full][aria-expanded="true"])::part(progress-word) { grid-row: 4; }
+  ma-row:has(> button.ma-id[slot="id"][data-full][aria-expanded="true"], > [slot="id"] button.ma-id[data-full][aria-expanded="true"])::part(conflict) { grid-row: 5; }
+  ma-row:has(> button.ma-id[slot="id"][data-full][aria-expanded="true"], > [slot="id"] button.ma-id[data-full][aria-expanded="true"])::part(rule),
+  ma-row:has(> button.ma-id[slot="id"][data-full][aria-expanded="true"], > [slot="id"] button.ma-id[data-full][aria-expanded="true"])::part(progress) { grid-row: 6; }
   /* a small button is a baseline and a half (two for fingers): in an <ma-row>'s id or end it takes the
      first line only and the rest hangs under it, adding nothing to the row */
   :where(ma-row) > :where(button:not(.ma-id), .ma-btn, ma-button):where([slot="id"], [slot="end"]) { vertical-align: top; margin-block-end: calc(var(--ma-h) * (2 - var(--ma-control))); }
   /* but where the row writes under its end (a failed row's reason, a conflict's, "held", "overrun"),
      the end's button takes two baselines of its own, over them */
   :where(ma-row:is([state="failed"], [conflict], [progress-kind="held"], [progress-kind="estimate"])) > :where(button:not(.ma-id), .ma-btn, ma-button):where([slot="end"]) { margin-block-end: calc(var(--ma-h) * (4 - var(--ma-control))); }
-  :where(.ma-id[data-ma-copied])::after { content: " copied"; font-family: var(--ma-sans); color: var(--ma-fg-2); text-decoration: none; display: inline-block; }
+  /* a small gap after every id keeps " copied" off it, in every place and for ids that don't opt in */
+  :where(.ma-id[data-ma-copied])::after { content: " copied"; margin-inline-start: .3em; font-family: var(--ma-sans); color: var(--ma-fg-2); text-decoration: none; display: inline-block; }
   :where(.ma-id[data-ma-copied="failed"])::after { content: " not copied"; }
+  /* an open id in a row's id slot, a list's id cell or facts keeps " copied"'s room hidden, so its
+     coming and going never changes the height again; a name, sub or end line and running text keep
+     no hidden room, so " copied" comes and goes there */
+  :where(ma-row) > button.ma-id[slot="id"][data-full][aria-expanded="true"]::after,
+  :where(ma-row) > [slot="id"] button.ma-id[data-full][aria-expanded="true"]::after,
+  :where(.ma-list-id) button.ma-id[data-full][aria-expanded="true"]::after,
+  :where(button.ma-list-id.ma-id)[data-full][aria-expanded="true"]::after,
+  :where(dl.ma-facts) button.ma-id[data-full][aria-expanded="true"]::after {
+    content: " copied"; margin-inline-start: .3em; font-family: var(--ma-sans); color: var(--ma-fg-2); text-decoration: none; display: inline-block; visibility: hidden;
+  }
+  :where(ma-row) > button.ma-id[slot="id"][data-full][aria-expanded="true"][data-ma-copied]::after,
+  :where(ma-row) > [slot="id"] button.ma-id[data-full][aria-expanded="true"][data-ma-copied]::after,
+  :where(.ma-list-id) button.ma-id[data-full][aria-expanded="true"][data-ma-copied]::after,
+  :where(button.ma-list-id.ma-id)[data-full][aria-expanded="true"][data-ma-copied]::after,
+  :where(dl.ma-facts) button.ma-id[data-full][aria-expanded="true"][data-ma-copied]::after { visibility: visible; }
+  :where(ma-row) > button.ma-id[slot="id"][data-full][aria-expanded="true"][data-ma-copied="failed"]::after,
+  :where(ma-row) > [slot="id"] button.ma-id[data-full][aria-expanded="true"][data-ma-copied="failed"]::after,
+  :where(.ma-list-id) button.ma-id[data-full][aria-expanded="true"][data-ma-copied="failed"]::after,
+  :where(button.ma-list-id.ma-id)[data-full][aria-expanded="true"][data-ma-copied="failed"]::after,
+  :where(dl.ma-facts) button.ma-id[data-full][aria-expanded="true"][data-ma-copied="failed"]::after { content: " not copied"; visibility: visible; }
 
   /* Usage: how much of a limit is used, as its words, its numbers and a bar: the browser's own
      <meter>, so its value, limits and good or bad range are native and read out. Colour B while it
