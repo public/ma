@@ -40,13 +40,20 @@ npm run build
 
 This compiles `src/` into `dist/`: JavaScript with `.d.ts` types, which is what apps import
 (`ma/elements/…`, `ma/components/…`, `ma/core/…`) and what the docs pages load. `dist/` is not
-committed. Run the build again after changing a `.ts` file. `npm pack` builds it first (the
-`prepack` script), so a package file always has `dist/`; so does `npm install` (the `prepare`
-script), which is how an install from ma's git URL gets `dist/`, and why a plain `npm install` in
-this checkout builds too (CI installs with `--ignore-scripts`).
+committed to main. Run the build again after changing a `.ts` file. `npm pack` builds it first (the
+`prepack` script), so a package file always has `dist/`; so does `npm install` here (the `prepare`
+script), and a plain `npm install` in this checkout builds too (CI installs with `--ignore-scripts`).
+Apps do not run those scripts: the `package` branch's commits are made from `npm pack`'s content, so
+`dist/` is already in the archive they install.
 
 The stylesheets and fonts are not built: apps use `src/ma.css`, `src/styles/` and `src/fonts/`
 as they are.
+
+Wet Ink is a git dependency pinned to a commit in `package.json` here, and is bundled into the
+package (`bundledDependencies`), with its `LICENSE`, so an app installing ma's archive needs neither
+git nor a second fetch. An app still installs ma from the `package` branch's archive, not from a git
+URL: see [Use ma in an app](use-ma-in-an-app.md) for installing, pinning and checking how far behind
+main it is.
 
 ## Test
 
@@ -148,6 +155,40 @@ corridor that cuts off a link.
 A push to main runs `.github/workflows/pages.yml` on GitHub, which builds the site, checks it and
 publishes it at https://public.github.io/ma/. It can also be run by hand there.
 
+## How the package branch is built
+
+A push to main on public/ma also runs `.github/workflows/package.yml` on GitHub
+(`scripts/publish-package.mjs`). A read-only build job (`contents: read`) runs `npm ci
+--ignore-scripts`, packs ma with `npm pack` and uploads the tarball; a separate publish job
+(`contents: write`, `needs: build`) checks out ma for the script and its history, downloads the
+tarball, checks the tarball's sha256 from the build job, and runs `scripts/publish-package.mjs
+--tarball ...` with no npm install and no build. The publish job's checkout is only for the script
+(which imports only Node's built-in modules) and ma's history; nothing out of the tarball runs. The
+script unpacks the tarball itself, accepting only regular files and directories under `package/`
+(no `.git` entry or symlinks), and keeps its bare git repository outside that tree with hooks
+disabled. It
+commits exactly the package's content as one new commit on top of the `package` branch, naming the
+main commit in its message and in `package.json`'s `gitHead`. Both jobs use `github.sha`, the commit
+the push triggered on. The first run creates the branch; it is never force-pushed or deleted, and
+main is never written. Only the publish job has `contents: write`, its actions are pinned to full
+commit ids, and the workflow runs only in `public/ma`. The script refuses to run `npm pack` while
+`GITHUB_TOKEN` or `GH_TOKEN` is set, so the write token is only in the publish job.
+
+The workflow has one concurrency group that does not cancel a running job: GitHub keeps at most one
+waiting run, so a push that replaces a waiting one may skip that main commit's run, which is fine as
+long as the newest main ends up packed. The script also checks history: if an older run reaches the
+push after a newer main is already on the branch, it leaves the branch alone instead of putting an
+older ma on top; if two pushes race, the loser re-reads the branch and adds its commit on top.
+
+On GitHub, set a repository ruleset on `refs/heads/package` to Active with **Restrict deletions**
+and **Block force pushes**, and leave the bypass list empty (not tried yet); this forbids deleting
+the branch and rewriting its history, so apps can pin its commits. Do not enable **Restrict
+updates**: as far as we know, GitHub only lets an app bypass a ruleset when it belongs to the
+ruleset's source or owner organization, so on a user-owned repository the GitHub Actions app cannot
+be a bypass actor and Restrict updates would block this Action too. A ruleset also cannot limit
+writing to this one workflow: any workflow granted `contents: write`, and people with write access,
+can add commits; this workflow is the only one that asks for `contents: write`.
+
 GitHub Pages sends no headers of ours, so the CSP is a `<meta>` tag that `scripts/site.mjs` writes
 into each page. Without headers:
 
@@ -178,9 +219,16 @@ npm run check:width
 
 `check:reference` fails if docs/reference/components.md leaves out a component or anything one
 declares (an attribute or property, slot, CSS part or custom property). `check:package` packs a
-fresh copy of the checkout and fails unless `dist/` and every exported path, `ma/ma.css` among
-them, are in the package, with the [guide to building with ma](build-a-screen.md), the design review
-skill, [use ma in an app](use-ma-in-an-app.md) and everything they link. Run the same commands before you push.
+fresh copy of the checkout and fails unless `dist/` and every exported path, `ma/ma.css` and the
+styles, fonts and compiled modules among them, are in the package, with the [guide to building with
+ma](build-a-screen.md), the design review skill, [use ma in an app](use-ma-in-an-app.md) and
+everything they link. It also installs the packed package into an empty app project offline, with
+git and ssh unavailable, by `npm install` and by `npm ci --ignore-scripts`, imports every JS export
+and resolves every CSS and font export, and checks that ma's bundled Wet Ink (with its `LICENSE`)
+resolves and that an app's own `wet-ink` does no harm. It also runs `publish-package.mjs` against a
+throwaway bare repository (the first run creates `package`, the next adds one commit on top, an
+older main changes nothing, main is untouched) and checks that it refuses to run `npm pack` while a
+GitHub token is set (the workflow packs in a read-only job). Run the same commands before you push.
 
 ## Check it worked
 

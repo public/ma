@@ -20,13 +20,26 @@ npm run serve       # the example pages, with live reload
 npm pack            # builds dist/ and makes ma-<version>.tgz
 ```
 
-An app installs ma from its repository, https://github.com/public/ma:
+An app installs ma from a packed commit on the `package` branch of
+https://github.com/public/ma, pinned to a full commit id. Put `allow-remote=root` in the app's
+`.npmrc` and commit it: npm 12 and later refuse to install a package from a URL without it (npm 11
+accepts the line too). Then install:
 
 ```sh
-npm install "git+https://github.com/public/ma.git"
+echo 'allow-remote=root' >> .npmrc
+npm install "https://codeload.github.com/public/ma/tar.gz/<package commit>"
 ```
 
-To copy it instead, to lead the app's agents to it and to run its page checks:
+The archive already holds `dist/`, the styles and fonts, and the bundled Wet Ink, so installing
+it needs no build, no git and no SSH. npm may warn that ma's install scripts were blocked; that is
+expected and needs no approval, since `dist/` is already in the archive. Each run of the Action on
+main packs ma into one new commit on `package` and records the main commit in the package's
+`package.json` as `gitHead`; the newest commit to pin is at
+https://github.com/public/ma/commits/package (`git ls-remote
+https://github.com/public/ma.git refs/heads/package` prints it too).
+
+To copy it instead, to see how far behind main your install is, to update the checksum in a
+lockfile and to lead the app's agents to it and run its page checks:
 [Use ma in an app](docs/how-to/use-ma-in-an-app.md).
 
 In a page:

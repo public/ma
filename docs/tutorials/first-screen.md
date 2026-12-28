@@ -6,15 +6,23 @@ branch name and says why, and a button that starts a new run. The page follows t
 or dark setting, and at the end you turn on the structure overlay to see the columns and baselines
 everything sits on. It takes about twenty minutes.
 
-You need Node.js 22 or later, a checkout of ma's repository, and a recent Chrome, Edge or other
-Chromium browser (ma uses subgrid, `pow()` in CSS and view transitions).
+You need Node.js 22 or later and a recent Chrome, Edge or other Chromium browser (ma uses subgrid,
+`pow()` in CSS and view transitions).
 
 ## 1. Where ma comes from
 
-ma is not published to a registry. npm installs it straight from [its git repository](https://github.com/public/ma), and builds
-its components (TypeScript, compiled into `dist/`) as it installs, so there is nothing to do first.
-If you have a checkout of ma instead, `npm pack` in it makes a package file (`ma-0.0.0.tgz`, built
-the same way) that you can install in place of the repository's address below.
+ma is not published to a registry. Each push to main packs ma and commits the package's content
+(including `dist/` and the bundled Wet Ink) to the `package` branch of
+[its GitHub repository](https://github.com/public/ma). The newest commit to pin is the latest one on
+https://github.com/public/ma/commits/package, or:
+
+```sh
+git ls-remote https://github.com/public/ma.git refs/heads/package
+```
+
+Installing that commit's archive needs no build, no git and no SSH. If you have a checkout of ma
+instead, `npm pack` in it makes a package file (`ma-0.0.0.tgz`, built the same way) that you can
+install in place of the archive's address below.
 
 ## 2. Start a project
 
@@ -25,13 +33,23 @@ server:
 mkdir runs-screen
 cd runs-screen
 npm init -y
-npm install "git+https://github.com/public/ma.git" lit
+echo 'allow-remote=root' > .npmrc
+COMMIT=$(git ls-remote https://github.com/public/ma.git refs/heads/package | cut -f1)
+npm install "https://codeload.github.com/public/ma/tar.gz/$COMMIT" lit
 npm install --save-dev @web/dev-server
 ```
 
-(From a packed checkout instead: `npm install ../ma/ma-0.0.0.tgz lit`.)
+The `.npmrc` line lets npm 12 and later fetch a package from a URL (npm 11 accepts it too); commit
+the file. (From a packed checkout instead: `npm install ../ma/ma-0.0.0.tgz lit`, and the `.npmrc`
+line is harmless. Run `git ls-remote` only to find the commit; installing the archive itself uses
+no git.) npm may warn that ma's install scripts were blocked; that is expected and needs no
+approval, since `dist/` is already in the archive.
 
-`node_modules/ma/` now holds ma's stylesheets (`src/`) and its compiled components (`dist/`). The
+`node_modules/ma/` now holds ma's stylesheets (`src/`), its compiled components (`dist/`) and the
+Wet Ink it bundles (`node_modules/wet-ink/` inside ma's folder). `node_modules/ma/package.json` has
+`gitHead`, the main commit it was packed from; compare it with
+`https://github.com/public/ma/compare/<gitHead>...main` (put the `gitHead` value in place of
+`<gitHead>`) to see how far behind main it is. The
 stylesheet is always `node_modules/ma/src/ma.css` for a `<link>`, and `ma/ma.css` for a bundler or
 a CSS `@import` that follows the package's exports.
 

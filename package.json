@@ -37,6 +37,9 @@
     "typescript": "^7.0.2"
   },
   "private": true,
+  "bundledDependencies": [
+    "wet-ink"
+  ],
   "exports": {
     "./ma.css": "./src/ma.css",
     "./styles/*": "./src/styles/*",

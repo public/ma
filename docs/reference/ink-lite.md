@@ -13,8 +13,11 @@ import { inkLite } from 'ma/ink/lite';
 setInkRenderer(inkLite());
 ```
 
-`ma/ink/lite` imports `wet-ink/svg`. A bundler resolves it from `node_modules`; a page that loads ma through an
-import map must map it too, to the installed package's `src/renderer/svg/lite.js`.
+`ma/ink/lite` imports `wet-ink/svg`. ma bundles Wet Ink inside its own folder, so in an app that
+installed ma it is at `node_modules/ma/node_modules/wet-ink/` (an app's own `wet-ink`, if it has one,
+is separate; ma still uses its bundled copy). A bundler resolves it from there; a page that loads ma
+through an import map must map `wet-ink/svg` too, to
+`node_modules/ma/node_modules/wet-ink/src/renderer/svg/lite.js` (or its own wet-ink's copy).
 
 It implements `MaInkRenderer` (see [Core: ink-renderer](core.md#ink-renderer)), so any renderer an
 app has can hand a mark to it instead, for example when its own needs a GPU the page does not have.
