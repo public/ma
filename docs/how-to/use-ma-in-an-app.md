@@ -20,6 +20,44 @@ than replacing the checksum blindly. npm may warn that ma's install scripts were
 release already has `dist/`, so they need no approval. Check the release page for newer versions
 and their migration notes before updating.
 
+## Update an installed release
+
+1. Open [ma's releases](https://github.com/public/ma/releases). Read the new release's notes:
+   they say what changed, what breaks and what the app needs to change. Choose its versioned
+   `ma-<version>.tgz` asset and copy its download link; don't use a source-code archive. The only
+   release today is [0.1.0](https://github.com/public/ma/releases/tag/v0.1.0).
+2. In the app, start with `package.json` and `package-lock.json` committed and without uncommitted
+   edits. This gives you a known version to return to. Check with:
+
+   ```sh
+   git status --short
+   ```
+
+   Install the selected asset using the same npm URL install as above, replacing the URL below
+   with the one you copied. This command uses the real 0.1.0 file until you replace it:
+
+   ```sh
+   npm install https://github.com/public/ma/releases/download/v0.1.0/ma-0.1.0.tgz
+   ```
+
+   Keep `.npmrc` and the updated lockfile, including the new integrity line. Apply any app changes
+   the release notes call for. Run the app's tests and build, then check its affected screens and
+   interactions in a browser. Commit the update when those checks pass.
+3. If it fails and you want to return to the last committed dependencies, discard the update to
+   those two files and reinstall from the old lockfile:
+
+   ```sh
+   git restore --source=HEAD -- package.json package-lock.json
+   npm ci
+   ```
+
+   This overwrites **all** uncommitted changes to those two files and `npm ci` replaces
+   `node_modules`. Undo any app-code changes made for the update separately, then rerun the app's
+   checks. Don't use this rollback after committing the update: restore the files from the earlier
+   commit instead.
+
+## Or copy it
+
 **Or copy** the stylesheet, fonts, page checks and docs into a folder of the app. The elements and
 components (`<ma-row>` and the rest) need the install. In a clone of ma at the commit you want, run
 `npm install` (it builds `dist/`), then copy:
