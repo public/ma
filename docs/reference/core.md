@@ -12,6 +12,7 @@ modules, and an app's own components can use them too.
 | `ma/core/theme.js` | `ThemeController`, `watchTheme`, `unwatchTheme`, `Paintable` (type) |
 | `ma/core/dwell.js` | `Dwell`, `DwellController`, `Timers`, `DwellOptions`, `DwellHost`, `DwellControllerOptions` (types) |
 | `ma/core/rooms.js` | `transition`, `doorFor`, `lend`, `directionFrom`, `follow`, `followed`, `through`, `trail`, `Direction` (type) |
+| `ma/core/press.js` | `isInteractive`, `insideInteractive`, `pressLink` |
 | `ma/core/ids.js` | `copyIds`, `copyId`, `COPIED_MS` |
 | `ma/core/shared.js` | `base` |
 | `ma/core/noise.js` | `coverage` |
@@ -330,8 +331,9 @@ key of the item you went through there. An item is gone through by a primary cli
 link inside it (an `<a href>`, a door, an element with `role="link"`, or the item itself, such as
 an `<ma-row href>`): its key is stored for the current depth, the trail below that depth is
 forgotten, and the item is marked at once, so the marker starts from it when the room changes.
-Clicks with a modifier key or another button are ignored. Going back (the back button, a trail
-link outside any item) leaves the trail as it is.
+A press on an interactive element inside a link or row (see [press](#press)) is left to that element
+and does not go through the item. Clicks with a modifier key or another button are ignored. Going
+back (the back button, a trail link outside any item) leaves the trail as it is.
 
 In each view, the marker goes to the first item whose key is, in order: the key you went through
 at this depth (you are coming back), then the keys you went through at shallower depths, nearest
@@ -468,6 +470,36 @@ supports `onpagereveal`. It dispatches no events of its own. It uses two `sessio
 | `pagereveal` (page arriving) | Marks the followed item (`follow()`). Adds `directionFrom(stored depth, this depth)` to the transition's types (with no stored depth, `across`). When `ma-door` is `in` (the navigation started from a door): sets `data-ma-door-from` on `<html>` to the previous page's pathname and search, and names this page's title `ma-title`. When `ma-door` is `out` (navigating back to the page that holds the door): lends the name to the door whose `href` matches the previous page. Clears the names when the transition finishes. |
 
 Between pages with no door involved, no element is named `ma-title`, so titles do not morph.
+
+## press
+
+What takes its own press inside a link-like host, such as an `<ma-row href>`, a door or a followed
+item. Shared by `ma-row` and `rooms`, so both agree.
+
+```ts
+function isInteractive(el: Element): boolean
+function insideInteractive(event: Event, host: Element): boolean
+function pressLink(event: Event): Element | undefined
+```
+
+- `isInteractive(el)` is true for a native control or link (`button`, `input`, `select`,
+  `textarea`, `a[href]`, `audio[controls]`, `video[controls]` and so on), `label`, `summary`, an
+  editable element, `ma-button`, `ma-field`, anything with a `tabindex`, and an element with an
+  interactive ARIA role (`button`, `link`, `checkbox`, `radio`, `switch`, `tab`, `menuitem`,
+  `option`, `slider`, `spinbutton`, `textbox`, `searchbox`, `combobox`, `treeitem`, `scrollbar`,
+  `gridcell`). An app's own custom element can use an interactive `role` or a `tabindex`, or call
+  `preventDefault()` on the press.
+- `insideInteractive(event, host)` is true when the event's composed path meets an interactive
+  element before `host` (a press on the host itself is not inside). `ma-row` uses it so a press on a
+  control inside a linked row does not follow the row.
+- `pressLink(event)` is the first link in the composed path (`href`, `data-ma-door` or
+  `role="link"`), unless an interactive element takes the press first. `rooms` uses it so a press
+  on a button inside a followed or door row does not go through the row.
+
+```js
+import { isInteractive } from 'ma/core/press.js';
+if (isInteractive(event.target)) { /* let the control act */ }
+```
 
 ## ids
 

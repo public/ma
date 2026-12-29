@@ -3,6 +3,7 @@ import type { PropertyValues } from 'lit';
 import { hexOf } from './ma-mark.js';
 import { ThemeController } from '../core/theme.js';
 import { hash } from '../core/hand.js';
+import { insideInteractive } from '../core/press.js';
 import { rendererFor, themeOf, inkImage, levelStroke, motionCollapsed, forcedColors, useInk, forgetInk } from '../core/ink-renderer.js';
 import type { MaInkRenderer, InkMark } from '../core/ink-renderer.js';
 import type { MaState } from './ma-status.js';
@@ -159,7 +160,7 @@ export class MaRow extends LitElement {
   /** draws the [mark] stroke (see src/core/ink-renderer.ts): unset, the page's renderer
       (setInkRenderer); null, none */
   declare renderer: MaInkRenderer | null | undefined;
-  constructor() { super(); this.state = 'queued'; this.progress = 0; this._leaving = false; this.addEventListener('click', this.#go); this.addEventListener('keydown', e => { if (e.key === 'Enter') this.#go(); }); }
+  constructor() { super(); this.state = 'queued'; this.progress = 0; this._leaving = false; this.addEventListener('click', this.#go); this.addEventListener('keydown', e => { if (e.key === 'Enter') this.#go(e); }); }
   connectedCallback() { super.connectedCallback(); useInk(this); if (this.hasUpdated) this.requestUpdate(); }
   disconnectedCallback() { super.disconnectedCallback(); forgetInk(this); this.#inkDrop(); this.#ro?.disconnect(); this.#ro = undefined; this.#observed = null; this.#painted = undefined; }
   inkChanged() { this.#inkFailed = false; this.requestUpdate(); if (this.renderRoot.querySelector('.stroke')) this.paint(); }
@@ -271,7 +272,11 @@ export class MaRow extends LitElement {
       : step >= steps ? `${steps} of ${steps} steps done` : `step ${step + 1} of ${steps}`;
     return { f: step / steps, now: step, max: steps, over: false, step, steps, text };
   }
-  #go = () => { if (this.href) location.assign(this.href); };
+  #go = (e: Event) => {
+    if (!this.href || e.defaultPrevented || insideInteractive(e, this)) return;
+    /* after the event has gone through every listener, so preventDefault() anywhere stops it */
+    setTimeout(() => { if (!e.defaultPrevented && this.href) location.assign(this.href); });
+  };
   render() {
     const kind = this.progressKind, held = kind === 'held', segmented = held || kind === 'steps';
     const shown = this.state === 'running' || held, p = this.#shown();

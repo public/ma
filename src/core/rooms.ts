@@ -12,6 +12,8 @@
    Works across documents (cross-document view transitions) and inside a single-page app
    (transition()). Browsers without view transitions just navigate. */
 
+import { pressLink } from './press.js';
+
 const NAME = 'ma-title';
 const TRAIL = 'ma-follow', KEYED = 'ma-follow-keyed';
 const depth = (doc: Document = document): number => Number(doc.documentElement.dataset.maDepth || 0);
@@ -128,7 +130,8 @@ function went(e: Event): void {
   if (e instanceof MouseEvent && (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
   if (e instanceof KeyboardEvent && (e.key !== 'Enter' || e.defaultPrevented)) return;
   const path = e.composedPath().filter((n): n is Element => n instanceof Element);
-  const at = path.findIndex(n => n.hasAttribute('href') || n.hasAttribute('data-ma-door') || n.getAttribute('role') === 'link');
+  const link = pressLink(e);
+  const at = link ? path.indexOf(link) : -1;
   if (at < 0) return;
   const item = path.slice(at).find(n => n.hasAttribute('data-ma-follow'));
   if (!item || !item.isConnected) return;

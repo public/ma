@@ -343,8 +343,17 @@ sits in the container's first column; the rule runs from column 2 to the last co
 under the end of the `end` slot.
 
 **Link.** With `href` set, the host gets `role="link"` and `tabindex="0"`; a click or Enter calls
-`location.assign(href)`. Without `href` both attributes are removed. Add `data-ma-door` to the row
+`location.assign(href)` after the event has reached every listener, so `preventDefault()` on the
+click or Enter stops it. Without `href` both attributes are removed. Add `data-ma-door` to the row
 to carry its label into the next page's title (see [rooms](./core.md#rooms)).
+
+A click, tap, Enter or Space on an interactive element inside a linked row goes to that element
+only; the row does not follow. Interactive means a native control or link, `label`, `summary`,
+editable content, an `ma-button` or `ma-field`, anything with `tabindex`, or an interactive ARIA
+role such as `button` or `link` ([press](./core.md#press)). A click anywhere else in the row, and
+Enter on the row itself, follow it. A custom element that handles its own presses can mark itself
+with an interactive `role` or `tabindex`, or call `preventDefault()` on the event. An app that stops
+propagation of the event before it reaches the row leaves the row nothing to follow.
 
 **Progress.** Progress is always on the rule, never under the name, so a person looks for it in
 one place. While `state` is `running` (or whatever the state, with `progress-kind="held"`), the
