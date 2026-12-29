@@ -256,8 +256,8 @@
          <span class="ma-chip" data-tone="problem" data-shape="triangle">1 problem</span>
          <div class="ma-row-actions"><button>Pause all</button></div></header> */
   :where(.ma-section-head) {
-    grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ma-r3); min-height: var(--ma-lh);
-    margin-top: var(--ma-lh); padding-top: var(--ma-h); box-shadow: inset 0 2px var(--ma-fg);
+    grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ma-h) var(--ma-r3); min-height: var(--ma-lh);
+    margin-top: var(--ma-lh); padding-block: var(--ma-h); box-shadow: inset 0 2px var(--ma-fg);
   }
   :where(.ma-section-head) > :where(h2, h3, h4) { margin: 0; }
   :where(.ma-section-head) > :where(.ma-n) { font-size: var(--ma-size-small); opacity: 1; color: var(--ma-fg-2); }
@@ -281,15 +281,25 @@
     grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; grid-auto-flow: row dense; align-items: start; row-gap: 0;
     padding-block: var(--ma-h); box-shadow: inset 0 1px var(--ma-rule); min-width: 0;
   }
-  :where(.ma-list-id) { grid-column: var(--ma-list-id); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); }
-  /* an id opened in a list row takes a line of its own across the row, in place of its cut column */
+  :where(.ma-list-id) { grid-column: var(--ma-list-id); min-width: 0; margin-inline-end: var(--ma-list-id-reach, calc(var(--ma-g, 0px) * -.75)); overflow: hidden; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); }
+  /* an id opened in a list row takes a line of its own across the row, in place of its column */
   :where(.ma-list-id:has(> button.ma-id[data-full][aria-expanded="true"])),
   :where(button.ma-list-id.ma-id[data-full][aria-expanded="true"]) {
-    grid-column: 2 / -1; overflow: visible; text-overflow: clip; white-space: normal;
+    grid-column: 2 / -1; margin-inline-end: 0; overflow: visible; text-overflow: clip; white-space: normal;
   }
   :where(.ma-list-name) { grid-column: var(--ma-list-name); min-width: 0; overflow-wrap: anywhere; padding-block: calc(var(--ma-h) / 4); font: var(--ma-weight-medium) var(--ma-size-control) / calc(var(--ma-h) * 1.5) var(--ma-sans); }
-  :where(.ma-list-end) { grid-column: var(--ma-list-end); justify-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 var(--ma-r2); min-width: 0; font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); }
+  :where(.ma-list-end) {
+    grid-column: var(--ma-list-end); grid-row: var(--ma-list-end-row, auto); justify-self: stretch; display: flex; flex-wrap: wrap; justify-content: flex-end; align-content: flex-start;
+    gap: var(--ma-h) var(--ma-r2); min-width: 0; max-width: 100%; padding-block: calc(var(--ma-h) / 4); overflow-wrap: anywhere;
+    font: var(--ma-weight) var(--ma-size-small) / calc(var(--ma-h) * 1.5) var(--ma-mono); color: var(--ma-fg-2);
+  }
+  :where(.ma-list-end) > :where(*) { min-width: 0; max-width: 100%; }
+  :where(.ma-list-end) :where(.ma-chip) { height: calc(var(--ma-h) * 1.5); }
   :where(.ma-list-sub) { grid-column: var(--ma-list-sub); display: flex; flex-wrap: wrap; gap: calc(var(--ma-h) / 2) var(--ma-r3); min-width: 0; overflow-wrap: anywhere; padding-block: calc(var(--ma-h) / 4); font: var(--ma-weight) var(--ma-size-small) / calc(var(--ma-h) * 1.5) var(--ma-sans); color: var(--ma-fg-2); }
+  /* a row with actions keeps its state or time a half-baseline clear of them on wide screens, whether
+     or not facts sit between them in the document; the gap is below the end cell so the actions stay
+     on the facts' line, and none on phones, where the actions take their own line below */
+  :where(.ma-list > li:has(> .ma-row-actions) > .ma-list-end) { margin-block-end: var(--ma-list-end-gap, 0px); }
   :where(.ma-list) > :where(li[data-tone="problem"])::before {
     content: ""; grid-column: 1; grid-row: 1; align-self: center; justify-self: center; width: .62rem; height: .55rem;
     background: var(--ma-a-text); clip-path: polygon(50% 0, 100% 100%, 0 100%);
@@ -390,6 +400,26 @@
   /* but where the row writes under its end (a failed row's reason, a conflict's, "held", "overrun"),
      the end's button takes two baselines of its own, over them */
   :where(ma-row:is([state="failed"], [conflict], [progress-kind="held"], [progress-kind="estimate"])) > :where(button:not(.ma-id), .ma-btn, ma-button):where([slot="end"]) { margin-block-end: calc(var(--ma-h) * (4 - var(--ma-control))); }
+  /* several controls in a row's end keep a clear gap whether they are wrapped in a span or put
+     directly in slot="end": the wrapper is a wrapping flex line, and direct buttons make the end
+     itself one (the slot takes no box), aligned to the top of the row rather than to a button's
+     baseline, so the name and state mark stay level */
+  :where(ma-row:has(> :is(button:not(.ma-id), .ma-btn, ma-button)[slot="end"] ~ :is(button:not(.ma-id), .ma-btn, ma-button)[slot="end"]))::part(end) {
+    display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-start; align-self: start; gap: var(--ma-h) var(--ma-r1);
+  }
+  /* the flex gap parts them, so a direct button hangs nothing under itself; where the row writes
+     under its end it keeps at least half a baseline clear of that, at finger size too. All without
+     specificity, so the rule for an end wrapped under the name, below, still wins */
+  :where(ma-row:has(> :is(button:not(.ma-id), .ma-btn, ma-button)[slot="end"] ~ :is(button:not(.ma-id), .ma-btn, ma-button)[slot="end"])) > :where(:is(button:not(.ma-id), .ma-btn, ma-button)[slot="end"]) { margin-block-end: 0; }
+  :where(ma-row:is([state="failed"], [conflict], [progress-kind="held"], [progress-kind="estimate"]):has(> :is(button:not(.ma-id), .ma-btn, ma-button)[slot="end"] ~ :is(button:not(.ma-id), .ma-btn, ma-button)[slot="end"])) > :where(:is(button:not(.ma-id), .ma-btn, ma-button)[slot="end"]) {
+    margin-block-end: max(calc(var(--ma-h) * (4 - var(--ma-control))), var(--ma-h));
+  }
+  /* a text value beside them is a flex item of its own: it keeps the name's line, so their
+     baselines meet where they share a line */
+  :where(ma-row:has(> :is(button:not(.ma-id), .ma-btn, ma-button)[slot="end"] ~ :is(button:not(.ma-id), .ma-btn, ma-button)[slot="end"])) > :where(span, div)[slot="end"]:where(:not(:has(:is(button:not(.ma-id), .ma-btn, ma-button)))) { line-height: var(--ma-lh); }
+  :where(ma-row) > :where(span, div)[slot="end"]:has(> :is(button:not(.ma-id), .ma-btn, ma-button) ~ :is(button:not(.ma-id), .ma-btn, ma-button)) {
+    display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ma-h) var(--ma-r1); max-width: 100%; vertical-align: top;
+  }
   /* one wrapped under the name has no line to hang from: it stands its own height */
   :where(ma-row[data-end-split]) > :where(button:not(.ma-id), .ma-btn, ma-button):where([slot="end"]) { margin-block-end: 0px; }
   /* a small gap after every id keeps " copied" off it, in every place and for ids that don't opt in */
@@ -456,14 +486,14 @@
      baseline is kept, so an even number of lines ends half a --ma-h off the grid. This is the
      one place ma sets a line height that is not a whole half-baseline. */
   /* an open id in compact text takes that text's line-height; elsewhere it keeps --ma-lh */
-  :where(dl.ma-facts, .ma-meta-line, .ma-list-name, .ma-list-sub) :where(button.ma-id[data-full][aria-expanded="true"]) { line-height: inherit; }
+  :where(dl.ma-facts, .ma-meta-line, .ma-list-name, .ma-list-sub, .ma-list-end) :where(button.ma-id[data-full][aria-expanded="true"]) { line-height: inherit; }
   /* a chip in a meta line is as tall as its line, so one line with a chip stays two half-baselines */
   :where(.ma-meta-line) :where(.ma-chip) { height: calc(var(--ma-h) * 1.5); }
   /* a chip in a fact: as tall as the value's line so it never stretches it, shifted down by half
      the difference between the body size and its micro word so its word keeps the value's baseline */
   :where(dl.ma-facts) :where(.ma-chip.ma-in-text) { margin-block: 0; height: calc(var(--ma-h) * 1.5); vertical-align: top; padding-top: calc((var(--ma-size-body) - var(--ma-size-micro)) / 2); }
   @supports (height: calc-size(fit-content, size)) {
-    :where(.ma-meta-line), :where(dl.ma-facts) :where(dd), :where(.ma-list-name), :where(.ma-list-sub) {
+    :where(.ma-meta-line), :where(dl.ma-facts) :where(dd), :where(.ma-list-name), :where(.ma-list-sub), :where(.ma-list-end) {
       height: calc-size(fit-content, round(up, size - 0.5px, var(--ma-h)));
     }
   }

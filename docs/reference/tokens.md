@@ -248,8 +248,11 @@ Components have no breakpoints of their own; they read these tokens.
 | `--ma-row-main` | `4 / 10` (`4 / 9` under 22.5rem) | `3 / 10` | `<ma-row>` | `grid-column` of the name and the sub line. |
 | `--ma-row-end` | `10 / 13` (`9 / 13` under 22.5rem) | | `<ma-row>` | `grid-column` of the end slot and the progress word. |
 | `--ma-row-wide` | `4 / -1` | `3 / -1` | `<ma-row>` | `grid-column` of the conflict line. |
-| `--ma-list-id` | `2 / 7` | `2 / 3` | `.ma-list` | `grid-column` of a row's id: sharing the first line with its state on phones. |
-| `--ma-list-end` | `7 / 13` | `10 / 13` | `.ma-list` | `grid-column` of a row's state or time, at the end. |
+| `--ma-list-id` | `2 / 7` (`2 / -1` under 20rem) | `2 / 3` | `.ma-list` | `grid-column` of a row's id: sharing the first line with its state on phones; full width below 20rem. |
+| `--ma-list-end` | `7 / 13` (`2 / -1` under 20rem) | `10 / 13` | `.ma-list` | `grid-column` of a row's state or time, at the end; full width below 20rem. |
+| `--ma-list-end-row` | `auto` (`2` under 20rem) | `auto` | `.ma-list` | `grid-row` of a row's state when it takes its own line below the id. |
+| `--ma-list-end-gap` | `0px` | `var(--ma-h)` | `.ma-list` | Space below a row's state or time when the row has actions: none on phones, half a baseline on wide screens so the actions sit clear under it. |
+| `--ma-list-id-reach` | `calc(var(--ma-g, 0px) * -.75)` (`0px` under 20rem) | same | `.ma-list` | How far a row's id box reaches into the gutter beside it. |
 | `--ma-list-name` | `2 / -1` | `3 / 10` | `.ma-list` | `grid-column` of a row's name: the width under its id on phones; from the reading edge on wide screens. |
 | `--ma-list-sub` | `2 / -1` | `3 / 10` | `.ma-list` | `grid-column` of a row's facts. |
 | `--ma-list-actions` | `2 / -1` | `10 / 13` | `.ma-list` | `grid-column` of a row's actions: their own line on phones, beside the facts on wide screens. |
@@ -356,6 +359,7 @@ Set and read inside ma. They are not configuration; overriding them is not suppo
 | Condition | Where | Changes |
 |---|---|---|
 | `width < 22.5rem` | `tokens.css` | The narrowest phones: `--ma-row-main`, `--ma-row-end`, so a list row's end takes a column from its name. |
+| `width < 20rem` | `tokens.css` | Below the narrowest phone: a list row's `--ma-list-id` and `--ma-list-end` each take the full width, `--ma-list-end-row: 2`, `--ma-list-id-reach: 0px`, so the state sits under the id before the name and they cannot overlap. |
 | `min-width: 56rem` | `tokens.css` | The layout breakpoint: `--ma-margin`, `--ma-gutter`, `--ma-display-*`, `--ma-break-column`, `--ma-row-id`, `--ma-row-main`, `--ma-row-wide`, `--ma-list-*`, `--ma-form-*`, `--ma-history-*`, `--ma-sheet-*`, `--ma-nav-*` (see the Wide columns above). |
 | `min-width: 64rem` | `tokens.css` | `--ma-root-size: 112.5%`, which `base.css` sets as `html`'s font size: every rem-based value, and so the whole scale, grows by an eighth. A size step, not a layout one: nothing moves between columns here. |
 | `pointer: coarse` | `tokens.css` | `--ma-control: 4`, `--ma-chip: calc(var(--ma-h) * 4)`. |

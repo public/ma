@@ -110,7 +110,10 @@ export class MaRow extends LitElement {
        in any pair of fonts; and not nothing, so a box of the app's that takes it never prints its
        lines over each other. */
     .id, .end { overflow-wrap: anywhere; font: var(--ma-weight-medium) var(--ma-size-control) / var(--ma-lh) var(--ma-sans); }
-    .id slot, .end slot { display: inline; font: var(--ma-weight) var(--ma-size-small) / var(--ma-h) var(--ma-mono); }
+    .id slot { display: inline; font: var(--ma-weight) var(--ma-size-small) / var(--ma-h) var(--ma-mono); }
+    /* the end slot's box takes no room of its own: its value or controls sit directly in .end, so
+       several controls can form a wrapping line with a gap between them */
+    .end slot { display: contents; font: var(--ma-weight) var(--ma-size-small) / var(--ma-h) var(--ma-mono); }
     /* an app's text with a whole line of its own sits a little over the line: the column's height is
        taken back to the half baseline (nearest, so real lines count and a rounding doesn't) */
     @supports (height: calc-size(auto, size)) { .id, .end { height: calc-size(auto, round(nearest, size, var(--ma-h))); } }

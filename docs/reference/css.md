@@ -412,7 +412,7 @@ has `height: calc-size()` the item's height is rounded up to a whole `--ma-h`, s
 `calc-size()`, an item of n lines is `1.5n + 0.5 --ma-h` tall, so an even number of lines ends half a `--ma-h`
 off the grid. This is the one exception to ma's whole-baseline line-height rule. The label and value still
 share a baseline; only wrapped values get shorter. An open id in compact text (`dl.ma-facts`, `.ma-meta-line`,
-`.ma-list-name`, `.ma-list-sub`) takes that text's 1.5 `--ma-h` line; elsewhere an open id keeps `--ma-lh`.
+`.ma-list-name`, `.ma-list-sub`, `.ma-list-end`) takes that text's 1.5 `--ma-h` line; elsewhere an open id keeps `--ma-lh`.
 
 #### Facts in two columns
 
@@ -613,7 +613,7 @@ its rule runs to the window's edge.
 
 | Selector | Styles |
 |---|---|
-| `.ma-section-head` | Across its `.ma-sub`'s columns; a wrapping row, one baseline tall at least, a baseline above it and half a baseline of air inside its top, ruled above with 2px of `--ma-fg`: stronger than the rules between rows, so groups read apart. |
+| `.ma-section-head` | Across its `.ma-sub`'s columns; a wrapping row, one baseline tall at least, a baseline above it, half a baseline of air inside its top and bottom and half a baseline between wrapped lines, ruled above with 2px of `--ma-fg`: stronger than the rules between rows, so groups read apart. |
 | `.ma-section-head > .ma-n` | The count, at `--ma-size-small` in `--ma-fg-2`. |
 | `.ma-section-head > .ma-row-actions` | The actions, pushed to the end. |
 
@@ -630,13 +630,13 @@ tokens).
 | Selector | Styles |
 |---|---|
 | `.ma-list` | A subgrid across its container, no bullets. |
-| `.ma-list > li` | A row: a subgrid, its cells at the top of their line (each starts on a whole half-baseline; a wrapped name or fact is 1.5 `--ma-h` a line with a quarter-baseline of padding above and below and rounded up to a whole `--ma-h`), half a baseline of air above and below, ruled above with 1px of `--ma-rule`. A name and its facts take a quarter-baseline of padding so their first baseline meets the id, state and actions beside them. Cells fill gaps (`grid-auto-flow: row dense`), so the actions sit beside the facts on wide screens. |
+| `.ma-list > li` | A row: a subgrid, its cells at the top of their line (each starts on a whole half-baseline; a wrapped name, fact or end is 1.5 `--ma-h` a line with a quarter-baseline of padding above and below and rounded up to a whole `--ma-h`), half a baseline above and below, ruled above with 1px of `--ma-rule`. A name and its facts take a quarter-baseline of padding so their first baseline meets the id, state and actions beside them. Cells fill gaps (`grid-auto-flow: row dense`), so the actions sit beside the facts on wide screens. |
 | `.ma-list > li[data-tone="problem"]` | A triangle in `--ma-a-text` in the first column, as `<ma-row>` marks one. |
-| `.ma-list-id` | `--ma-list-id`; the machine voice at `--ma-size-small` in `--ma-fg-2`, cut with an ellipsis. When an id button in it is open, the cell takes the row's columns (`2 / -1`) and shows the id whole: no ellipsis, normal wrapping, a `--ma-lh` line each. |
+| `.ma-list-id` | `--ma-list-id`; the machine voice at `--ma-size-small` in `--ma-fg-2`; exact, never cut or ellipsised: long values wrap anywhere onto `--ma-lh` lines and the cell may reach three quarters of the gutter into the gap beside it. When an id button in it is open, the cell takes the row's columns (`2 / -1`), keeps no reach and shows the id whole: normal wrapping, a `--ma-lh` line each. Under 20rem it takes the row's full width (`2 / -1`). |
 | `.ma-list-name` | `--ma-list-name`; sans 500 at `--ma-size-control`; long words wrap onto the next 1.5 `--ma-h` line rather than widen the page, and the box stays a whole number of `--ma-h` tall. |
-| `.ma-list-end` | `--ma-list-end`, at the end; the machine voice at `--ma-size-small` in `--ma-fg-2`, for a state chip or a time. |
+| `.ma-list-end` | `--ma-list-end`, its cell stretched across the column with the contents at the end; the machine voice at `--ma-size-small` in `--ma-fg-2`, for a state chip or a time. Wrapped lines are 1.5 `--ma-h` apart with a quarter-baseline of padding above and below, the box a whole number of `--ma-h` tall; a chip in it is 1.5 `--ma-h` tall, and long words wrap anywhere. Controls wrap onto further lines with half a baseline between them, lines starting at the top of the rounded box; a second control or chip never touches the one above. When the row has actions, the cell keeps half a baseline below it on wide screens (`--ma-list-end-gap`), so the actions sit clear under it; on phones it keeps none, as the actions take their own line. Under 20rem the cell takes the row's full width on its own line under the id, before the name (`--ma-list-end-row: 2`). |
 | `.ma-list-sub` | `--ma-list-sub`; the row's facts as a wrapping line, sans at `--ma-size-small` in `--ma-fg-2`; wrapped lines are 1.5 `--ma-h` apart, with quarter-baseline padding above and below, and the box is a whole number of `--ma-h` tall, with a half baseline between wrapped rows of facts. |
-| `.ma-list > li > .ma-row-actions` | `--ma-list-actions`, aligned by `--ma-list-actions-justify`. |
+| `.ma-list > li > .ma-row-actions` | `--ma-list-actions`, aligned by `--ma-list-actions-justify`; beside the facts on wide screens and under the state or time, which keeps `--ma-list-end-gap` below it when the row has actions. |
 
 A complete section, head and list together, inside the page's grid:
 
@@ -690,14 +690,14 @@ bare short text, so both values show.
 |---|---|
 | `.ma-id` | `--ma-mono` at the line's own size and weight, in the line's colour; breaks anywhere rather than widen its line. |
 | `button.ma-id` (closed, with or without `aria-expanded="false"`) | No fill or edge, the line's own size, a dotted underline and a copy cursor; a click copies. |
-| `button.ma-id[data-full][aria-expanded="true"]` (open) | The full value from `data-full` shown by `::before` in place, with its child elements hidden; text starts at the left (`text-align: start`), each line is the line's own line-height (`--ma-lh` normally, 1.5 `--ma-h` in compact facts, meta lines and list name/sub) and the first line keeps the line's baseline (`baseline-source: first`), so an underline never runs into the next line and the id does not move when it opens. Long ids break between characters. Its first press also copies. |
+| `button.ma-id[data-full][aria-expanded="true"]` (open) | The full value from `data-full` shown by `::before` in place, with its child elements hidden; text starts at the left (`text-align: start`), each line is the line's own line-height (`--ma-lh` normally, 1.5 `--ma-h` in compact facts, meta lines and list name/sub/end) and the first line keeps the line's baseline (`baseline-source: first`), so an underline never runs into the next line and the id does not move when it opens. Long ids break between characters. Its first press also copies. |
 | `.ma-id[data-ma-copied]` | " copied" after the id, in the interface voice, set off by a `.3em` start margin (for every copying id, opt-in or not); `[data-ma-copied="failed"]`: " not copied". |
 | `ma-row:has(> button.ma-id[slot="id"][data-full][aria-expanded="true"], > [slot="id"] button.ma-id[data-full][aria-expanded="true"])` | An open id in a row takes a line of its own across the row; name and end move under it, sub and progress word under them, conflict above the rule, rule last. Rows grow by whole half-baselines, and the gap from the id's last line to the name is the same however many lines it takes. |
 
 An open id wraps where it sits: running text and `dl.ma-facts` keep the label on its first line
 (in facts the label stands on the first line's baseline, not the last); `.ma-list` gives the cell
-the row's full columns (`2 / -1`), lifts the ellipsis (`overflow: visible`, `text-overflow: clip`,
-`white-space: normal`) and puts the id on its own line; `ma-row` gives an id in the `id` slot a
+the row's full columns (`2 / -1`) without its reach into the gap, stops clipping it
+(`overflow: visible`) and puts the id on its own line; `ma-row` gives an id in the `id` slot a
 line of its own, and an id in the `sub` line (wrapped in an element or the button itself) keeps the
 row's places and lets that line grow; with both open, the sub line grows under the id and the rule
 stays last. An open id with text around it in the `name` or `sub` line wraps with that text instead

@@ -177,8 +177,9 @@ describe('tight text in small parts', () => {
     expect(onRhythm(q('#li4 .ma-list-sub')).ok, `facts ${onRhythm(q('#li4 .ma-list-sub')).units}`).to.be.true;
 
     const expected = width === 1280 ? 6 : 8;
+    const expectedActions = width === 1280 ? 7 : 8;
     expect(q('#li1').getBoundingClientRect().height, 'a one-line row with facts').to.be.closeTo(h * expected, .75);
-    expect(q('#li3').getBoundingClientRect().height, 'a one-line row with actions').to.be.closeTo(h * expected, .75);
+    expect(q('#li3').getBoundingClientRect().height, 'a one-line row with actions').to.be.closeTo(h * expectedActions, .75);
     for (const b of q('#li3').querySelectorAll('button')) expect(b.getBoundingClientRect().height, 'row action is chip height').to.be.closeTo(h * 2, .5);
   });
 
@@ -334,7 +335,7 @@ describe('tight text in small parts', () => {
   describe('without calc-size() rounding (fallback)', () => {
     const noRounding = () => {
       const style = document.createElement('style');
-      style.textContent = ':where(.ma-meta-line), :where(dl.ma-facts) :where(dd), :where(.ma-list-name), :where(.ma-list-sub) { height: auto !important; }';
+      style.textContent = ':where(.ma-meta-line), :where(dl.ma-facts) :where(dd), :where(.ma-list-name), :where(.ma-list-sub), :where(.ma-list-end) { height: auto !important; }';
       document.head.append(style);
       return () => style.remove();
     };
@@ -372,8 +373,9 @@ describe('tight text in small parts', () => {
         expect(lineTops(mtime)[0] - mlines[mlines.length - 1], 'gap after a wrapped meta item is larger than inside').to.be.greaterThan(h * 1.5 + h * .4);
 
         const expected = width === 1280 ? 6 : 8;
+        const expectedActions = width === 1280 ? 7 : 8;
         expect(q('#li1').getBoundingClientRect().height, 'one-line list row stays its height').to.be.closeTo(h * expected, .75);
-        expect(q('#li3').getBoundingClientRect().height, 'one-line list row with actions stays its height').to.be.closeTo(h * expected, .75);
+        expect(q('#li3').getBoundingClientRect().height, 'one-line list row with actions stays its height').to.be.closeTo(h * expectedActions, .75);
         const nameLines = lineTops(q('#li2 .ma-list-name'));
         expect(nameLines.length, 'the list name wraps').to.be.greaterThan(1);
         for (const p of pitch(nameLines)) expect(p, 'lines inside a list name').to.be.closeTo(h * 1.5, .75);

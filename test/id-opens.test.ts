@@ -387,7 +387,7 @@ describe('an id that opens', () => {
       expect(checkPage(f).map(fd => fd.detail)).to.deep.equal([]);
     });
 
-    it(`gives an opened id its own line across a list row at ${width} and lifts the ellipsis only then`, async () => {
+    it(`gives an opened id its own line across a list row at ${width}, keeping the closed id exact`, async () => {
       await setViewport({ width, height: 1400 });
       const f = await fixture<HTMLElement>(html`<main class="ma-grid"><section class="ma-sub"><ul class="ma-list">${[14, 40, 64].map(n => html`<li data-n=${n}><span class="ma-list-id">${openBtn(ids(n))}</span><span class="ma-list-name">Nightly build</span><span class="ma-list-end"><span class="ma-chip" data-shape="circle">Passed</span></span><span class="ma-list-sub"><span>main</span><span>3 min</span></span><span class="ma-row-actions"><button>Open</button></span></li>`)}<li id="after"><span class="ma-list-id">k-41aa</span><span class="ma-list-name">next row</span><span class="ma-list-end"><span>ok</span></span></li></ul></section></main>`);
       stop = copyIds(f);
@@ -399,8 +399,9 @@ describe('an id that opens', () => {
         const n = Number(li.dataset.n);
         const closed = getComputedStyle(cell);
         expect(closed.overflow, `closed overflow ${n}`).to.equal('hidden');
-        expect(closed.whiteSpace, `closed white-space ${n}`).to.equal('nowrap');
-        expect(closed.textOverflow, `closed ellipsis ${n}`).to.equal('ellipsis');
+        expect(closed.whiteSpace, `closed white-space ${n}`).to.equal('normal');
+        expect(closed.textOverflow, `closed text-overflow ${n}`).to.equal('clip');
+        expect(closed.overflowWrap, `closed wraps anywhere ${n}`).to.equal('anywhere');
         const closedOffset = box(cell).top - box(li).top;
         const closedB = getComputedStyle(b);
         const underline = closedB.textUnderlineOffset, decoration = closedB.textDecorationLine;
