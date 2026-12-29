@@ -31,8 +31,11 @@ Design for these first. A screen that follows every rule below but misses one of
 3. **Lay it on ma's grid, not your own.** `.ma-grid` for the page, `.ma-sub` for anything that lines
    up with it. Two left edges only: the section edge and the reading edge. Every height and gap a
    whole number of `--ma-h`. [Lay out a page](lay-out-a-page.md) shows how.
-4. **Use ma's parts before making any.** Rows for lists of things that happen (`<ma-row>`), the
-   form layout (`.ma-form`), facts, filters, callouts, the rail, the headline: the
+4. **Use ma's parts before making any.** A list of things that happen, each with a state or
+   progress (runs, deploys), is [`<ma-row>`](../reference/components.md#ma-row); a list of things
+   that are kept (saved items, keys, people) is [`.ma-list`](../reference/css.md#ma-list), with a
+   [`.ma-chip`](../reference/css.md#ma-chip) where one has a state. The form layout (`.ma-form`),
+   facts, filters, callouts, the rail, the headline: the
    [component reference](../reference/components.md) and the [CSS reference](../reference/css.md)
    say what each is for. An app-specific part is built from ma's tokens and parts, in the app.
 5. **Give text its voice.** What a person or an agent wrote: the authored serif. The interface:

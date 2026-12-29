@@ -135,7 +135,8 @@ server's `--node-resolve` turns `ma/…` and `lit` into paths inside `node_modul
 You see "Runs" in large display type. Its height is a whole number of baselines.
 
 The browser's console shows one warning, "Lit is in dev mode". The development server picks Lit's
-development build, which checks more as you work; a bundled production build does not print it.
+development build, which checks more as you work; a bundled production build does not print it. A
+red 404 for `favicon.ico` may show too: the browser asks for a page icon and this project has none.
 
 ## 5. The list of runs
 
@@ -296,7 +297,8 @@ Try it:
    rule fills over ten seconds, and it ends as passed.
 
 The message line under the field is always there, empty or not, so a refusal never moves the list.
-It holds one line, so keep messages short: on a phone this field is about 28 characters wide.
+Keep messages to one line, or the list moves: on a 390 px phone about 40 characters fit, on a
+320 px one about 30.
 
 ## 7. Light and dark
 
