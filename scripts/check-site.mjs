@@ -6,9 +6,11 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
+import { parse } from 'parse5';
+import { parse as parseJavaScript } from 'acorn';
 
 const root = new URL('..', import.meta.url).pathname;
-const site = join(root, 'dist-site');
+const site = resolve(process.env.MA_SITE_DIR ?? join(root, 'dist-site'));
 const home = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).homepage;
 
 const found = [];
@@ -25,7 +27,50 @@ function link(file, url) {
   if (!existsSync(to)) bad('no such file');
 }
 
+// Check fragments in actual HTML links against parsed ids (including entity decoding).
+const ids = new Map();
+function walk(node, visit) {
+  visit(node);
+  for (const child of node.childNodes ?? []) walk(child, visit);
+}
+function anchor(file, href) {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('//') || !href.includes('#')) return;
+  const hash = href.indexOf('#');
+  const path = href.slice(0, hash), fragment = href.slice(hash + 1);
+  if (!fragment || fragment === 'top') return;
+  let target = resolve(dirname(file), decodeURIComponent(path.split('?')[0]) || '.');
+  if (!path || path.startsWith('?')) target = file;
+  else if (existsSync(target) && statSync(target).isDirectory()) target = join(target, 'index.html');
+  if (!target.startsWith(site + '/') || !target.endsWith('.html') || !existsSync(target)) return;
+  if (!ids.has(target)) {
+    const values = new Set();
+    walk(parse(readFileSync(target, 'utf8')), node => {
+      for (const attr of node.attrs ?? []) if (attr.name === 'id' || (node.tagName === 'a' && attr.name === 'name')) values.add(attr.value);
+    });
+    ids.set(target, values);
+  }
+  if (!ids.get(target).has(decodeURIComponent(fragment))) found.push(`${relative(site, file)}: no such anchor: ${href}`);
+}
+
 const jsImports = (file, js) => { for (const m of js.matchAll(/(?:\bfrom|\bimport)\s*\(?\s*["'](\.{0,2}\/[^"'\s]*)["']/g)) link(file, m[1]); };
+const rootNavigation = (file, js) => {
+  const property = (node, names) => node?.type === 'MemberExpression' && !node.computed && names.includes(node.property.name);
+  const location = node => node?.type === 'Identifier' && node.name === 'location' ||
+    property(node, ['location']) && node.object.type === 'Identifier' && /^(window|document|globalThis)$/.test(node.object.name);
+  const locationProperty = (node, names) => property(node, names) && location(node.object);
+  const check = node => {
+    const value = node?.type === 'Literal' ? node.value : node?.type === 'TemplateLiteral' && node.expressions.length === 0 ? node.quasis[0].value.cooked : null;
+    if (typeof value === 'string' && value.startsWith('/')) link(file, value);
+  };
+  const visit = node => {
+    if (!node || typeof node !== 'object') return;
+    if (node.type === 'AssignmentExpression' && node.operator === '=' &&
+        (location(node.left) || locationProperty(node.left, ['href', 'pathname']))) check(node.right);
+    if (node.type === 'CallExpression' && locationProperty(node.callee, ['assign', 'replace'])) check(node.arguments[0]);
+    for (const value of Object.values(node)) if (Array.isArray(value)) value.forEach(visit); else if (value && typeof value === 'object') visit(value);
+  };
+  visit(parseJavaScript(js, { ecmaVersion: 'latest', sourceType: 'module', allowReturnOutsideFunction: true }));
+};
 const cssLinks = (file, css) => { for (const m of css.matchAll(/url\(\s*["']?([^"')]*)["']?\s*\)|@import\s*["']([^"']+)["']/g)) link(file, m[1] ?? m[2]); };
 
 let pages = 0;
@@ -38,7 +83,16 @@ for (const name of readdirSync(site, { recursive: true })) {
     const markup = text.replace(/<!--.*?-->/gs, '').replace(/(<script\b[^>]*>).*?<\/script>/gs, '$1');
     for (const [tag] of markup.matchAll(/<[a-z][^<>]*>/gi))
       for (const m of tag.matchAll(/\s(?:xlink:)?(?:href|src|action|poster)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) link(file, m[1] ?? m[2]);
-    for (const m of text.matchAll(/<script\b[^>]*>(.*?)<\/script>/gs)) jsImports(file, m[1]);
+    if (name.endsWith('.html') && !name.startsWith('storybook/')) walk(parse(text), node => {
+      if (node.tagName === 'a') {
+        const href = node.attrs?.find(a => a.name === 'href')?.value;
+        if (href) anchor(file, href);
+      }
+    });
+    for (const m of text.matchAll(/<script\b[^>]*>(.*?)<\/script>/gs)) {
+      jsImports(file, m[1]);
+      if (!name.startsWith('storybook/')) rootNavigation(file, m[1]);
+    }
     for (const m of markup.matchAll(/<style\b[^>]*>(.*?)<\/style>/gs)) cssLinks(file, m[1]);
     if (name.endsWith('.html')) {
       pages++;
@@ -57,7 +111,11 @@ for (const name of readdirSync(site, { recursive: true })) {
   else if (/js$/.test(name) && !name.startsWith('storybook/sb-')) {
     jsImports(file, text);
     // ma's own scripts name no path from the root (the Storybook's are its own build's)
-    if (!name.startsWith('storybook/')) for (const m of text.matchAll(/["'`](\/(?:assets|chunks|docs|skills|src|storybook)\b[^"'`\s]*)/g)) link(file, m[1]);
+    if (!name.startsWith('storybook/')) {
+      for (const m of text.matchAll(/["'`](\/(?:assets|chunks|docs|skills|src|storybook)\b[^"'`\s]*)/g)) link(file, m[1]);
+      // Navigation to / also escapes a site hosted below a path.
+      rootNavigation(file, text);
+    }
   }
 }
 for (const page of ['index.html', 'docs/index.html', 'storybook/index.html', 'storybook/iframe.html'])

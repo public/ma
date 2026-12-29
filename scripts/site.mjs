@@ -9,6 +9,8 @@
 // storybook/node_modules).
 import { build } from 'esbuild';
 import { marked } from 'marked';
+import GithubSlugger from 'github-slugger';
+import { parseFragment } from 'parse5';
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -79,7 +81,9 @@ for (const to of ['', 'docs']) cpSync(join(out, 'chunks', 'mark-worker.js'), joi
 // index. Links between .md files become links between pages; headings get GitHub's ids, so links
 // to a section work on the site as they do in the repository.
 let base;   // from the Markdown page being written to the site's root: '../', '../../', …
-const slug = t => t.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^\p{L}\p{N}\s-]/gu, '').trim().replace(/\s/g, '-');
+const slugger = new GithubSlugger();
+// Parse the rendered inline HTML to get the heading's text, including decoded entities.
+const headingText = node => node.nodeName === '#text' ? node.value : (node.childNodes ?? []).map(headingText).join('');
 marked.use({
   gfm: true,
   renderer: {
@@ -87,7 +91,7 @@ marked.use({
       const t = this.parser.parseInline(tokens);
       // a line may break after a slash between words (typography/layout), outside tags
       const text = t.replace(/<[^>]*>|(?<=\w)\/(?=\w)/g, m => m === '/' ? '/<wbr>' : m);
-      return `<h${depth} id="${slug(t)}">${text}</h${depth}>\n`;
+      return `<h${depth} id="${slugger.slug(headingText(parseFragment(t)))}">${text}</h${depth}>\n`;
     },
     link({ href, title, tokens }) {
       const text = this.parser.parseInline(tokens);
@@ -105,6 +109,7 @@ function markdown(dir) {
     if (f.isDirectory()) { markdown(p); continue; }
     if (!f.name.endsWith('.md')) continue;
     const md = readFileSync(p, 'utf8').replace(/^---\n[\s\S]*?\n---\n/, ''), rel = relative(join(root, 'docs'), p);
+    slugger.reset();
     const title = (md.match(/^# (.+)$/m) || [, 'ma'])[1].replace(/[`*]/g, '');
     const kind = rel.startsWith('../skills/') ? 'skill' : rel.split('/').length > 1 ? rel.split('/')[0].replace('-', ' ') : 'docs';
     const out_ = join(out, 'docs', rel.replace(/README\.md$/, 'index.html').replace(/\.md$/, '.html'));
