@@ -11,18 +11,8 @@ You need Node.js 22 or later and a recent Chrome, Edge or other Chromium browser
 
 ## 1. Where ma comes from
 
-ma is not published to a registry. Each push to main packs ma and commits the package's content
-(including `dist/` and the bundled Wet Ink) to the `package` branch of
-[its GitHub repository](https://github.com/public/ma). The newest commit to pin is the latest one on
-https://github.com/public/ma/commits/package, or:
-
-```sh
-git ls-remote https://github.com/public/ma.git refs/heads/package
-```
-
-Installing that commit's archive needs no build, no git and no SSH. If you have a checkout of ma
-instead, `npm pack` in it makes a package file (`ma-0.0.0.tgz`, built the same way) that you can
-install in place of the archive's address below.
+ma is available as a [versioned release](https://github.com/public/ma/releases/tag/v0.1.0).
+Its tarball already contains the built JavaScript, styles, fonts and bundled Wet Ink.
 
 ## 2. Start a project
 
@@ -34,22 +24,16 @@ mkdir runs-screen
 cd runs-screen
 npm init -y
 echo 'allow-remote=root' > .npmrc
-COMMIT=$(git ls-remote https://github.com/public/ma.git refs/heads/package | cut -f1)
-npm install "https://codeload.github.com/public/ma/tar.gz/$COMMIT" lit
+npm install https://github.com/public/ma/releases/download/v0.1.0/ma-0.1.0.tgz lit
 npm install --save-dev @web/dev-server
 ```
 
-The `.npmrc` line lets npm 12 and later fetch a package from a URL (npm 11 accepts it too); commit
-the file. (From a packed checkout instead: `npm install ../ma/ma-0.0.0.tgz lit`, and the `.npmrc`
-line is harmless. Run `git ls-remote` only to find the commit; installing the archive itself uses
-no git.) npm may warn that ma's install scripts were blocked; that is expected and needs no
-approval, since `dist/` is already in the archive.
+The `.npmrc` line permits npm 12 to fetch the URL; commit it and the lockfile, including ma's
+integrity line. npm may warn that ma's install scripts were blocked; no approval is needed because
+`dist/` is already in the release.
 
-`node_modules/ma/` now holds ma's stylesheets (`src/`), its compiled components (`dist/`) and the
-Wet Ink it bundles (`node_modules/wet-ink/` inside ma's folder). `node_modules/ma/package.json` has
-`gitHead`, the main commit it was packed from; compare it with
-`https://github.com/public/ma/compare/<gitHead>...main` (put the `gitHead` value in place of
-`<gitHead>`) to see how far behind main it is. The
+`node_modules/ma/` holds ma's stylesheets (`src/`), its compiled components (`dist/`) and its
+bundled Wet Ink (`node_modules/wet-ink/` inside ma's folder). The
 stylesheet is always `node_modules/ma/src/ma.css` for a `<link>`, and `ma/ma.css` for a bundler or
 a CSS `@import` that follows the package's exports.
 

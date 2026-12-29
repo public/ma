@@ -43,17 +43,15 @@ This compiles `src/` into `dist/`: JavaScript with `.d.ts` types, which is what 
 committed to main. Run the build again after changing a `.ts` file. `npm pack` builds it first (the
 `prepack` script), so a package file always has `dist/`; so does `npm install` here (the `prepare`
 script), and a plain `npm install` in this checkout builds too (CI installs with `--ignore-scripts`).
-Apps do not run those scripts: the `package` branch's commits are made from `npm pack`'s content, so
-`dist/` is already in the archive they install.
+Apps do not need those scripts: the release tarball is made by `npm pack`, so `dist/` is already in it.
 
 The stylesheets and fonts are not built: apps use `src/ma.css`, `src/styles/` and `src/fonts/`
 as they are.
 
 Wet Ink is a git dependency pinned to a commit in `package.json` here, and is bundled into the
 package (`bundledDependencies`), with its `LICENSE`, so an app installing ma's archive needs neither
-git nor a second fetch. An app still installs ma from the `package` branch's archive, not from a git
-URL: see [Use ma in an app](use-ma-in-an-app.md) for installing, pinning and checking how far behind
-main it is.
+git nor a second fetch. See [Use ma in an app](use-ma-in-an-app.md) for installing a versioned
+release.
 
 ## Test
 
@@ -164,32 +162,6 @@ into each page. Without headers:
 - `'self'` means all of `public.github.io`, not only `/ma/`, and the pages share that origin's
   storage.
 
-## How the package branch is built
-
-A push to main on public/ma also runs `.github/workflows/package.yml` on GitHub
-(`scripts/publish-package.mjs`). A read-only build job (`contents: read`) runs `npm ci
---ignore-scripts`, packs ma with `npm pack` and uploads the tarball; a separate publish job
-(`contents: write`, `needs: build`) checks out ma for the script and its history, downloads the
-tarball, checks the tarball's sha256 from the build job, and runs `scripts/publish-package.mjs
---tarball ...` with no npm install and no build. The publish job's checkout is only for the script
-(which imports only Node's built-in modules) and ma's history; nothing out of the tarball runs. The
-script unpacks the tarball itself, accepting only regular files and directories under `package/`
-(no `.git` entry or symlinks), and keeps its bare git repository outside that tree with hooks
-disabled. It
-commits exactly the package's content as one new commit on top of the `package` branch, naming the
-main commit in its message and in `package.json`'s `gitHead`. Both jobs use `github.sha`, the commit
-the push triggered on. The first run creates the branch; it is never force-pushed or deleted, and
-main is never written. Only the write jobs (publish and release) have `contents: write`, their
-actions are pinned to full commit ids, and the workflow runs only in `public/ma`. The script refuses
-to run `npm pack` while `GITHUB_TOKEN` or `GH_TOKEN` is set, so the build job never sees the write
-token.
-
-The workflow has one concurrency group that does not cancel a running job: GitHub keeps at most one
-waiting run, so a push that replaces a waiting one may skip that main commit's run, which is fine as
-long as the newest main ends up packed. The script also checks history: if an older run reaches the
-push after a newer main is already on the branch, it leaves the branch alone instead of putting an
-older ma on top; if two pushes race, the loser re-reads the branch and adds its commit on top.
-
 ## How a release is made
 
 A maintainer with write access to main releases ma by merging a commit that changes the version in
@@ -246,10 +218,7 @@ ma](build-a-screen.md), the design review skill, [use ma in an app](use-ma-in-an
 everything they link. It also installs the packed package into an empty app project offline, with
 git and ssh unavailable, by `npm install` and by `npm ci --ignore-scripts`, imports every JS export
 and resolves every CSS and font export, and checks that ma's bundled Wet Ink (with its `LICENSE`)
-resolves and that an app's own `wet-ink` does no harm. It also runs `publish-package.mjs` against a
-throwaway bare repository (the first run creates `package`, the next adds one commit on top, an
-older main changes nothing, main is untouched) and checks that it refuses to run `npm pack` while a
-GitHub token is set (the workflow packs in a read-only job). `publish-release.mjs` is run against a
+resolves and that an app's own `wet-ink` does no harm. `publish-release.mjs` is run against a
 stand-in GitHub API for a new version, no version change, an existing published release (with a
 stray draft beside it), missing notes, a version that is not `x.y.z`, wrong checksums, a run that
 broke off after the draft (its draft is replaced), a tag pointing at another commit, a publish

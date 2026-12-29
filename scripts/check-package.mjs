@@ -9,9 +9,6 @@
 //   ssh unavailable, both by npm install and npm ci --ignore-scripts; every JS export imports and
 //   every CSS/font export resolves; ma/ink/lite and wet-ink's mark-worker resolve from ma's bundled
 //   copy, even with an unrelated wet-ink installed by the app.
-// - publish-package.mjs builds the package branch on top of the last commit, leaves older mains and
-//   main alone, refuses to run npm pack while GITHUB_TOKEN or GH_TOKEN is set, and refuses a tarball
-//   holding package/.git or a symlinked package.json: nothing from a tarball runs.
 // - publish-release.mjs is tested against a stand-in GitHub API; and a version other than 0.0.0 has
 //   non-empty release notes in releases/<version>.md before it can merge.
 //   node scripts/check-package.mjs
@@ -246,115 +243,10 @@ console.log('app exports ok');
     verify('npm ci --ignore-scripts');
   }
 
-  /* publish-package.mjs against a throwaway repository and bare remote: first run creates package,
-     the next adds one commit on top, an older main after a newer one changes nothing, main is untouched */
   const gitOut = (...args) => {
     try { return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(); }
     catch (e) { failures.push(`git ${args.join(' ')} failed:\n${String(e.stderr || e.message).trim()}`); return ''; }
   };
-  const fixture = join(work, 'fixture');
-  mkdirSync(join(fixture, 'scripts'), { recursive: true });
-  cpSync(join(root, 'scripts', 'publish-package.mjs'), join(fixture, 'scripts', 'publish-package.mjs'));
-  cpSync(join(root, 'scripts', 'package-tarball.mjs'), join(fixture, 'scripts', 'package-tarball.mjs'));
-  writeFileSync(join(fixture, 'package.json'), JSON.stringify({ name: 'ma-publish-fixture', version: '0.0.0', private: true, scripts: { prepack: 'node prepack.mjs' } }, null, 2) + '\n');
-  writeFileSync(join(fixture, 'prepack.mjs'), "import { writeFileSync } from 'node:fs';\nwriteFileSync(process.env.PROBE_OUT, JSON.stringify(process.env, null, 2));\n");
-  const commitFixture = (name, email) => ['-c', `user.name=${name}`, '-c', `user.email=${email}`, 'commit', '-q', '-m', 'fixture'];
-  const gitFixture = (args, label) => run('git', ['-C', fixture, ...args], {}, label);
-  if (gitFixture(['init', '-q'], 'initializing publish fixture') !== null
-    && gitFixture(['add', '-A'], 'staging publish fixture') !== null
-    && gitFixture(commitFixture('Check', 'check@example.invalid'), 'committing older fixture main') !== null) {
-    const older = gitOut('-C', fixture, 'rev-parse', 'HEAD');
-    const next = join(fixture, 'next.txt');
-    writeFileSync(next, 'newer main\n');
-    gitFixture(['add', '-A'], 'staging newer fixture main');
-    if (older && gitFixture(commitFixture('Check', 'check@example.invalid'), 'committing newer fixture main') !== null) {
-      const newer = gitOut('-C', fixture, 'rev-parse', 'HEAD');
-      const bare = join(work, 'package-bare.git');
-      if (newer && newer !== older && run('git', ['init', '--bare', '-q', bare], {}, 'creating throwaway bare repository') !== null) {
-        run('git', ['-C', fixture, 'push', '-q', bare, `${newer}:refs/heads/main`], {}, 'seeding throwaway main');
-        const publish = (main, label) => run('node', ['scripts/publish-package.mjs', '--remote', bare, '--main', main, '--tarball', tgz], { cwd: fixture }, label);
-        if (publish(older, 'publish-package first run') !== null) {
-          const first = gitOut('--git-dir', bare, 'rev-parse', 'package');
-          const count1 = gitOut('--git-dir', bare, 'rev-list', '--count', 'package');
-          if (count1 !== '1') failures.push(`publish-package: first run made ${count1} commits on package, expected 1`);
-          if (gitOut('--git-dir', bare, 'rev-list', '--parents', '-n1', 'package').split(/\s+/).length !== 1) failures.push('publish-package: first package commit has a parent');
-          let firstPkg = {};
-          try { firstPkg = JSON.parse(gitOut('--git-dir', bare, 'show', 'package:package.json')); } catch { /* gitOut recorded the failure */ }
-          if (firstPkg.gitHead !== older) failures.push('publish-package: first package.json gitHead is not main');
-          if (!gitOut('--git-dir', bare, 'log', '-1', '--format=%B', 'package').includes(older)) failures.push('publish-package: first commit message does not name main');
-          if (publish(newer, 'publish-package second run') !== null) {
-            const second = gitOut('--git-dir', bare, 'rev-parse', 'package');
-            if (second === first) failures.push('publish-package: second run made no commit');
-            if (gitOut('--git-dir', bare, 'rev-parse', 'package^') !== first) failures.push('publish-package: second package commit is not on top of the first');
-            if (gitOut('--git-dir', bare, 'rev-list', '--count', 'package') !== '2') failures.push('publish-package: second run did not make exactly one new commit');
-            let secondPkg = {};
-            try { secondPkg = JSON.parse(gitOut('--git-dir', bare, 'show', 'package:package.json')); } catch { /* gitOut recorded the failure */ }
-            if (secondPkg.gitHead !== newer) failures.push('publish-package: second package.json gitHead is not main');
-            if (publish(older, 'publish-package older run after newer') !== null) {
-              if (gitOut('--git-dir', bare, 'rev-parse', 'package') !== second) failures.push('publish-package: an older main changed the package branch');
-              if (gitOut('--git-dir', bare, 'rev-list', '--count', 'package') !== '2') failures.push('publish-package: an older main added a commit');
-            }
-            if (gitOut('--git-dir', bare, 'rev-parse', 'main') !== newer) failures.push('publish-package: main on the remote was changed');
-            if (gitOut('-C', fixture, 'rev-parse', 'HEAD') !== newer) failures.push('publish-package: the fixture checkout HEAD was changed');
-            for (const f of ['dist/elements/all.js', 'node_modules/wet-ink/LICENSE']) {
-              if (run('git', ['--git-dir', bare, 'cat-file', '-e', `package:${f}`], {}, `publish-package: package:${f}`) === null) failures.push(`publish-package: ${f} is not in the package commit`);
-            }
-          }
-        }
-
-        /* publish-package.mjs refuses to run npm pack while a GitHub token is set, so prepack never runs */
-        const bare2 = join(work, 'token-bare.git');
-        if (newer && run('git', ['init', '--bare', '-q', bare2], {}, 'creating token probe repository') !== null) {
-          for (const key of ['GITHUB_TOKEN', 'GH_TOKEN']) {
-            const probe = join(work, `probe-${key}.json`);
-            const probeEnv = {
-              ...process.env,
-              [key]: 'pretend-github-token',
-              PROBE_OUT: probe,
-            };
-            let refused = null;
-            try {
-              execFileSync('node', ['scripts/publish-package.mjs', '--remote', bare2, '--main', newer], {
-                cwd: fixture, env: probeEnv, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
-              });
-            } catch (e) { refused = e; }
-            if (!refused) failures.push(`publish-package ran npm pack while ${key} was set`);
-            else if (!/refusing to run npm pack/.test(String(refused.stderr || ''))) failures.push(`publish-package with ${key} failed for the wrong reason:\n${String(refused.stderr || refused.message).trim()}`);
-            if (existsSync(probe)) failures.push(`publish-package ran prepack while ${key} was set`);
-          }
-          if (gitOut('--git-dir', bare2, 'for-each-ref', '--format=%(refname)').trim()) failures.push('publish-package pushed after refusing to pack with a token');
-        }
-
-        /* a tarball must not be able to run code in the write job: no package/.git hook, no symlink */
-        const evilGit = join(work, 'evil-git');
-        mkdirSync(join(evilGit, 'package', '.git', 'hooks'), { recursive: true });
-        writeFileSync(join(evilGit, 'package', 'package.json'), JSON.stringify({ name: 'ma-evil', version: '0.0.0', private: true }) + '\n');
-        const evilHookRan = join(work, 'evil-hook-ran');
-        const evilHook = join(evilGit, 'package', '.git', 'hooks', 'pre-push');
-        writeFileSync(evilHook, `#!/bin/sh\necho ran > "${evilHookRan}"\n`);
-        execFileSync('chmod', ['+x', evilHook]);
-        const evilGitTgz = join(work, 'evil-git.tgz');
-        execFileSync('tar', ['-czf', evilGitTgz, '-C', evilGit, 'package']);
-        const evilLink = join(work, 'evil-link');
-        mkdirSync(join(evilLink, 'package'), { recursive: true });
-        writeFileSync(join(evilLink, 'outside.json'), JSON.stringify({ name: 'outside', version: '0.0.0' }) + '\n');
-        symlinkSync('../outside.json', join(evilLink, 'package', 'package.json'));
-        const evilLinkTgz = join(work, 'evil-link.tgz');
-        execFileSync('tar', ['-czf', evilLinkTgz, '-C', evilLink, 'package']);
-        for (const [label, file] of [['package/.git', evilGitTgz], ['a symlinked package.json', evilLinkTgz]]) {
-          let refused = null;
-          try {
-            execFileSync('node', ['scripts/publish-package.mjs', '--remote', bare2, '--main', newer, '--tarball', file], {
-              cwd: fixture, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
-            });
-          } catch (e) { refused = e; }
-          if (!refused) failures.push(`publish-package accepted a tarball with ${label}`);
-        }
-        if (existsSync(evilHookRan)) failures.push('publish-package ran a hook from a tarball');
-        if (gitOut('--git-dir', bare2, 'for-each-ref', '--format=%(refname)').trim()) failures.push('publish-package pushed from a refused tarball');
-      }
-    }
-  }
   /* publish-release.mjs against a stand-in GitHub API: new version, no version change / existing
      published release (left untouched, green), 0.0.0, missing notes, a version that is not x.y.z,
      wrong checksums (local and uploaded), a run that broke off after the draft (its draft is
