@@ -204,8 +204,8 @@ whether the version in main's `package.json` already has a published release: if
 untouched and passes, so a push without a version change makes no release. Otherwise it fails if
 the version is not plain `x.y.z` or has no notes, deletes any leftover draft release with tag
 `v<version>` (a draft was never public), makes a fresh draft release at the built commit, uploads
-the tarball, checks its sha256, then publishes it without making it GitHub's latest release (GitHub
-chooses latest by version). GitHub makes the tag when the draft is published, and immutable releases
+the tarball, checks its sha256, then publishes it with GitHub's legacy latest-release selection (GitHub
+chooses by creation date and version). GitHub makes the tag when the draft is published, and immutable releases
 need the file before publishing; after publishing, the script fails unless GitHub's answer reports
 `immutable: true`, naming the setting. A run that breaks off leaves nothing public, and the next
 run deletes its draft and makes the version's release. If publishing answers with an error, the
