@@ -4,6 +4,15 @@ import type { TemplateResult } from 'lit';
 export default { title: 'Parts' };
 const frame = (body: TemplateResult) => html`<main class="ma-grid" style="padding-block: var(--ma-lh)"><div style="grid-column: 2 / -2">${body}</div></main>`;
 
+/** Chips show a state by shape as well as colour: a circle for passed, an arc for running, an empty ring for waiting, a triangle for a problem that needs attention. The shapes are drawn in CSS; no script is needed. */
+export const Chips = () => frame(html`
+  <div class="ma-meta-line">
+    <span class="ma-chip" data-shape="circle">Passed</span>
+    <span class="ma-chip" data-tone="live" data-shape="arc">Running</span>
+    <span class="ma-chip" data-shape="ring">Waiting</span>
+    <span class="ma-chip" data-tone="problem" data-shape="triangle">Needs attention</span>
+  </div>`);
+
 /** A card is a ruled section of the page, not a floating box; the second is a problem, so it is tinted. */
 export const Card = () => frame(html`
   <article class="ma-card">
@@ -36,7 +45,7 @@ export const Facts = () => frame(html`
 export const CompactFacts = () => frame(html`
   <style>.wide-facts { --ma-facts-columns: 1; } @media (min-width: 56rem) { .wide-facts { --ma-facts-columns: 2; } }</style>
   <article class="ma-card">
-    <div class="ma-meta-line"><span class="ma-chip" data-shape="circle">Running</span><span>feature/a-long-branch-name-that-wraps-on-a-phone-and-keeps-going</span><span>4 min ago</span></div>
+    <div class="ma-meta-line"><span class="ma-chip" data-shape="arc">Running</span><span>feature/a-long-branch-name-that-wraps-on-a-phone-and-keeps-going</span><span>4 min ago</span></div>
     <h3>Run 4812 on a long branch</h3>
     <p class="ma-quote">Bump the lockfile and rerun the rhythm tests</p>
     <dl class="ma-facts wide-facts">
@@ -58,10 +67,10 @@ export const List = () => html`<main class="ma-grid" style="padding-block: var(-
     <header class="ma-section-head"><h2>Builds</h2><span class="ma-n">5</span></header>
     <ul class="ma-list">
       <li><span class="ma-list-id">b-7k2q</span><span class="ma-list-name">Nightly build on main</span>
-        <span class="ma-list-end"><span class="ma-chip" data-tone="live" data-shape="ring">Running</span></span>
+        <span class="ma-list-end"><span class="ma-chip" data-tone="live" data-shape="arc">Running</span></span>
         <span class="ma-list-sub"><span>scheduled</span><span>6 min</span><span>2 CPUs · 4 GB</span></span></li>
       <li data-tone="problem"><span class="ma-list-id">b-9fx1</span><span class="ma-list-name">Release candidate, waiting for someone to approve publishing it to the package registry</span>
-        <span class="ma-list-end"><span class="ma-chip" data-tone="problem" data-shape="triangle">Needs you</span></span>
+        <span class="ma-list-end"><span class="ma-chip" data-tone="problem" data-shape="triangle">Needs attention</span></span>
         <span class="ma-list-sub"><span>manual</span><span>12 min</span><span>54 of 300 steps</span></span>
         <span class="ma-row-actions"><button>Open</button><button>Stop</button></span></li>
       <li><span class="ma-list-id">k-41aa</span><span class="ma-list-name">Read-only key for the dashboard</span>

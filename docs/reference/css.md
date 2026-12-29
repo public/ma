@@ -12,7 +12,7 @@ an app, see [What belongs in ma](../explanation/what-belongs-in-ma.md).
 | `src/ma.css` | | Declares the layer order and imports the files below, except `rooms.css`. |
 | `src/styles/fonts.css` | none | `@font-face` rules. |
 | `src/styles/tokens.css` | `ma.tokens` | Custom properties. |
-| `src/styles/base.css` | `ma.base` | Box sizing, the page surface, text on the baseline. |
+| `src/styles/base.css` | `ma.base` | Box sizing, the page surface, text on the baseline, forced-colours ink for shape marks. |
 | `src/styles/layout.css` | `ma.layout` | `.ma-grid`, `.ma-sub`, the structure overlay. |
 | `src/styles/controls.css` | `ma.controls` | The browser's form controls. |
 | `src/styles/parts.css` | `ma.parts` | Classes for parts pages draw again and again. |
@@ -451,13 +451,33 @@ means a state that isn't the default. A tone adds its tint and padding.
 | `data-tone="problem"` | Colour A tint, `--ma-a-text` text. |
 | `data-tone="info"` | Colour B tint, `--ma-b-text` text. |
 | `data-tone="live"` | Live tint. |
-| `data-shape="circle"` | A filled circle before the word. |
-| `data-shape="ring"` | An empty circle. |
-| `data-shape="triangle"` | A filled triangle. |
+| `data-shape="circle"` | A filled circle: passed, settled. |
+| `data-shape="arc"` | A long arc, about three quarters of a circle and open at the bottom, that turns once per `--ma-spin` (`0s` under reduced motion): running, still happening. |
+| `data-shape="ring"` | An empty ring: waiting. |
+| `data-shape="triangle"` | A filled triangle: needs attention, a problem (`<ma-status>`'s failed mark). |
 | `data-shape="check"` | A tick. |
 | `data-shape` with any other value | A filled square. |
 
-Shapes take the chip's text colour.
+The four state shapes are a circle, arc, ring and triangle; they carry the state without colour, so
+they are told apart in greyscale and in forced colours. Circle, arc and ring match `<ma-status>`'s
+passed, running and queued; the triangle is its failed mark, so it means a problem (something needing
+attention), while `<ma-status>` draws `needs-you` as a squircle. The running arc uses the `--ma-spin`
+token and holds still when reduced motion sets it to `0s`. Shapes take the chip's text colour, and
+in forced colours the system's text colour from a rule in `base.css`: a page that loads only
+`parts.css` must set `CanvasText` itself, and an app shape with a background of its own sets its own
+colour in forced colours too. Choose the shape with the `data-shape` attribute rather
+than a new part; an app that needs another shape keeps the chip and clips the same `::before` box
+with a class of its own, sizing it from ma's tokens if it must:
+
+```html
+<span class="ma-chip my-shape" data-shape="own">Paused</span>
+```
+```css
+.my-shape::before { width: var(--ma-r2); height: var(--ma-r2); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+```
+
+The base `data-shape` rule gives the box its `currentColor` fill and forced-colours behaviour; an
+unrecognised shape starts as a filled square.
 
 A chip is a baseline tall, so in a line of running text it can make the line a few pixels taller and
 take what follows off the half-baseline. Give such a chip the class `ma-in-text` (in a paragraph, a
@@ -633,7 +653,7 @@ A complete section, head and list together, inside the page's grid:
         <span class="ma-list-end"><span class="ma-chip" data-shape="circle">Passed</span></span>
         <span class="ma-list-sub"><span>on push</span><span>3 min 12 s</span></span></li>
       <li data-tone="problem"><span class="ma-list-id">b-9fx1</span><span class="ma-list-name">Release candidate</span>
-        <span class="ma-list-end"><span class="ma-chip" data-tone="problem" data-shape="triangle">Needs you</span></span>
+        <span class="ma-list-end"><span class="ma-chip" data-tone="problem" data-shape="triangle">Needs attention</span></span>
         <span class="ma-list-sub"><span>manual</span><span>12 min</span></span>
         <span class="ma-row-actions"><button>Open</button><button>Stop</button></span></li>
     </ul>
@@ -841,7 +861,7 @@ inside it, or around it, to carry `data-ma-follow` instead.
 | Attribute | Values | Styled on |
 |---|---|---|
 | `data-tone` | `problem`, `live`, `info` | `.ma-card`, `.ma-chip`, `.ma-callout`, `.ma-banner`, `.ma-stat`; `problem` only on `.ma-count` |
-| `data-shape` | `circle`, `ring`, `triangle`, `check`, other | `.ma-chip` |
+| `data-shape` | `circle`, `arc`, `ring`, `triangle`, `check`, other | `.ma-chip` |
 | `data-ma-structure` | present | any ancestor of `.ma-grid` |
 | `data-ma-break` | present | any element, under `data-ma-structure` |
 | `data-ma-pair` | `b` | any element ([Tokens](tokens.md#data-ma-pair)) |

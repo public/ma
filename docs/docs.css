@@ -82,6 +82,10 @@ ma-headline { margin-top: var(--ma-lh); }
 .ma-docs-gap-2 { margin-top: calc(var(--ma-lh) * 2); }
 .ma-docs-gap-3 { margin-top: calc(var(--ma-lh) * 3); }
 .ma-docs-h3 { font: var(--ma-weight-strong) var(--ma-size-large) / var(--ma-lh) var(--ma-sans); }
+/* A chip's four state shapes don't cover ma-status's needs-you squircle: the parts page composes it
+   on the chip's ::before box, as an app does for a shape of its own. */
+.ma-docs-needs-you::before { border-radius: 28%; }
+@supports (corner-shape: squircle) { .ma-docs-needs-you::before { border-radius: 50%; corner-shape: squircle; } }
 
 /* The written docs (docs/**/*.md, rendered by scripts/site.mjs): text on the reading edge, the
    title from the section edge, everything on the baseline. */

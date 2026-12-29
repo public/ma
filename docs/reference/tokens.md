@@ -174,7 +174,7 @@ scrollbars match.
 | `--ma-t4` | `1s` | `1ms` | The jolt (`.ma-jolt`, `<ma-field>`); the pen's clock in `<ma-coachmark>` (one second of its stroke model's time). |
 | `--ma-through` | `.7s` | `1ms` | Moving between rooms (`rooms.css`). |
 | `--ma-dim` | `brightness(.72) saturate(.85)` | | `filter` on a room as it leaves and as the next one enters. |
-| `--ma-spin` | `1.2s` | `0s` | One turn of the running indicator (`<ma-status state="running">`). |
+| `--ma-spin` | `1.2s` | `0s` | One turn of the running indicator (`<ma-status state="running">`, `.ma-chip[data-shape="arc"]`). |
 | `--ma-dwell` | `.5s` | | How long scrolling must stop before `Dwell` counts an element as inside. |
 | `--ma-leave` | `.3s` | | How long `Dwell` waits before counting an element as left. |
 

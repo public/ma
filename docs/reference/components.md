@@ -275,14 +275,18 @@ The state of something, as a shape; colour repeats it.
 - Import: `ma/elements/ma-status.js` (registers `ma-status`), `ma/components/ma-status.js` (class)
 
 The shapes follow ma's vocabulary: a squircle means act on it, a circle settled, a triangle a
-problem, an arc still happening.
+problem, an arc still happening. A `.ma-chip[data-shape]` draws the four state shapes (circle, arc,
+ring, triangle) in CSS without script: circle, arc and ring match `<ma-status>`'s passed, running and
+queued, and the triangle is its failed mark (a problem, something needing attention). `<ma-status>` is
+for a standalone mark that announces its state as an image, and adds the states a chip's four shapes
+do not cover, such as `needs-you`'s squircle and `skipped`.
 
 | State | Shape | Colour | Says |
 | --- | --- | --- | --- |
 | `needs-you` | Filled squircle (`corner-shape: squircle`; a rounded square where that is not supported) | `--ma-a-text` | Someone has to act on it. |
 | `passed` | Filled circle | `--ma-b-text` | Settled, and it worked. |
 | `failed` | Triangle | `--ma-a-text` | A problem. |
-| `running` | An arc that turns once per `--ma-spin` | `--ma-live-text`, else `--ma-live` | Still happening. |
+| `running` | A long arc, about three quarters of a circle and open at the bottom, that turns once per `--ma-spin` | `--ma-live-text`, else `--ma-live` | Still happening. |
 | `queued` | Empty circle, 1.5px | `--ma-fg-2` | Waiting to run. |
 | `skipped` | Empty circle, 1.5px, crossed through | `--ma-fg-2` mixed 72% toward `--ma-bg` (dimmed, still at least 3:1 on the surface) | It never ran. Not a problem, so no problem colour. |
 

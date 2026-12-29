@@ -127,7 +127,10 @@
 
   /* Chips: a state or a risk, always as a word and a shape, never colour alone. Only a state that
      isn't the default gets a tint (data-tone); the default (settled, passed) is just its word and
-     shape, so a tint means something.
+     shape, so a tint means something. The four state shapes (circle, arc, ring, triangle) are CSS
+     only and share <ma-status>'s vocabulary; their ::before box takes currentColor and keeps its
+     shape in forced colours. An app's own shape keeps data-shape and clips the same box with a
+     class of its own.
        <span class="ma-chip" data-tone="problem" data-shape="triangle">Pushes code</span>
        <span class="ma-chip" data-shape="circle">Passed</span> */
   :where(.ma-chip) {
@@ -148,11 +151,20 @@
      two tints stacked take its words under their contrast floor. Its shape and word stay, and with no
      tint it takes no padding */
   :where(.ma-callout, .ma-banner, .ma-card:is([data-tone="problem"], [data-tone="live"], [data-tone="info"])) :where(.ma-chip[data-tone]) { background: none; padding: 0; }
-  :where(.ma-chip[data-shape])::before { content: ""; width: .6rem; height: .6rem; flex: none; background: currentColor; }
+  :where(.ma-chip[data-shape])::before { content: ""; width: .6rem; height: .6rem; flex: none; background: currentColor; forced-color-adjust: none; }
   :where(.ma-chip[data-shape="circle"])::before { border-radius: 50%; }
   :where(.ma-chip[data-shape="ring"])::before { border-radius: 50%; background: none; box-shadow: inset 0 0 0 1.5px currentColor; }
   :where(.ma-chip[data-shape="triangle"])::before { width: .68rem; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  :where(.ma-chip[data-shape="arc"])::before {
+    /* three quarters of a ring, open at the bottom, so the held mark is a long arc centred in its
+       box and clearly apart from the full ring */
+    border-radius: 50%; background: conic-gradient(from 225deg, currentColor 0 75%, transparent 75%);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
+    animation: ma-chip-turn var(--ma-spin) linear infinite;
+  }
   :where(.ma-chip[data-shape="check"])::before { width: .32rem; height: .58rem; margin: 0 .14rem .1rem; background: none; rotate: 45deg; box-shadow: inset -2px -2px 0 currentColor; }
+  @keyframes ma-chip-turn { to { rotate: 1turn; } }
 
   /* Callouts: a tinted panel that says what happened and what to do. Banners: the same, across the
      page, for the state of the whole page (stale, offline). A banner stays at the top while the page

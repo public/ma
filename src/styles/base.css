@@ -6,6 +6,10 @@
   html { font-size: var(--ma-root-size); }
   body { margin: 0; background: var(--ma-bg); color: var(--ma-fg); font: var(--ma-weight) var(--ma-size-body) / var(--ma-lh) var(--ma-serif); }
   .ma-dark, .ma-light { background: var(--ma-bg); color: var(--ma-fg); }
+  /* in forced colours a chip's shape keeps its fill (parts.css turns forced-color-adjust off), so
+     it takes the system's text colour: the page's .ma-light or .ma-dark can differ from the
+     system's theme, and its own ink would vanish on the system's forced ground */
+  @media (forced-colors: active) { :where(.ma-chip[data-shape])::before { color: CanvasText; } }
   /* what the browser draws itself takes the page's roles, not its defaults, on each surface: the
      caret, native controls' accent and the scrollbar (all inherited), selected text, placeholders
      and links. A browser default link is #00e on dark: under the contrast floor. */

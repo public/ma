@@ -1,6 +1,10 @@
 import { chromeLauncher } from '@web/test-runner-chrome';
 import { esbuildPlugin } from '@web/dev-server-esbuild';
 
+/* emulated forced colours stay on the page's own CDP session until reset, so the test runner
+   command can return while the emulation is still in force */
+const forcedColourClients = new WeakMap();
+
 /* Tests load the global stylesheet first, as a page would. CHROME_PATH picks the browser. */
 export default {
   /* tests and sources are TypeScript, served through esbuild (types stripped, not checked:
@@ -18,6 +22,16 @@ export default {
       const client = await session.browser.getPage(session.id).createCDPSession();
       try { await client.send('Emulation.setSafeAreaInsetsOverride', { insets: payload }); }
       finally { await client.detach(); }
+      return true;
+    } },
+    /* forced colours through CDP (the runner's emulateMedia ignores forcedColors on Chrome), for
+       shapes that must stay apart when the system replaces colours */
+    { name: 'forced-colors', async executeCommand({ command, payload, session }) {
+      if (command !== 'forced-colors') return undefined;
+      const page = session.browser.getPage(session.id);
+      let client = forcedColourClients.get(page);
+      if (!client) { client = await page.createCDPSession(); forcedColourClients.set(page, client); }
+      await client.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: payload }] });
       return true;
     } },
     /* accessible names of nodes by role, from Chromium's accessibility tree: for the sheet's name */

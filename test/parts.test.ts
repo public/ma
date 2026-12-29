@@ -31,8 +31,8 @@ describe('parts', () => {
     expect(getComputedStyle(a).backgroundColor).to.equal('rgba(0, 0, 0, 0)');
     expect(getComputedStyle(b).backgroundColor).to.not.equal('rgba(0, 0, 0, 0)');
   });
-  it('chips are one baseline tall and carry a shape as well as a word', async () => {
-    const f = await fixture(html`<div><span class="ma-chip" data-tone="problem" data-shape="triangle">Failed</span><span class="ma-chip" data-shape="check">Confirmed</span></div>`);
+  it('chips are one baseline tall and carry a state shape as well as a word', async () => {
+    const f = await fixture(html`<div><span class="ma-chip" data-tone="problem" data-shape="triangle">Failed</span><span class="ma-chip" data-shape="arc">Running</span><span class="ma-chip" data-shape="ring">Waiting</span><span class="ma-chip" data-shape="check">Confirmed</span></div>`);
     for (const c of f.children) { expect(Math.round(onRhythm(c).units)).to.equal(2); expect(getComputedStyle(c, '::before').content).to.not.equal('none'); }
   });
   it('callouts sit on whole half-baselines; a banner sticks to the top', async () => {
@@ -130,7 +130,7 @@ describe('parts', () => {
     const section = () => html`<main class="ma-grid"><section class="ma-sub">
       <header class="ma-section-head"><h2>Builds</h2><span class="ma-n">3</span><span class="ma-chip" data-shape="circle">Up to date</span><div class="ma-row-actions"><button>Pause all</button></div></header>
       <ul class="ma-list">
-        <li><span class="ma-list-id">r-7k2q</span><span class="ma-list-name">deploy-gate on main</span><span class="ma-list-end"><span class="ma-chip" data-shape="circle">Running</span></span><span class="ma-list-sub"><span>program</span><span>6 min</span></span></li>
+        <li><span class="ma-list-id">r-7k2q</span><span class="ma-list-name">deploy-gate on main</span><span class="ma-list-end"><span class="ma-chip" data-tone="live" data-shape="arc">Running</span></span><span class="ma-list-sub"><span>program</span><span>6 min</span></span></li>
         <li data-tone="problem"><span class="ma-list-id">r-9fx1</span><span class="ma-list-name">Release candidate, waiting for someone to approve publishing it to registry.example.com/a-very-long-path-that-has-to-wrap</span><span class="ma-list-end"><span class="ma-chip" data-tone="problem" data-shape="triangle">Needs you</span></span><span class="ma-list-sub"><span>agent</span><span>12 min</span></span><span class="ma-row-actions"><button>Open</button><button>Stop</button></span></li>
         <li><span class="ma-list-id">g-41aa</span><span class="ma-list-name">Read-only key</span><span class="ma-list-end"><span>ends in 6 days</span></span><span class="ma-row-actions"><button>Renew</button><button>Revoke</button></span></li>
       </ul></section></main>`;
