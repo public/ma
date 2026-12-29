@@ -355,7 +355,8 @@ export class MaCoachmark extends LitElement {
     if (this.#ink) this.#hide();   // the still mark goes as the new one starts
     const step = (now: number) => {
       if (!this.#revealing) return;
-      const t = (now - this.#revealing.start) / 1000 / this.#revealing.scale;
+      /* a frame's timestamp is when the frame began, which can be before the reveal did: never before 0 */
+      const t = Math.max(0, now - this.#revealing.start) / 1000 / this.#revealing.scale;
       if (t >= total) { finish(); return; }
       this.#paint(t);
       this.#frame = requestAnimationFrame(step);

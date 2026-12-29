@@ -124,7 +124,10 @@ describe('ink renderer: ma-coachmark', () => {
     expect(r.frames.filter(f => f.mark === r.marks.at(-1)).length).to.be.above(2);
     expect(el.shadowRoot!.querySelectorAll('svg.ink')).to.have.length(1);
     expect(el.shadowRoot!.querySelector('svg.ink')).to.equal(one.get(r.marks.at(-1)!));
-    mode = 'pixels'; el.seed = 'y'; await settled(el);
+    /* a new seed draws again: the canvas is read once the reveal is over, since two frames into it
+       may be no time at all on ma's clock, with nothing yet to see */
+    const drawn = oneEvent(el, 'ma-drawn');
+    mode = 'pixels'; el.seed = 'y'; await drawn;
     expect(canvasOf(el).hidden).to.be.false; expect(inked(canvasOf(el))).to.be.true;
     expect(el.shadowRoot!.querySelector('svg.ink')!.hasAttribute('hidden')).to.be.true;
     mode = 'svg'; el.seed = 'z'; await settled(el);
@@ -147,6 +150,21 @@ describe('ink renderer: ma-coachmark', () => {
     expect(r.frames.at(-1)!.final).to.be.true;
     expect(r.frames.slice(1, -1).some(f => !f.final)).to.be.true;
     expect(canvasOf(el).hidden).to.be.false;
+  });
+
+  it('a frame that began before the reveal did asks for t = 0, never less', async () => {
+    const r = fake();
+    const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="strike" person="kim" seed="t" .renderer=${r}>tok-rt-7f3a</ma-coachmark>`);
+    await settled(el);
+    r.frames.length = 0;
+    /* ma's clock reads 100 ms on as the reveal starts, so the next frames' timestamps are older than it */
+    const read = performance.now;
+    performance.now = () => read.call(performance) + 100;
+    let done: Promise<void>;
+    try { done = el.draw(); } finally { performance.now = read; }
+    await done;
+    const ts = r.frames.map(f => f.t);
+    for (let i = 0; i < ts.length; i++) expect(ts[i]).to.be.at.least(i ? ts[i - 1] : 0);
   });
 
   it('a renderer that settles is asked for frames past the pen\'s end, until duration + settle, and final only then', async () => {
@@ -224,13 +242,21 @@ describe('ink renderer: ma-coachmark', () => {
     expect(canvasOf(el).hidden).to.be.true;
   });
 
+  /* until the renderer has answered everything asked of it. A first drawing asks more than once (a
+     mark is fitted again as it is first observed), and only the last answer is shown, so how long
+     all of it takes depends on the machine */
+  const drained = async (queue: () => Promise<unknown>) => {
+    for (let q; q !== queue();) { q = queue(); await q; await nextFrame(); }
+  };
+
   it('marks queued behind one another are not failed while the renderer goes on answering; then a hung one is', async () => {
     /* one frame at a time, as a renderer with one worker: six take 360 ms, well over the timeout */
     let queue: Promise<unknown> = Promise.resolve(), hang = false;
     const r = fake((m, f) => hang ? new Promise(() => {}) : queue = queue.then(() => later(60, undefined)).then(() => { solid(f.context, m, f.t); return f.canvas; }), 150);
     const p = await fixture(html`<div>${[1, 2, 3, 4, 5, 6].map(i => html`<ma-coachmark shape="under" seed=${'q' + i} .renderer=${r}>runner-${i}</ma-coachmark>`)}</div>`);
     const all = [...p.querySelectorAll('ma-coachmark')];
-    await aTimeout(1300);
+    await settled(all[5]);
+    await drained(() => queue);
     expect(all.map(el => canvasOf(el).hidden)).to.deep.equal(all.map(() => false));
     hang = true;
     const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="under" seed="h" .renderer=${r}>runner-7</ma-coachmark>`);
@@ -241,16 +267,17 @@ describe('ink renderer: ma-coachmark', () => {
   /* one frame at a time, `ms` each, as a renderer with one worker */
   const oneByOne = (ms: number, timeout: number) => {
     let queue: Promise<unknown> = Promise.resolve();
-    return fake((m, f) => queue = queue.then(() => later(ms, undefined)).then(() => { solid(f.context, m, f.t); return f.canvas; }), timeout);
+    const r = fake((m, f) => queue = queue.then(() => later(ms, undefined)).then(() => { solid(f.context, m, f.t); return f.canvas; }), timeout);
+    return { r, queue: () => queue };
   };
 
   it('answers to frames no longer wanted count too: marks behind removed ones are still shown', async () => {
-    const r = oneByOne(60, 150);
+    const { r, queue } = oneByOne(60, 150);
     const p = await fixture(html`<div>${[1, 2, 3, 4, 5, 6].map(i => html`<ma-coachmark shape="under" seed=${'d' + i} .renderer=${r}>runner-${i}</ma-coachmark>`)}</div>`);
     const all = [...p.querySelectorAll('ma-coachmark')];
     await settled(all[5]);
     all.slice(0, 4).forEach(el => el.remove());
-    await aTimeout(1300);
+    await drained(queue);
     expect(all.slice(4).map(el => canvasOf(el).hidden)).to.deep.equal([false, false]);
   });
 
