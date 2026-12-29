@@ -89,9 +89,15 @@ breakpoint, or a token used for a role it isn't (an act colour on information).
    - Two left edges: the section edge, and the reading edge where running text starts (the row
      and display placement tokens set where). No third edge.
    - Every height, gap, padding and line height is a whole number of `--ma-h` (half the baseline,
-     `--ma-lh`). Quarter steps, one-and-a-half steps and fixed px heights are off the unit. Touch
-     size comes from `--ma-control`, not a px minimum. It is a count of half-baselines, not a
-     length: `calc(var(--ma-h) * var(--ma-control))`; used as a length it is silently ignored.
+     `--ma-lh`). The one exception is wrapped lines in ma's compact small text (facts values, meta
+     lines, list names and facts): they are 1.5 `--ma-h` inside an item, and the item's height is
+     rounded up to a whole `--ma-h` where `calc-size()` exists (without it an even number of lines
+     ends half a `--ma-h` off the grid; each compact item takes a quarter-baseline of padding
+     above and below so its first baseline stays put and one line is two half-baselines tall).
+     Quarter steps, one-and-a-half step
+     heights and fixed px heights are otherwise off the unit. Touch size comes from
+     `--ma-control`, not a px minimum. It is a count of half-baselines, not a length:
+     `calc(var(--ma-h) * var(--ma-control))`; used as a length it is silently ignored.
    - Sizes come from the scale (`--ma-r1`…`--ma-r7`, `--ma-b2`…`--ma-b6`, made from `--ma-unit` and
      `--ma-ratio`). No other sizes.
 4. **Breaks are deliberate and rare.** Something leaves the grid only because it is the thing to

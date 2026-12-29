@@ -2,8 +2,12 @@
    :root or on any element (it then applies to that subtree).
 
    Proportion: a Modulor-style series. Red steps are phi^n rem; blue steps are double the red.
-   Rhythm: the baseline is 1.618rem; the vertical unit is half of it (--ma-h). Every line height,
-   gap, padding and control height is a whole number of --ma-h.
+   Rhythm: the baseline is 1.618rem; the vertical unit is half of it (--ma-h). Every height, gap,
+   padding and control height is a whole number of --ma-h, and every line height is a whole
+   baseline, with one exception: wrapped lines in the small compact parts (facts, meta lines and
+   list names and facts) are 1.5 --ma-h apart inside an item, with a quarter-baseline of padding
+   inside a list name or its facts so its first baseline meets the row; the item is rounded up to
+   a whole --ma-h where calc-size() exists (parts.css).
    Surfaces: roles keep their names and change their values: light or dark as the system is set,
    .ma-light or .ma-dark to force one.
    Motion: durations live here only. Reduced motion is handled in this one place: it collapses every
@@ -49,6 +53,11 @@
        actions each take the width under them; on wide screens they take <ma-row>'s columns */
     --ma-list-id: 2 / 7; --ma-list-end: 7 / 13; --ma-list-name: 2 / -1; --ma-list-sub: 2 / -1;
     --ma-list-actions: 2 / -1; --ma-list-actions-justify: flex-start;
+    /* facts in wrapped pairs (each dt and dd in a div): how many pair columns a dl.ma-facts has.
+       1 or 2, 1 everywhere unless an app sets 2 on the dl or an ancestor where its container has
+       room (measured: two pairs fit from 896px). A flat dl (dt and dd direct children) is always
+       one column. */
+    --ma-facts-columns: 1;
     /* headings below the page's title, by role: h2 a section, h3 a group in it, h4 an item */
     --ma-h2-size: var(--ma-size-lede); --ma-h3-size: var(--ma-size-large); --ma-h4-size: var(--ma-size-body);
     /* how text breaks into lines: running text avoids a short last line and an uneven right edge

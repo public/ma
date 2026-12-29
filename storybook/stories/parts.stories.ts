@@ -15,7 +15,7 @@ export const Card = () => frame(html`
       <dt>Took</dt><dd>3 min 12 s, on ci-vm-2</dd>
       <dt>Started by</dt><dd>a push to main</dd>
     </dl>
-    <div class="actions"><button>Rerun</button><button class="ma-quiet">Download logs</button></div>
+    <div class="actions" style="display: flex; flex-wrap: wrap; gap: var(--ma-h) var(--ma-r2)"><button>Rerun</button><button class="ma-quiet">Download logs</button></div>
     <details class="ma-details"><summary>Details</summary><p class="ma-meta-line">run 4812 · image ci-base:2026.11</p></details>
   </article>
   <article class="ma-card" data-tone="problem">
@@ -31,6 +31,52 @@ export const Facts = () => frame(html`
     <dt>Commit</dt><dd class="ma-exact">4e1d0c3b2a19f8e7d6c5b4a39281706f5e4d3c2b</dd>
     <dt>Took</dt><dd>3 min 12 s</dd>
   </dl>`);
+
+/** Wrapped facts in pairs: one column unless the app sets --ma-facts-columns: 2 where it has room (here its own 56rem media query, where each value still has 264px), tight wrapped lines inside a pair and a clear gap between pairs. A mixed value keeps the value's voice: a machine id in code.ma-id inside a plain dd, and a problem chip with ma-in-text, tone and shape. */
+export const CompactFacts = () => frame(html`
+  <style>.wide-facts { --ma-facts-columns: 1; } @media (min-width: 56rem) { .wide-facts { --ma-facts-columns: 2; } }</style>
+  <article class="ma-card">
+    <div class="ma-meta-line"><span class="ma-chip" data-shape="circle">Running</span><span>feature/a-long-branch-name-that-wraps-on-a-phone-and-keeps-going</span><span>4 min ago</span></div>
+    <h3>Run 4812 on a long branch</h3>
+    <p class="ma-quote">Bump the lockfile and rerun the rhythm tests</p>
+    <dl class="ma-facts wide-facts">
+      <div><dt>State</dt><dd><span class="ma-chip ma-in-text" data-tone="problem" data-shape="triangle">Needs a runner</span> while the queue stays busy for a few more minutes</dd></div>
+      <div><dt>Branch</dt><dd>feature/a-rather-long-branch-name-for-checking-how-values-wrap-on-a-phone</dd></div>
+      <div><dt>Commit</dt><dd><code class="ma-id">9f2c41ab4e1d0c3b2a19</code></dd></div>
+      <div><dt>Image</dt><dd class="ma-exact">ci-base:2026.11</dd></div>
+      <div><dt>Took</dt><dd>3 min 12 s, on ci-vm-2</dd></div>
+      <div><dt>Started by</dt><dd>a push to main</dd></div>
+      <div><dt>Logs kept</dt><dd>30 days</dd></div>
+      <div><dt>Artifacts</dt><dd>4 files, 18 MB</dd></div>
+    </dl>
+    <div class="actions" style="display: flex; flex-wrap: wrap; gap: var(--ma-h) var(--ma-r2)"><button>Rerun</button><button class="ma-quiet">Download logs</button></div>
+  </article>`);
+
+/** A list of five records: names and facts wrap tight inside a row, with a clear gap before the next row; one-line rows keep their height and actions stay a control tall. */
+export const List = () => html`<main class="ma-grid" style="padding-block: var(--ma-lh)">
+  <section class="ma-sub" style="grid-column: 2 / -2">
+    <header class="ma-section-head"><h2>Builds</h2><span class="ma-n">5</span></header>
+    <ul class="ma-list">
+      <li><span class="ma-list-id">b-7k2q</span><span class="ma-list-name">Nightly build on main</span>
+        <span class="ma-list-end"><span class="ma-chip" data-tone="live" data-shape="ring">Running</span></span>
+        <span class="ma-list-sub"><span>scheduled</span><span>6 min</span><span>2 CPUs · 4 GB</span></span></li>
+      <li data-tone="problem"><span class="ma-list-id">b-9fx1</span><span class="ma-list-name">Release candidate, waiting for someone to approve publishing it to the package registry</span>
+        <span class="ma-list-end"><span class="ma-chip" data-tone="problem" data-shape="triangle">Needs you</span></span>
+        <span class="ma-list-sub"><span>manual</span><span>12 min</span><span>54 of 300 steps</span></span>
+        <span class="ma-row-actions"><button>Open</button><button>Stop</button></span></li>
+      <li><span class="ma-list-id">k-41aa</span><span class="ma-list-name">Read-only key for the dashboard</span>
+        <span class="ma-list-end"><span>ends in 6 days</span></span>
+        <span class="ma-row-actions"><button>Renew</button><button>Revoke</button></span></li>
+      <li><span class="ma-list-id">k-03fe</span><span class="ma-list-name">Publishing key for releases</span>
+        <span class="ma-list-end"><span>ends in 20 hours</span></span>
+        <span class="ma-list-sub"><span>created by a long automation name that wraps around the line and keeps going</span><span>20 hours</span></span>
+        <span class="ma-row-actions"><button>Renew</button><button>Revoke</button></span></li>
+      <li><span class="ma-list-id">b-2b0c</span><span class="ma-list-name">Docs site</span>
+        <span class="ma-list-end"><span class="ma-chip" data-shape="circle">Passed</span></span>
+        <span class="ma-list-sub"><span>on push</span><span>3 days ago</span></span></li>
+    </ul>
+  </section>
+</main>`;
 
 /* Both sheet stories stand over the same page, so the dimming and the hold can be judged against
    what is behind; the opener is on that page. */

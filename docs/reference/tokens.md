@@ -46,7 +46,7 @@ The baseline.
 | Token | Default | Controls |
 |---|---|---|
 | `--ma-lh` | `var(--ma-r4)` | The baseline: the line height of body text (1.618rem at the defaults). |
-| `--ma-h` | `calc(var(--ma-lh) / 2)` | The half-baseline, the vertical unit. Line heights, gaps, paddings and control heights are whole numbers of it. |
+| `--ma-h` | `calc(var(--ma-lh) / 2)` | The half-baseline, the vertical unit. Heights, gaps, paddings and control heights are whole numbers of it; line heights are too, except wrapped lines in compact small text (facts values, meta lines, list names and facts), which are `1.5 --ma-h` apart inside an item, whose items are rounded up to a whole `--ma-h` where `calc-size()` exists ([CSS: `dl.ma-facts`](css.md#dlma-facts-and-ma-exact)). |
 
 A second font or size set inside a line of text (a mono id in a title, `<code>` in a sentence) takes
 `line-height: 1`: with `--ma-lh` its box doesn't sit on the line's baseline, so the line grows by a few
@@ -254,6 +254,7 @@ Components have no breakpoints of their own; they read these tokens.
 | `--ma-list-sub` | `2 / -1` | `3 / 10` | `.ma-list` | `grid-column` of a row's facts. |
 | `--ma-list-actions` | `2 / -1` | `10 / 13` | `.ma-list` | `grid-column` of a row's actions: their own line on phones, beside the facts on wide screens. |
 | `--ma-list-actions-justify` | `flex-start` | `flex-end` | `.ma-list` | How a row's actions align in their place. |
+| `--ma-facts-columns` | `1` | `—` | `dl.ma-facts` whose children are all `div` pairs | Number of pair columns, 1 or 2. Set `2` on the `dl` or an ancestor where its container has room (measured: two pairs fit from 896px); a flat `dl` stays one column. |
 | `--ma-h2-size` | `var(--ma-size-lede)` | same | `h2` | Size of a section's heading. |
 | `--ma-h3-size` | `var(--ma-size-large)` | same | `h3` | Size of a group's heading in a section. |
 | `--ma-h4-size` | `var(--ma-size-body)` | same | `h4` | Size of an item's heading. |

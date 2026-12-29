@@ -42,14 +42,22 @@ and their defaults are in [the token reference](../reference/tokens.md).
 ## The baseline and the half-baseline
 
 Text sits on a baseline grid of `--ma-lh`. The vertical unit for everything else is half of it,
-`--ma-h`. Every line height, gap, padding and control height is a whole number of `--ma-h`.
+`--ma-h`. Every height, gap, padding and control height is a whole number of `--ma-h`; line heights
+are whole baselines, with one narrow exception: wrapped lines in compact small text (fact values,
+meta lines, list names and facts) are `1.5 --ma-h` apart inside an item; where `calc-size()` exists
+the item is still rounded up to a whole `--ma-h` so the rhythm below is unchanged, and without it an
+even number of lines ends half a `--ma-h` off the grid ([CSS: `dl.ma-facts`](../reference/css.md#dlma-facts-and-ma-exact)).
 
 The half-step exists because a full baseline is too coarse for the inside of a control or the air
 around a dense line, and anything finer breaks the rhythm. With half-baselines, a button can be
 three half-steps tall, a field can add a label line and a message line around it, and the text
-after them still lands on the baseline. Quarter steps, one-and-a-half steps and fixed pixel heights
+after them still lands on the baseline. Quarter steps, one-and-a-half step heights and fixed pixel heights
 are not allowed, because each one shifts everything below it off the rhythm, and the error
-accumulates down the page.
+accumulates down the page. (The compact lines above are the sole exception: inside the item
+wrapped lines are 1.5 `--ma-h` apart, and each compact item takes a quarter-baseline of padding
+above and below so its first baseline stays put and a one-line item is still two half-baselines
+tall; their item heights are rounded to whole half-baselines where `calc-size()` exists, and no
+gap between items is a quarter step.)
 
 This is why ma's components have heights stated as counts: a row is exactly two baselines, and a
 conflict adds exactly one; a field is four half-baselines plus its control; the band of facts

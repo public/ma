@@ -220,7 +220,7 @@ describe('an id that opens', () => {
       <p id="text">Run ${one()} ended.</p>
       <div class="ma-sub" style="grid-column: 2 / -2" id="rowWrap"><ma-row state="passed">${openBtn(full, 'id')}name<span slot="end">2s</span></ma-row></div>
       <section class="ma-sub" id="listWrap"><ul class="ma-list"><li><span class="ma-list-id">${one()}</span><span class="ma-list-name">name</span><span class="ma-list-end"><span>ok</span></span></li></ul></section>
-      <dl class="ma-facts" id="facts"><dt>Commit</dt><dd class="ma-exact">${one()}</dd></dl>
+      <dl class="ma-facts" id="facts" style="grid-column: 1 / -1"><dt>Commit</dt><dd class="ma-exact">${one()}</dd></dl>
     </main>`);
     stop = copyIds(f);
     const pBtn = f.querySelector<HTMLButtonElement>('#text button')!;
@@ -702,6 +702,62 @@ describe('an id that opens', () => {
           }
         }
       }
+    });
+  }
+
+
+  for (const width of [320, 390, 1280]) {
+    it(`keeps an open id in compact facts and list name/sub on the grid at ${width}`, async () => {
+      await setViewport({ width, height: 1600 });
+      const h = halfBaselinePx();
+      const full = ids(64);
+      const f = await fixture<HTMLElement>(html`<main class="ma-grid"><section class="ma-sub" style="grid-column: 2 / -2">
+        <dl class="ma-facts" id="facts" style="grid-column: 1 / -1">
+          <dt>Commit</dt><dd class="ma-exact" id="fact">${openBtn(ids(40))}</dd>
+          <dt>Next</dt><dd id="afterFact">done</dd>
+        </dl>
+        <ul class="ma-list" id="list">
+          <li id="nameRow"><span class="ma-list-id">k-41aa</span><span class="ma-list-name" id="name">step ${openBtn(full)} by ci</span><span class="ma-list-end"><span>ok</span></span><span class="ma-list-sub" id="nameSub"><span>on push</span><span>3 min</span></span></li>
+          <li id="subRow"><span class="ma-list-id">k-42bb</span><span class="ma-list-name">Nightly build</span><span class="ma-list-end"><span>ok</span></span><span class="ma-list-sub" id="sub"><span>step ${openBtn(full)} by ci</span><span>3 min</span></span></li>
+          <li id="afterRow"><span class="ma-list-id">k-43cc</span><span class="ma-list-name">next</span><span class="ma-list-end"><span>ok</span></span></li>
+        </ul>
+      </section></main>`);
+      stop = copyIds(f);
+      const dd = f.querySelector<HTMLElement>('#fact')!;
+      const dt = dd.previousElementSibling!;
+      const closedDiff = box(dt).top - box(dd).top;
+      const rows = [f.querySelector<HTMLElement>('#nameRow')!, f.querySelector<HTMLElement>('#subRow')!];
+      for (const [label, btn] of [['fact', dd.querySelector('button')!], ['list name', f.querySelector<HTMLElement>('#name button')!], ['list sub', f.querySelector<HTMLElement>('#sub button')!]] as const) {
+        const holder = btn.closest<HTMLElement>('dd, .ma-list-name, .ma-list-sub')!;
+        const closedHeight = box(holder).height;
+        btn.click(); await tick();
+        const cs = getComputedStyle(btn), hs = getComputedStyle(holder);
+        expect(cs.textAlign, `${width} ${label} start`).to.equal('start');
+        expect(cs.baselineSource, `${width} ${label} first baseline`).to.equal('first');
+        expect(parseFloat(cs.lineHeight), `${width} ${label} line-height`).to.be.closeTo(parseFloat(hs.lineHeight), .1);
+        expect(parseFloat(cs.lineHeight), `${width} ${label} compact line-height`).to.be.closeTo(h * 1.5, .5);
+        expect(box(holder).height, `${width} ${label} does not shrink`).to.be.at.least(closedHeight - .5);
+        expect(holder.scrollWidth, `${width} ${label} holder not cut`).to.be.at.most(holder.clientWidth + 1);
+        expect(btn.scrollWidth, `${width} ${label} id not cut`).to.be.at.most(btn.clientWidth + 1);
+        if (label === 'fact') {
+          expect(box(dt).top - box(dd).top, `${width} fact label stays on first line`).to.be.closeTo(closedDiff, .1);
+          expect(overlaps(box(dd), box(dt)), `${width} fact overlap`).to.be.false;
+          expect(onRhythm(dd).ok, `${width} fact rhythm ${onRhythm(dd).units}`).to.be.true;
+        } else {
+          const li = holder.closest('li')!;
+          expect(onRhythm(li).ok, `${width} ${label} row rhythm ${onRhythm(li).units}`).to.be.true;
+          const boxes = [...li.children].map(el => box(el));
+          for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+            expect(overlaps(boxes[i]!, boxes[j]!), `${width} ${label} cells ${i}/${j}`).to.be.false;
+          }
+          const next = li.nextElementSibling;
+          if (next) expect(box(li).bottom, `${width} ${label} before next row`).to.be.at.most(box(next).top + .5);
+        }
+        expect(checkPage(f).map(fd => fd.detail), `${width} ${label} page`).to.deep.equal([]);
+        expect(document.documentElement.scrollWidth, `${width} ${label} no sideways scroll`).to.be.at.most(document.documentElement.clientWidth + 1);
+        btn.click(); await tick();
+      }
+      expect(overlaps(box(rows[0]!), box(rows[1]!)), `${width} rows apart`).to.be.false;
     });
   }
 

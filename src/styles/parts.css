@@ -98,7 +98,11 @@
   /* A quote: what a person wrote, in the authored voice, upright; its quote marks say it is quoted. */
   :where(.ma-quote) { margin: 0; font: var(--ma-weight) var(--ma-size-body) / var(--ma-lh) var(--ma-serif); color: var(--ma-fg-2); }
   :where(.ma-quote)::before { content: "“"; } :where(.ma-quote)::after { content: "”"; }
-  :where(.ma-meta-line) { display: flex; flex-wrap: wrap; gap: 0 var(--ma-r3); align-items: center; font: var(--ma-weight) var(--ma-size-micro) / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); }
+  :where(.ma-meta-line) {
+    display: flex; flex-wrap: wrap; align-content: start; align-items: start;
+    gap: calc(var(--ma-h) / 2) var(--ma-r3); padding-block: calc(var(--ma-h) / 4);
+    font: var(--ma-weight) var(--ma-size-micro) / calc(var(--ma-h) * 1.5) var(--ma-mono); color: var(--ma-fg-2);
+  }
 
   /* Facts: label and value lines. Values in the interface voice; .ma-exact for one the machine
      reports exactly (an id, a hash, a command), in its voice.
@@ -108,8 +112,18 @@
   :where(dl.ma-facts) { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; gap: 0 var(--ma-r3); margin: 0; }
   :where(dl.ma-facts) > :where(div) { display: contents; }
   :where(dl.ma-facts) :where(dt) { font: var(--ma-weight-medium) var(--ma-size-micro) / var(--ma-h) var(--ma-sans); color: var(--ma-fg-2); }
-  :where(dl.ma-facts) :where(dd) { margin: 0; min-height: var(--ma-lh); font: var(--ma-weight) var(--ma-size-body) / var(--ma-lh) var(--ma-sans); overflow-wrap: anywhere; }
-  :where(dl.ma-facts) :where(dd.ma-exact) { font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-mono); }
+  :where(dl.ma-facts) :where(dd) { margin: 0; min-height: var(--ma-lh); padding-block: calc(var(--ma-h) / 4); font: var(--ma-weight) var(--ma-size-body) / calc(var(--ma-h) * 1.5) var(--ma-sans); overflow-wrap: anywhere; }
+  :where(dl.ma-facts) :where(dd.ma-exact) { font: var(--ma-weight) var(--ma-size-small) / calc(var(--ma-h) * 1.5) var(--ma-mono); }
+  /* Facts in pairs, each pair in a div: one pair column by default; an app sets --ma-facts-columns: 2
+     on the dl or an ancestor where its container has room (two pairs fit from 896px; the token is
+     in tokens.css). The outer grid has a column pair for each column of facts; each div spans two
+     tracks and borrows them with subgrid, so labels are as wide as their longest label and values
+     share the rest. The second column starts one step (--ma-r4) from the first value, as a clear
+     gap between pairs; a flat dl or a mix of direct and wrapped facts stays in one column with
+     display: contents on its divs. */
+  :where(dl.ma-facts:not(:has(> :not(div)))) { grid-template-columns: repeat(var(--ma-facts-columns, 1), max-content minmax(0, 1fr)); align-items: start; gap: 0 var(--ma-r3); }
+  :where(dl.ma-facts:not(:has(> :not(div)))) > :where(div) { display: grid; grid-template-columns: subgrid; grid-column: span 2; align-items: baseline; }
+  :where(dl.ma-facts:not(:has(> :not(div)))) > :where(div:nth-child(2n)) > :where(dt) { padding-left: calc((var(--ma-facts-columns, 1) - 1) * (var(--ma-r4) - var(--ma-r3))); }
 
   /* Chips: a state or a risk, always as a word and a shape, never colour alone. Only a state that
      isn't the default gets a tint (data-tone); the default (settled, passed) is just its word and
@@ -261,9 +275,9 @@
   :where(button.ma-list-id.ma-id[data-full][aria-expanded="true"]) {
     grid-column: 2 / -1; overflow: visible; text-overflow: clip; white-space: normal;
   }
-  :where(.ma-list-name) { grid-column: var(--ma-list-name); min-width: 0; overflow-wrap: anywhere; font: var(--ma-weight-medium) var(--ma-size-control) / var(--ma-lh) var(--ma-sans); }
+  :where(.ma-list-name) { grid-column: var(--ma-list-name); min-width: 0; overflow-wrap: anywhere; padding-block: calc(var(--ma-h) / 4); font: var(--ma-weight-medium) var(--ma-size-control) / calc(var(--ma-h) * 1.5) var(--ma-sans); }
   :where(.ma-list-end) { grid-column: var(--ma-list-end); justify-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 var(--ma-r2); min-width: 0; font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); }
-  :where(.ma-list-sub) { grid-column: var(--ma-list-sub); display: flex; flex-wrap: wrap; gap: 0 var(--ma-r3); min-width: 0; overflow-wrap: anywhere; font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); }
+  :where(.ma-list-sub) { grid-column: var(--ma-list-sub); display: flex; flex-wrap: wrap; gap: calc(var(--ma-h) / 2) var(--ma-r3); min-width: 0; overflow-wrap: anywhere; padding-block: calc(var(--ma-h) / 4); font: var(--ma-weight) var(--ma-size-small) / calc(var(--ma-h) * 1.5) var(--ma-sans); color: var(--ma-fg-2); }
   :where(.ma-list) > :where(li[data-tone="problem"])::before {
     content: ""; grid-column: 1; grid-row: 1; align-self: center; justify-self: center; width: .62rem; height: .55rem;
     background: var(--ma-a-text); clip-path: polygon(50% 0, 100% 100%, 0 100%);
@@ -396,5 +410,27 @@
   :where(details.ma-details:not(:has(> :not(summary)))) > :where(summary) { cursor: default; pointer-events: none; }
   :where(details.ma-details:not(:has(> :not(summary)))) > :where(summary)::before { display: none; }
   :where(details.ma-details:not(:has(> :not(summary)))) > :where(summary)::after { content: "none"; font-weight: var(--ma-weight); }
+
+  /* Compact text in small parts: a wrapped value, meta line or list name and its facts is set
+     1.5 half-baselines a line, not a whole baseline, so it reads as one item and not as
+     double-spaced paragraphs. Each item keeps a quarter-baseline of padding above and below its
+     lines (half a baseline in all; the top quarter keeps the first baseline where it was), so a
+     one-line item is still two half-baselines tall and the gap before the next item is larger
+     than the gap inside. Where calc-size() exists the item's height is rounded up to a whole
+     --ma-h, so it ends on the grid; without it, wrapped lines are 1.5 --ma-h and the extra half
+     baseline is kept, so an even number of lines ends half a --ma-h off the grid. This is the
+     one place ma sets a line height that is not a whole half-baseline. */
+  /* an open id in compact text takes that text's line-height; elsewhere it keeps --ma-lh */
+  :where(dl.ma-facts, .ma-meta-line, .ma-list-name, .ma-list-sub) :where(button.ma-id[data-full][aria-expanded="true"]) { line-height: inherit; }
+  /* a chip in a meta line is as tall as its line, so one line with a chip stays two half-baselines */
+  :where(.ma-meta-line) :where(.ma-chip) { height: calc(var(--ma-h) * 1.5); }
+  /* a chip in a fact: as tall as the value's line so it never stretches it, shifted down by half
+     the difference between the body size and its micro word so its word keeps the value's baseline */
+  :where(dl.ma-facts) :where(.ma-chip.ma-in-text) { margin-block: 0; height: calc(var(--ma-h) * 1.5); vertical-align: top; padding-top: calc((var(--ma-size-body) - var(--ma-size-micro)) / 2); }
+  @supports (height: calc-size(fit-content, size)) {
+    :where(.ma-meta-line), :where(dl.ma-facts) :where(dd), :where(.ma-list-name), :where(.ma-list-sub) {
+      height: calc-size(fit-content, round(up, size - 0.5px, var(--ma-h)));
+    }
+  }
 
 }

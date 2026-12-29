@@ -372,6 +372,11 @@ What a person wrote: serif 400 at `--ma-size-body`, `--ma-fg-2`, upright, betwee
 ### `.ma-meta-line`
 
 A line of metadata: flex, wrapping, `--ma-r3` apart, mono 400 at `--ma-size-micro`, `--ma-fg-2`.
+A wrapped line is 1.5 `--ma-h` from the line above it, with a quarter-baseline of padding above and
+below, and the element is rounded up to a whole number of `--ma-h`, with a half-baseline row gap
+between wrapped rows, so it is tight inside and clearly apart from the next item. A chip in a meta
+line is one and a half `--ma-h` tall, as tall as its line, so a one-line meta line with or without
+one is two half-baselines tall, as before.
 
 ```html
 <div class="ma-meta-line"><span>fix/rhythm</span><span>12 min ago</span></div>
@@ -382,11 +387,57 @@ A line of metadata: flex, wrapping, `--ma-r3` apart, mono 400 at `--ma-size-micr
 Label and value lines in two columns: `dt` in sans 500 at `--ma-size-micro` and `--ma-fg-2`, `dd` in sans 400
 at `--ma-size-body`. `dd.ma-exact` is a value the machine reports exactly (an id, a hash, a command), in mono 400
 at `--ma-size-small`. A label stands on its value's baseline; its own line is half a baseline, so a row is its
-value's height and a label is one line. A `div` wrapping a `dt` and its `dd` is `display: contents`, so it does not affect the
-columns.
+value's height and a label is one line. A `div` wrapping a `dt` and its `dd` groups a pair; when every child is
+such a `div`, the pairs can flow into two columns (below). A mixed `dl` with direct and wrapped children stays in
+one column, with each `div` `display: contents`.
+
+Plain values keep the value's voice for markup inside them. A machine id sits in `<code class="ma-id">` inside a
+plain `dd` (mono at the value's own size and baseline), and a state or risk is a `.ma-chip.ma-in-text` with its
+tone and shape. Inside a fact the chip is sized to the value's line, so it wraps with the words and never
+stretches a one-line value; use `dd.ma-exact` only for a value that is entirely machine output.
 
 ```html
-<dl class="ma-facts"><dt>Branch</dt><dd>main</dd><dt>Commit</dt><dd class="ma-exact">4e1d0c3</dd></dl>
+<dl class="ma-facts">
+  <dt>State</dt><dd><span class="ma-chip ma-in-text" data-tone="problem" data-shape="triangle">Failed</span> on <code class="ma-id">4e1d0c3</code></dd>
+  <dt>Branch</dt><dd>main</dd>
+  <dt>Commit</dt><dd class="ma-exact">4e1d0c3b2a19</dd>
+</dl>
+```
+
+Values, meta lines and list names and facts are set tighter than running text: wrapped lines inside one item
+are `1.5 --ma-h` apart, not a whole baseline, so a wrapped fact reads as one item instead of double-spaced
+paragraphs. Each item keeps a quarter-baseline of padding above and below its lines, half a baseline in
+all, so a one-line value is still two half-baselines tall and the next item is clearly apart; where the browser
+has `height: calc-size()` the item's height is rounded up to a whole `--ma-h`, so it ends on the grid. Without
+`calc-size()`, an item of n lines is `1.5n + 0.5 --ma-h` tall, so an even number of lines ends half a `--ma-h`
+off the grid. This is the one exception to ma's whole-baseline line-height rule. The label and value still
+share a baseline; only wrapped values get shorter. An open id in compact text (`dl.ma-facts`, `.ma-meta-line`,
+`.ma-list-name`, `.ma-list-sub`) takes that text's 1.5 `--ma-h` line; elsewhere an open id keeps `--ma-lh`.
+
+#### Facts in two columns
+
+Up to eight facts in an open row fit compactly in two pair columns, as an app's choice. Put each label and
+value in a `div`; a `dl.ma-facts` made only of `div` pairs lays them out in `--ma-facts-columns` pair columns
+(`1` by default everywhere; a flat `dl`, or one mixing direct and wrapped children, always stays one column).
+Set `--ma-facts-columns: 2` on the `dl` or an ancestor where its container has room, with the app's own media
+or container query; `1` forces one column. The label and value are `--ma-r3` apart and the two pairs in a row
+are `--ma-r4` apart. At the default scale two pairs fit from 896 px (56 rem): each value column is 264 px and
+each label column 81 px; at 768 px they do not fit, and at 1024, 1152 and 1280 px the value columns are 306,
+370 and 434 px. The token is in [Tokens](tokens.md#placement-and-size).
+
+```css
+@media (min-width: 56rem) { .wide-facts { --ma-facts-columns: 2; } }
+/* or, for a container instead of the window: */
+@container (min-width: 56rem) { .wide-facts { --ma-facts-columns: 2; } }
+```
+
+```html
+<dl class="ma-facts wide-facts">
+  <div><dt>State</dt><dd><span class="ma-chip ma-in-text" data-tone="problem" data-shape="triangle">Stale</span></dd></div>
+  <div><dt>Branch</dt><dd>feature/a-long-branch-name-that-wraps-onto-a-second-line</dd></div>
+  <div><dt>Commit</dt><dd><code class="ma-id">4e1d0c3b2a19</code></dd></div>
+  <div><dt>Took</dt><dd>3 min 12 s, on ci-vm-2</dd></div>
+</dl>
 ```
 
 ### `.ma-chip`
@@ -559,12 +610,12 @@ tokens).
 | Selector | Styles |
 |---|---|
 | `.ma-list` | A subgrid across its container, no bullets. |
-| `.ma-list > li` | A row: a subgrid, its cells at the top of their line (each one baseline), half a baseline of air above and below, ruled above with 1px of `--ma-rule`. Cells fill gaps (`grid-auto-flow: row dense`), so the actions sit beside the facts on wide screens. |
+| `.ma-list > li` | A row: a subgrid, its cells at the top of their line (each starts on a whole half-baseline; a wrapped name or fact is 1.5 `--ma-h` a line with a quarter-baseline of padding above and below and rounded up to a whole `--ma-h`), half a baseline of air above and below, ruled above with 1px of `--ma-rule`. A name and its facts take a quarter-baseline of padding so their first baseline meets the id, state and actions beside them. Cells fill gaps (`grid-auto-flow: row dense`), so the actions sit beside the facts on wide screens. |
 | `.ma-list > li[data-tone="problem"]` | A triangle in `--ma-a-text` in the first column, as `<ma-row>` marks one. |
 | `.ma-list-id` | `--ma-list-id`; the machine voice at `--ma-size-small` in `--ma-fg-2`, cut with an ellipsis. When an id button in it is open, the cell takes the row's columns (`2 / -1`) and shows the id whole: no ellipsis, normal wrapping, a `--ma-lh` line each. |
-| `.ma-list-name` | `--ma-list-name`; sans 500 at `--ma-size-control`; long words wrap onto the next baseline rather than widen the page. |
+| `.ma-list-name` | `--ma-list-name`; sans 500 at `--ma-size-control`; long words wrap onto the next 1.5 `--ma-h` line rather than widen the page, and the box stays a whole number of `--ma-h` tall. |
 | `.ma-list-end` | `--ma-list-end`, at the end; the machine voice at `--ma-size-small` in `--ma-fg-2`, for a state chip or a time. |
-| `.ma-list-sub` | `--ma-list-sub`; the row's facts as a wrapping line, sans at `--ma-size-small` in `--ma-fg-2`. |
+| `.ma-list-sub` | `--ma-list-sub`; the row's facts as a wrapping line, sans at `--ma-size-small` in `--ma-fg-2`; wrapped lines are 1.5 `--ma-h` apart, with quarter-baseline padding above and below, and the box is a whole number of `--ma-h` tall, with a half baseline between wrapped rows of facts. |
 | `.ma-list > li > .ma-row-actions` | `--ma-list-actions`, aligned by `--ma-list-actions-justify`. |
 
 A complete section, head and list together, inside the page's grid:
@@ -619,7 +670,7 @@ bare short text, so both values show.
 |---|---|
 | `.ma-id` | `--ma-mono` at the line's own size and weight, in the line's colour; breaks anywhere rather than widen its line. |
 | `button.ma-id` (closed, with or without `aria-expanded="false"`) | No fill or edge, the line's own size, a dotted underline and a copy cursor; a click copies. |
-| `button.ma-id[data-full][aria-expanded="true"]` (open) | The full value from `data-full` shown by `::before` in place, with its child elements hidden; text starts at the left (`text-align: start`), each line is `--ma-lh` and the first line keeps the line's baseline (`baseline-source: first`), so an underline never runs into the next line and the id does not move when it opens. Long ids break between characters. Its first press also copies. |
+| `button.ma-id[data-full][aria-expanded="true"]` (open) | The full value from `data-full` shown by `::before` in place, with its child elements hidden; text starts at the left (`text-align: start`), each line is the line's own line-height (`--ma-lh` normally, 1.5 `--ma-h` in compact facts, meta lines and list name/sub) and the first line keeps the line's baseline (`baseline-source: first`), so an underline never runs into the next line and the id does not move when it opens. Long ids break between characters. Its first press also copies. |
 | `.ma-id[data-ma-copied]` | " copied" after the id, in the interface voice, set off by a `.3em` start margin (for every copying id, opt-in or not); `[data-ma-copied="failed"]`: " not copied". |
 | `ma-row:has(> button.ma-id[slot="id"][data-full][aria-expanded="true"], > [slot="id"] button.ma-id[data-full][aria-expanded="true"])` | An open id in a row takes a line of its own across the row; name and end move under it, sub and progress word under them, conflict above the rule, rule last. Rows grow by whole half-baselines, and the gap from the id's last line to the name is the same however many lines it takes. |
 

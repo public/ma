@@ -69,7 +69,9 @@ which change at ma's one layout breakpoint, so your layout needs no media querie
 
 5. **Keep heights and gaps on the half-baseline.** Every margin, padding, gap and fixed height is
    a whole number of `--ma-h`: `var(--ma-h)`, `var(--ma-lh)` (two), `calc(var(--ma-h) * 3)`. Line
-   heights are `var(--ma-lh)` or a whole multiple of `var(--ma-h)`.
+   heights are `var(--ma-lh)` or a whole multiple of `--ma-h`; the one exception is ma's compact
+   lines in facts, meta lines and list names and facts (1.5 `--ma-h` inside an item, with the item
+   still rounded up to a whole `--ma-h`).
 
 6. **Make at most one deliberate break.** A break is the one thing that leaves the grid because it
    is the thing to see. For the page's headline, add `break` and place the text around it at the
