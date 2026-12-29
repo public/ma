@@ -1,5 +1,5 @@
 import { fixture, html, expect, nextFrame } from '@open-wc/testing';
-import { setViewport, sendMouse, resetMouse } from '@web/test-runner-commands';
+import { setViewport, sendMouse, resetMouse, executeServerCommand } from '@web/test-runner-commands';
 import { pixelsIn, differ } from './pixels.js';
 import { checkPage } from '../src/core/checks.js';
 import '../src/elements/ma-row.js';
@@ -593,6 +593,48 @@ describe('ma-row on a narrow screen', () => {
         const ink = inkPixels(await pixelsIn(x1, y1, x2 - x1, y2 - y1));
         expect(ink, `${slot} link text paints`).to.be.above(10);
         expect(document.documentElement.scrollWidth).to.be.at.most(width);
+      }
+    });
+  }
+
+  for (const width of [320, 390, 1280]) {
+    it(`restores the painted start of a scrolled name and sub after focus leaves at ${width}`, async () => {
+      await setViewport({ width, height: 900 });
+      const before = 'Beginning of this very long line '.repeat(20);
+      const g = await page(html`<button id="outside">Outside</button><ma-row state="passed"><span slot="id">#1</span>${before}<a href="#name">Name link</a><span slot="sub">${before}<a href="#sub">Sub link</a></span><span slot="end">2s</span></ma-row>`);
+      const row = g.querySelector('ma-row')!;
+      for (const slot of ['name', 'sub'] as const) {
+        const cell = part(row, slot), link = row.querySelector<HTMLElement>(`a[href="#${slot}"]`)!;
+        link.focus(); await frames();
+        expect(cell.scrollLeft, `${slot} scrolled`).to.be.above(0);
+        g.querySelector<HTMLElement>('#outside')!.focus(); await frames();
+        expect(cell.scrollLeft, `${slot} reset`).to.equal(0);
+        const c = cell.getBoundingClientRect();
+        const ink = inkPixels(await pixelsIn(Math.ceil(c.left) + 2, Math.ceil(c.top) + 2, Math.min(90, Math.floor(c.width) - 4), Math.floor(c.height) - 4));
+        expect(ink, `${slot} start paints`).to.be.above(10);
+      }
+    });
+  }
+
+  for (const width of [320, 390, 1280]) {
+    it(`keeps focused name and sub links visible across a tab switch at ${width}`, async () => {
+      await setViewport({ width, height: 900 });
+      const before = 'Beginning of this very long line '.repeat(20);
+      const g = await page(html`<button id="outside">Outside</button><ma-row state="passed"><span slot="id">#1</span>${before}<a href="#name">Name link</a><span slot="sub">${before}<a href="#sub">Sub link</a></span><span slot="end">2s</span></ma-row>`);
+      const row = g.querySelector('ma-row')!;
+      for (const slot of ['name', 'sub'] as const) {
+        const cell = part(row, slot), link = row.querySelector<HTMLElement>(`a[href="#${slot}"]`)!;
+        link.focus(); await frames();
+        const scroll = cell.scrollLeft;
+        expect(scroll, `${slot} scrolled`).to.be.above(0);
+        expect(await executeServerCommand<boolean, object>('switch-tab', {}), 'tab became inactive').to.be.true;
+        await frames();
+        expect(document.activeElement, `${slot} still focused`).to.equal(link);
+        expect(cell.scrollLeft, `${slot} remains scrolled to focus`).to.equal(scroll);
+        const c = cell.getBoundingClientRect(), l = link.getBoundingClientRect();
+        expect(Math.min(c.right, l.right) - Math.max(c.left, l.left), `${slot} visible`).to.be.above(4);
+        g.querySelector<HTMLElement>('#outside')!.focus(); await frames();
+        expect(cell.scrollLeft, `${slot} reset on leaving`).to.equal(0);
       }
     });
   }

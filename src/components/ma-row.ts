@@ -185,6 +185,14 @@ export class MaRow extends LitElement {
   connectedCallback() { super.connectedCallback(); useInk(this); if (this.hasUpdated) this.requestUpdate(); }
   disconnectedCallback() { super.disconnectedCallback(); forgetInk(this); this.#inkDrop(); this.#ro?.disconnect(); this.#ro = undefined; this.#observed = null; this.#painted = undefined; this.#lineRo?.disconnect(); this.#lineRo = undefined; this.#lineName = null; MaRow.#forgetFit(this); this.#markSplit(false); }
   inkChanged() { this.#inkFailed = false; this.requestUpdate(); if (this.renderRoot.querySelector('.stroke')) this.paint(); }
+  /* Focus can scroll a clipped cell to a control beyond its ellipsis. Restore its start only
+     when focus has actually left the cell, not between controls or while the tab is inactive. */
+  #cellFocusOut = (event: FocusEvent) => {
+    const cell = event.currentTarget as HTMLElement, from = event.target as Element;
+    queueMicrotask(() => {
+      if (!cell.matches(':focus-within') && (from.getRootNode() as Document | ShadowRoot).activeElement !== from) cell.scrollLeft = 0;
+    });
+  };
   /* [mark] is drawn by hand only while there is a renderer that has not failed; else it is the bar */
   #inkFailed = false;
   /* a [mark] stroke follows the page's theme */
@@ -350,10 +358,10 @@ export class MaRow extends LitElement {
       <ma-status part="state" state=${this.state}></ma-status>
       <span class="id" part="id"><slot name="id"></slot></span>
       <span class="line">
-        <span class="name" part="name"><slot @slotchange=${this.#lineMoved}></slot></span>
+        <span class="name" part="name" @focusout=${this.#cellFocusOut}><slot @slotchange=${this.#lineMoved}></slot></span>
         <span class="end" part="end"><slot name="end" @slotchange=${this.#lineMoved}></slot></span>
       </span>
-      <span class=${shown && word ? 'sub' : 'sub wide'} part="sub"><slot name="sub"></slot></span>
+      <span class=${shown && word ? 'sub' : 'sub wide'} part="sub" @focusout=${this.#cellFocusOut}><slot name="sub"></slot></span>
       <span class="rule" part="rule" aria-hidden="true" ?hidden=${shown && (segmented || !this.#byHand())}></span>
       ${!shown ? nothing
         : segmented ? aria(`bar steps${held ? ' held' : ''}`, Array.from({ length: p.steps }, (_, k) =>

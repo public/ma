@@ -16,6 +16,17 @@ export default {
     { name: 'pixels', async executeCommand({ command, payload, session }) {
       if (command === 'pixels') return session.browser.getPage(session.id).screenshot({ clip: payload, encoding: 'base64' });
     } },
+    /* Switch to another tab and back to exercise actual document focus transitions. */
+    { name: 'switch-tab', async executeCommand({ command, session }) {
+      if (command !== 'switch-tab') return undefined;
+      const page = session.browser.getPage(session.id), other = await page.browser().newPage();
+      try {
+        await other.bringToFront();
+        const inactive = await page.evaluate(() => !document.hasFocus());
+        await page.bringToFront();
+        return inactive;
+      } finally { await other.close(); }
+    } },
     /* emulated device safe-area insets (a phone on its side), for testing env(safe-area-inset-*) */
     { name: 'safe-area', async executeCommand({ command, payload, session }) {
       if (command !== 'safe-area') return undefined;
