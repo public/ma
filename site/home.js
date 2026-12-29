@@ -1,4 +1,5 @@
 // The homepage: ma's parts, and a few runs that start, move and settle, as a sample of a system at work.
+import './corridor.js';
 import '../dist/elements/ma-headline.js';
 import '../dist/elements/ma-mark.js';
 import '../dist/elements/ma-row.js';

@@ -1,3 +1,4 @@
+import '../site/corridor.js';
 import '../dist/elements/ma-button.js';
 import '../dist/elements/ma-field.js';
 import '../dist/elements/ma-row.js';
@@ -20,13 +21,22 @@ const html = document.documentElement;
 const pref = (k, v) => v === undefined ? localStorage.getItem('ma-docs-' + k) : localStorage.setItem('ma-docs-' + k, v);
 if (pref('pair') === 'b') html.dataset.maPair = 'b';
 if (pref('structure') === '1') html.setAttribute('data-ma-structure', '');
+/* both are toggles: each says whether it is on */
+const pressed = (id, on) => $(id)?.setAttribute('aria-pressed', String(on));
+pressed('#pair', html.dataset.maPair === 'b');
+pressed('#structure', html.hasAttribute('data-ma-structure'));
 $('#pair')?.addEventListener('click', () => {
   const b = html.dataset.maPair !== 'b';
   if (b) html.dataset.maPair = 'b'; else delete html.dataset.maPair;
   pref('pair', b ? 'b' : 'a');
+  pressed('#pair', b);
   document.querySelectorAll('ma-mark').forEach(m => m.paint());
 });
-$('#structure')?.addEventListener('click', () => pref('structure', html.toggleAttribute('data-ma-structure') ? '1' : '0'));
+$('#structure')?.addEventListener('click', () => {
+  const on = html.toggleAttribute('data-ma-structure');
+  pref('structure', on ? '1' : '0');
+  pressed('#structure', on);
+});
 
 /* runs: kept for the session, so the machine keeps working while you are in another room */
 export const Runs = {

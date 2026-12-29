@@ -3,6 +3,7 @@
 // each page carries its CSP before anything the policy governs, and each opts in to view transitions
 // (Chromium logs an error in a page without that, reached from one with it). ma's own pages do so
 // inline too, where a late stylesheet can't be too late for it, under a CSP that allows that style.
+// A page with a corridor marks its section's link there.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -96,6 +97,8 @@ for (const name of readdirSync(site, { recursive: true })) {
     for (const m of markup.matchAll(/<style\b[^>]*>(.*?)<\/style>/gs)) cssLinks(file, m[1]);
     if (name.endsWith('.html')) {
       pages++;
+      const corridor = markup.match(/<header\b[^>]*\sdata-ma-corridor\b[^>]*>.*?<\/header>/s)?.[0];
+      if (corridor && (corridor.match(/<a\b[^>]*\saria-current=/g) ?? []).length !== 1) found.push(`${name}: its corridor does not mark one link as current`);
       if (!/<head>\s*<meta http-equiv="Content-Security-Policy" content="default-src 'self'; [^"]+">/.test(text)) found.push(`${name}: no CSP at the start of its head`);
       // iframe.html is only ever a frame
       if (name === 'storybook/index.html') {

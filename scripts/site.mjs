@@ -127,7 +127,7 @@ function markdown(dir) {
 <script type="module" src="${base}docs/docs.js" blocking="render"></script>
 </head>
 <body class="ma-light">
-<header class="corridor ma-dark" data-ma-corridor><b><a href="${base}">ma</a></b><nav><a href="${base}docs/"${rel === 'README.md' ? ' aria-current=page' : ''}>docs</a><a href="${base}docs/rooms.html">examples</a><a href="${base}storybook/">storybook</a></nav><span></span></header>
+<header class="corridor ma-dark" data-ma-corridor><b><a href="${base}">ma</a></b><nav><a href="${base}docs/" aria-current=${rel === 'README.md' ? 'page' : 'true'}>docs</a><a href="${base}docs/rooms.html">examples</a><a href="${base}storybook/">storybook</a></nav><span></span></header>
 <main class="ma-grid">
 <article class="doc ma-sub"><p class="eyebrow">${esc(kind)}</p>
 ${marked.parse(md)}</article>
