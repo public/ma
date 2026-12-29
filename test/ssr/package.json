@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test components.test.mjs"
+    "test": "node --test *.test.mjs"
   },
   "devDependencies": {
     "@lit-labs/ssr": "4.1.0"

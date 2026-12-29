@@ -1,4 +1,4 @@
-import { LitElement, html, css, nothing } from 'lit';
+import { LitElement, html, css, nothing, isServer } from 'lit';
 import type { TemplateResult } from 'lit';
 import { base } from '../core/shared.js';
 
@@ -36,6 +36,7 @@ export class MaTerm extends LitElement {
   };
   static styles = [base, css`
     :host { display: block; font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); }
+    :host([data-ssr-at]) { --at: attr(data-ssr-at type(<number>)); }
     .v { font: var(--ma-weight) var(--ma-size-micro) / 1 var(--ma-mono); font-variant-numeric: tabular-nums; }
     /* the note sits at its point on the bar: ending there when the point is past halfway, starting
        there before it; it moves off the point rather than out of the box when it is long */
@@ -98,6 +99,7 @@ export class MaTerm extends LitElement {
     return { note: left > 0 ? html`<span class="v">${left}</span> ${left === 1 ? 'day' : 'days'} left` : html`ends today`, start, end: html`ends ${f(e)}` };
   }
 
+  willUpdate() { if (isServer) this.setAttribute('data-ssr-at', String(this.at)); }
   updated() { this.style.setProperty('--at', String(this.at)); }
 
   render() {

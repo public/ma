@@ -60,7 +60,9 @@ CHROME_PATH=/path/to/chromium npm test
 ```
 
 The console shows "Lit is in dev mode" once; that is expected. Every other line of browser output
-is worth reading.
+is worth reading. The isolated server-rendering test uses its own test-only dependencies and the
+built `dist/`; after the build, run `(cd test/ssr && npm ci && npm test)`. It runs in Node without
+a browser DOM or observers.
 
 After changing a token's value, regenerate `DESIGN.md` (ma's tokens in the format impeccable's
 detector reads; a test fails until it matches):
@@ -192,6 +194,7 @@ lockfile:
 npm ci --offline --ignore-scripts
 npm run typecheck
 npm run build
+(cd test/ssr && npm ci --offline --ignore-scripts && npm test)
 npm run check:reference
 npm run check:type
 npm run check:package

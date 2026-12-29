@@ -1,4 +1,4 @@
-import { LitElement, html, svg, css, nothing } from 'lit';
+import { LitElement, html, svg, css, nothing, isServer } from 'lit';
 import type { PropertyValues } from 'lit';
 import { base } from '../core/shared.js';
 
@@ -56,6 +56,8 @@ export class MaBand extends LitElement {
     :host([data-steps]) .window { --gap: var(--cell); --comb: repeating-linear-gradient(90deg, #000 0 calc(var(--step) - var(--cell)), transparent calc(var(--step) - var(--cell)) var(--step)); }
     /* the band: as wide as the window, its front (its right edge) a whole number of steps along
        the track. None: wholly off the window's left edge. */
+    :host([data-ssr-x]) { --x: attr(data-ssr-x type(<percentage>)); }
+    :host([data-ssr-empty]) { --x: calc(-100% - 100vw - var(--ma-h)); }
     .band { position: absolute; top: 0; bottom: 0; right: 0; width: calc(100% - 100vw); transform: translateX(var(--x)); }
     :host([data-ready]) .band { transition: transform var(--t) var(--move); }
     /* the dots: an SVG pattern from the band's left edge (a whole number of steps from the track's
@@ -120,6 +122,14 @@ export class MaBand extends LitElement {
     if (!this.hasAttribute('data-ready')) requestAnimationFrame(() => requestAnimationFrame(() => this.isConnected && this.toggleAttribute('data-ready', true)));
   }
 
+  willUpdate() {
+    if (isServer) {
+      const n = this.count, of = this.limit;
+      this.toggleAttribute('data-over', n > of);
+      if (n > 0) this.setAttribute('data-ssr-x', `${(Math.min(n, of) - of) / of * 100}%`);
+      else this.setAttribute('data-ssr-empty', '');
+    }
+  }
   updated(changed: PropertyValues<this>) {
     const n = this.count, of = this.limit;
     this.toggleAttribute('data-over', n > of);

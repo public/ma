@@ -1,4 +1,4 @@
-import { LitElement, html, css } from 'lit';
+import { LitElement, html, css, isServer, unsafeCSS } from 'lit';
 
 /**
  * <ma-headline> — a display heading on whole baselines.
@@ -24,6 +24,7 @@ export class MaHeadline extends LitElement {
       font: var(--ma-display-weight) var(--ma-display-1-size) / calc(var(--ma-lh) * var(--ma-display-1-lines)) var(--ma-serif);
       letter-spacing: var(--ma-display-1-spacing); text-wrap: balance;
     }
+    :host([data-ssr-grain]) { --grain: ${unsafeCSS(grain)}; }
     :host([organic])::before {
       content: ""; position: absolute; pointer-events: none; opacity: .4;
       /* inked into a light page; laid over a dark one, where multiply would leave no trace */
@@ -42,6 +43,14 @@ export class MaHeadline extends LitElement {
   declare break: boolean;
   declare organic: boolean;
   constructor() { super(); this.level = 1; this.size = '1'; this.break = false; this.organic = false; }
+  willUpdate() {
+    if (isServer) {
+      this.setAttribute('role', 'heading');
+      this.setAttribute('aria-level', String(this.level));
+      this.toggleAttribute('data-ma-break', this.break);
+      this.toggleAttribute('data-ssr-grain', this.organic);
+    }
+  }
   updated() {
     this.setAttribute('role', 'heading');
     this.setAttribute('aria-level', String(this.level));

@@ -1,4 +1,4 @@
-import { LitElement, html, css } from 'lit';
+import { LitElement, html, css, isServer } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 
 /**
@@ -55,6 +55,7 @@ export class MaNote extends LitElement {
     /* focus inside the note (a link in it) lights the pair, as focus on the ref does */
     this.addEventListener('focusin', on); this.addEventListener('focusout', off);
   }
+  willUpdate() { if (isServer) this.setAttribute('role', 'note'); }
   connectedCallback() {
     super.connectedCallback();
     this.setAttribute('role', 'note');

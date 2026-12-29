@@ -1,4 +1,4 @@
-import { LitElement, html, css } from 'lit';
+import { LitElement, html, css, isServer } from 'lit';
 
 /** The states ma-status draws. ma-row takes the same set. */
 export type MaState = 'passed' | 'failed' | 'running' | 'queued' | 'needs-you' | 'skipped';
@@ -47,9 +47,11 @@ export class MaStatus extends LitElement {
   declare state: MaState;
   declare label: string | undefined;
   constructor() { super(); this.state = 'queued'; }
-  updated() {
+  willUpdate() { if (isServer) this.#semantics(); }
+  #semantics() {
     this.setAttribute('role', 'img');
     this.setAttribute('aria-label', this.label || WORDS[this.state] || this.state);
   }
+  updated() { this.#semantics(); }
   render() { return html`<i></i>`; }
 }

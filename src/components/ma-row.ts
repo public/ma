@@ -1,4 +1,4 @@
-import { LitElement, html, css, nothing } from 'lit';
+import { LitElement, html, css, nothing, isServer } from 'lit';
 import type { PropertyValues } from 'lit';
 import { hexOf } from './ma-mark.js';
 import { ThemeController } from '../core/theme.js';
@@ -130,6 +130,7 @@ export class MaRow extends LitElement {
        squeezed between the row's text and its rule and nothing moves when the form changes. */
     .bar { grid-column: 2 / -1; grid-row: 5; align-self: end; height: calc(var(--ma-h) / 3); background: var(--ma-rule); position: relative; overflow: hidden; z-index: 1; }
     :host([state="skipped"]) .name { color: var(--ma-fg-2); }
+    :host([data-ssr-p]) { --p: attr(data-ssr-p type(<number>)); }
     .bar i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--p, 0)); background: var(--ma-live-text, var(--ma-live));
       transition: transform var(--ma-productive) var(--ma-productive-spatial), background-color var(--ma-expressive) var(--ma-expressive-effects); }
     /* estimate, past its usual time: the whole rule, in colour A */
@@ -199,7 +200,14 @@ export class MaRow extends LitElement {
   #theme = new ThemeController(this, () => { if (this.renderRoot.querySelector('.stroke')) this.paint(); });
   #byHand() { return !!this.mark && !!rendererFor(this.renderer) && !this.#inkFailed; }
   /* a conflict that clears keeps its moiré until it has faded; one that comes back takes it back */
-  willUpdate() { this._leaving = !this.#moireShown() && (this._leaving || this.#drawn); }
+  willUpdate() {
+    this._leaving = !this.#moireShown() && (this._leaving || this.#drawn);
+    if (isServer) {
+      if (this.href) { this.setAttribute('role', 'link'); this.setAttribute('tabindex', '0'); }
+      else { this.removeAttribute('role'); this.removeAttribute('tabindex'); }
+      this.setAttribute('data-ssr-p', String(this.#shown().f));
+    }
+  }
   #moireShown() { return !!this.conflict && this.moire !== 'off'; }
   #drawn = false;
   /* the reason last shown: it stays while the moiré fades, so the row closes up once, after */

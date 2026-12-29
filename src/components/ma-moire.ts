@@ -1,4 +1,4 @@
-import { LitElement, html, css } from 'lit';
+import { LitElement, html, css, isServer } from 'lit';
 import type { PropertyValues } from 'lit';
 import { hexOf } from './ma-mark.js';
 import { ThemeController } from '../core/theme.js';
@@ -71,6 +71,7 @@ export class MaMoire extends LitElement {
   static properties = { pattern: { reflect: true }, leaving: { type: Boolean, reflect: true } };
   static styles = css`
     :host { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    :host(:not(:defined)) { opacity: 0; }
     canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
     .h { position: absolute; visibility: hidden; height: var(--ma-h); width: 0; }
     @media (forced-colors: active) { :host { display: none; } }
@@ -97,6 +98,7 @@ export class MaMoire extends LitElement {
   }
   #field(): Field | undefined { return this.#container ? fields.get(this.#container) : undefined; }
 
+  willUpdate() { if (isServer) this.setAttribute('aria-hidden', 'true'); }
   connectedCallback() {
     super.connectedCallback();
     this.setAttribute('aria-hidden', 'true');
