@@ -4,11 +4,10 @@
 // - the guide for building screens with ma, the design review skill and "Use ma in an app" are in the
 //   package too, and every relative link in them leads to something the package has; so does the
 //   licence of the text the skill adapts, which it names without a link.
-// - wet-ink is bundled in the package with its LICENSE, not fetched as a git dependency.
+// - the vendored light ink, worker and licence are in the package.
 // - the packed package installs into an empty app project offline (from npm's cache), with git and
 //   ssh unavailable, both by npm install and npm ci --ignore-scripts; every JS export imports and
-//   every CSS/font export resolves; ma/ink/lite and wet-ink's mark-worker resolve from ma's bundled
-//   copy, even with an unrelated wet-ink installed by the app.
+//   every CSS/font export resolves.
 // - publish-release.mjs is tested against a stand-in GitHub API; and a version other than 0.0.0 has
 //   non-empty release notes in releases/<version>.md before it can merge.
 //   node scripts/check-package.mjs
@@ -87,10 +86,8 @@ try {
     if (!found.length) failures.push(`export ${name} (${target}) matches no files`);
     for (const rel of found) if (!packed.has(posix.join(path.slice(0, path.indexOf('*')), rel))) failures.push(`export ${name}: ${rel} is not in the package`);
   }
-  const bundled = pkg.bundledDependencies ?? pkg.bundleDependencies ?? [];
-  if (!bundled.includes('wet-ink')) failures.push('package.json does not bundle wet-ink in bundledDependencies');
-  for (const f of ['node_modules/wet-ink/package.json', 'node_modules/wet-ink/LICENSE', 'node_modules/wet-ink/src/renderer/svg/lite.js', 'node_modules/wet-ink/src/renderer/svg/mark-worker.js']) {
-    if (!packed.has(f)) failures.push(`${f} is not bundled in the package`);
+  for (const f of ['dist/ink/vendor/LICENSE', 'dist/ink/vendor/ORIGIN.md', 'dist/ink/vendor/renderer/svg/lite.js', 'dist/ink/vendor/renderer/svg/mark-worker.js']) {
+    if (!packed.has(f)) failures.push(`${f} is not in the package`);
   }
   if (!packed.has(notice)) failures.push(`${notice} is not in the package: the skill adapts Apache-2.0 text`);
   for (const doc of [guide, skill, inApps]) {
@@ -115,26 +112,14 @@ try {
     writeFileSync(shim, `#!/bin/sh\necho "${tool} $*" >> "${calls}"\nexit 127\n`);
     execFileSync('chmod', ['+x', shim]);
   }
-  mkdirSync(join(work, 'decoy'));
-  writeFileSync(join(work, 'decoy', 'package.json'), JSON.stringify({
-    name: 'wet-ink', version: '9.9.9', type: 'module', license: 'MIT',
-    exports: { './svg': './fake.js', './svg/*': './fake.js' },
-  }, null, 2) + '\n');
-  writeFileSync(join(work, 'decoy', 'fake.js'), "export function inkLite() { throw new Error(\"an app's wet-ink was used\"); }\n");
-  run('npm', ['pack', '--pack-destination', packDir], { cwd: join(work, 'decoy') }, 'packing the app-side wet-ink');
-  const decoyName = readdirSync(packDir).find(f => f.startsWith('wet-ink-') && f.endsWith('.tgz'));
-  if (!decoyName) throw new Error('no app-side wet-ink tarball');
-  const decoyTgz = join(packDir, decoyName);
   const maRel = `file:../pack/${pack.filename}`;
-  const decoyRel = `file:../pack/${decoyName}`;
   const integrity = file => 'sha512-' + createHash('sha512').update(readFileSync(file)).digest('base64');
 
-  /* the app's lock: ma's registry dependency (lit) from ma's lockfile, the packed ma and an app-side wet-ink */
+  /* the app's lock: ma's registry dependency (lit) from ma's lockfile and the packed ma */
   const maLock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'));
   const appDeps = {};
-  for (const [name, spec] of Object.entries(pkg.dependencies ?? {})) if (!bundled.includes(name)) appDeps[name] = spec;
+  for (const [name, spec] of Object.entries(pkg.dependencies ?? {})) appDeps[name] = spec;
   appDeps.ma = maRel;
-  appDeps['wet-ink'] = decoyRel;
   const lock = {
     name: 'ma-app-check', version: '1.0.0', lockfileVersion: 3, requires: true,
     packages: { '': { name: 'ma-app-check', version: '1.0.0', license: 'MIT', dependencies: appDeps } },
@@ -149,17 +134,10 @@ try {
     lock.packages[key] = prod;
     for (const dep of Object.keys(entry.dependencies ?? {})) addProd(dep);
   };
-  for (const name of Object.keys(appDeps)) if (name !== 'ma' && name !== 'wet-ink') addProd(name);
+  for (const name of Object.keys(appDeps)) if (name !== 'ma') addProd(name);
   lock.packages['node_modules/ma'] = {
     version: pkg.version, resolved: maRel, integrity: integrity(tgz),
-    bundleDependencies: [...bundled], license: pkg.license, dependencies: pkg.dependencies,
-  };
-  for (const name of bundled) {
-    const bundledPkg = JSON.parse(readFileSync(join(root, 'node_modules', name, 'package.json'), 'utf8'));
-    lock.packages[`node_modules/ma/node_modules/${name}`] = { version: bundledPkg.version, inBundle: true, license: bundledPkg.license };
-  }
-  lock.packages['node_modules/wet-ink'] = {
-    version: '9.9.9', resolved: decoyRel, integrity: integrity(decoyTgz), license: 'MIT',
+    license: pkg.license, dependencies: pkg.dependencies,
   };
   writeFileSync(join(app, 'package.json'), JSON.stringify({ name: 'ma-app-check', version: '1.0.0', private: true, type: 'module', license: 'MIT', dependencies: appDeps }, null, 2) + '\n');
   writeFileSync(join(app, '.npmrc'), 'allow-remote=root\n');
@@ -169,7 +147,7 @@ try {
   writeFileSync(join(app, 'verify.mjs'), `
 import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join, relative, posix, sep } from 'node:path';
+import { join, relative, posix } from 'node:path';
 const app = process.cwd();
 const maDir = join(app, 'node_modules', 'ma');
 const pkg = JSON.parse(readFileSync(join(maDir, 'package.json'), 'utf8'));
@@ -213,15 +191,9 @@ if (inkLite) {
   try { const r = inkLite(); if (r?.output !== 'canvas' || typeof r.svgOf !== 'function') failures.push('ma/ink/lite made no light ink renderer'); }
   catch (e) { failures.push('ma/ink/lite inkLite(): ' + e.message); }
 }
-const maReq = createRequire(join(maDir, 'package.json'));
-const litePath = maReq.resolve('wet-ink/svg');
-const workerPath = maReq.resolve('wet-ink/svg/mark-worker.js');
-const bundledRoot = join(maDir, 'node_modules', 'wet-ink');
-if (!litePath.startsWith(bundledRoot + sep) || !existsSync(litePath)) failures.push('wet-ink/svg does not resolve from ma\\'s bundled wet-ink: ' + litePath);
-if (!workerPath.startsWith(bundledRoot + sep) || !existsSync(workerPath)) failures.push('wet-ink/svg/mark-worker.js does not resolve from ma\\'s bundled wet-ink: ' + workerPath);
-if (!existsSync(join(bundledRoot, 'LICENSE'))) failures.push('bundled wet-ink has no LICENSE');
-const decoy = join(app, 'node_modules', 'wet-ink', 'package.json');
-if (!existsSync(decoy) || JSON.parse(readFileSync(decoy, 'utf8')).version !== '9.9.9') failures.push('app-side wet-ink was not installed');
+for (const file of ['LICENSE', 'renderer/svg/lite.js', 'renderer/svg/mark-worker.js']) {
+  if (!existsSync(join(maDir, 'dist/ink/vendor', file))) failures.push('missing light ink file: ' + file);
+}
 if (failures.length) { console.error(failures.join('\\n')); process.exit(1); }
 console.log('app exports ok');
 `);

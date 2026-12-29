@@ -3,7 +3,7 @@
 // recorded motion from Wet Ink's hand: [x mm, y mm (up), t s from the stroke's start, pressure 0-1] every
 // 4 ms, and when the stroke starts in the mark's time. Path data only: no Wet Ink code goes with it.
 //
-//   node tools/pen/logos/tools/export-strokes.mjs [module] [slug] [--out assets/logos/ma/ma-red-bowl.json]
+//   node tools/pen/logos/tools/export-strokes.mjs --pen /path/to/pen [module] [slug] [--out assets/logos/ma/ma-red-bowl.json]
 //   (defaults: r4 ma-red-bowl, primaries)
 //
 // Needs Chrome (/usr/bin/google-chrome); a GPU is used if there is one. Serves Wet Ink with tools/pen over it
@@ -17,11 +17,13 @@ const here = path.dirname(new URL(import.meta.url).pathname);
 const repo = path.resolve(here, "../../../..");
 const args = process.argv.slice(2);
 const flag = (name, dflt) => { const i = args.indexOf(name); if (i < 0) return dflt; const v = args[i + 1]; args.splice(i, 2); return v; };
+const pen = flag("--pen", null);
+if (!pen) throw new Error('Pass --pen /path/to/pen');
 const outFile = path.resolve(repo, flag("--out", "assets/logos/ma/ma-red-bowl.json"));
 const [module = "r4", slug = "ma-red-bowl"] = args;
 const SIZE = 1200;
 
-const server = await serve();
+const server = await serve(pen);
 const { port } = server;
 const browser = await puppeteer.launch({
   executablePath: "/usr/bin/google-chrome", headless: "new",

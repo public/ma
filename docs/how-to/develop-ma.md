@@ -14,12 +14,7 @@ You need Node.js 22 or later, and Chrome or Chromium for the tests.
 npm install
 ```
 
-Light ink comes from the `wet-ink` package, pinned in `package.json` to a commit of
-[Wet Ink](https://github.com/public/pen). The pin is the full id of a commit on `main` of
-[public/pen](https://github.com/public/pen) on GitHub. It keeps installing while that `main` contains the
-commit, however far `main` moves on. Don't pin another copy of the repository: it uses SHA-256 object names,
-and npm fails to fetch (`mismatched algorithms`) a commit that only a ref other than a branch or tag points
-at, as some copies add to each merged commit.
+Light ink is maintained in `src/ink/vendor/`, copied from [Wet Ink](https://github.com/public/pen); its origin and licence are beside it. The build copies those files into `dist/ink/vendor/`.
 
 The Storybook has its own `package.json`; install it only when you need it (see below).
 
@@ -48,10 +43,7 @@ Apps do not need those scripts: the release tarball is made by `npm pack`, so `d
 The stylesheets and fonts are not built: apps use `src/ma.css`, `src/styles/` and `src/fonts/`
 as they are.
 
-Wet Ink is a git dependency pinned to a commit in `package.json` here, and is bundled into the
-package (`bundledDependencies`), with its `LICENSE`, so an app installing ma's archive needs neither
-git nor a second fetch. See [Use ma in an app](use-ma-in-an-app.md) for installing a versioned
-release.
+The light ink copy and its licence ship in `dist/`. See [Use ma in an app](use-ma-in-an-app.md) for installing a versioned release and [Light ink](../reference/ink-lite.md) for serving its worker.
 
 ## Test
 
@@ -217,8 +209,7 @@ styles, fonts and compiled modules among them, are in the package, with the [gui
 ma](build-a-screen.md), the design review skill, [use ma in an app](use-ma-in-an-app.md) and
 everything they link. It also installs the packed package into an empty app project offline, with
 git and ssh unavailable, by `npm install` and by `npm ci --ignore-scripts`, imports every JS export
-and resolves every CSS and font export, and checks that ma's bundled Wet Ink (with its `LICENSE`)
-resolves and that an app's own `wet-ink` does no harm. `publish-release.mjs` is run against a
+and resolves every CSS and font export, and checks that ma's light ink and its worker and licence are included. `publish-release.mjs` is run against a
 stand-in GitHub API for a new version, no version change, an existing published release (with a
 stray draft beside it), missing notes, a version that is not `x.y.z`, wrong checksums, a run that
 broke off after the draft (its draft is replaced), a tag pointing at another commit, a publish

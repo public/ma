@@ -15,7 +15,6 @@ import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, ex
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { join, relative, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 const root = new URL('..', import.meta.url).pathname;
 const out = join(root, 'dist-site');
@@ -68,11 +67,11 @@ await build({
   entryPoints: entries, outdir: out, bundle: true, splitting: true, format: 'esm', minify: true,
   chunkNames: 'chunks/[name]-[hash]', target: 'es2022', legalComments: 'linked', logLevel: 'warning',
 });
-// Light ink makes its pictures in a worker it finds beside its own code (wet-ink's mark-worker.js, by
+// Light ink makes its pictures in a worker it finds beside its own code (mark-worker.js, by
 // new URL(…, import.meta.url)); bundled, that code may sit in any script folder, so the worker is in each.
 // Without it light ink still draws, making its pictures on the main thread.
 await build({
-  entryPoints: [fileURLToPath(import.meta.resolve('wet-ink/svg/mark-worker.js'))], outfile: join(out, 'chunks', 'mark-worker.js'),
+  entryPoints: [join(root, 'dist/ink/vendor/renderer/svg/mark-worker.js')], outfile: join(out, 'chunks', 'mark-worker.js'),
   bundle: true, format: 'esm', minify: true, target: 'es2022', legalComments: 'linked', logLevel: 'warning',
 });
 for (const to of ['', 'docs']) cpSync(join(out, 'chunks', 'mark-worker.js'), join(out, to, 'mark-worker.js'));

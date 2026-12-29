@@ -48,7 +48,15 @@ a `<style>` element and a `style="…"` attribute.
    ```
 
    With several pages, give each its own entry point and add `--splitting --outdir=public` so they
-   share one copy of Lit and ma. ma's own `scripts/site.mjs` does this.
+   share one copy of Lit and ma. ma's own `scripts/site.mjs` does this. If the app uses light ink,
+   bundle its module worker separately into each folder containing a bundle that uses the renderer:
+
+   ```sh
+   npx esbuild node_modules/ma/dist/ink/vendor/renderer/svg/mark-worker.js --bundle --format=esm --outfile=public/mark-worker.js
+   ```
+
+   With code splitting, place `mark-worker.js` beside the generated chunk containing light ink too.
+   Without a bundler, serve ma's `dist/ink/vendor/` intact. The worker needs its relative imports.
 
 3. **Copy ma's styles and fonts next to your pages,** keeping the folder layout, because
    `ma.css` finds its parts and fonts by relative URLs:

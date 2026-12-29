@@ -4,7 +4,7 @@
   "description": "A rhythm-first design system for Lit: one grid, one baseline, motion that means something.",
   "homepage": "https://public.github.io/ma/",
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-ink.mjs",
     "prepack": "npm run build",
     "prepare": "npm run build",
     "typecheck": "tsc -p tsconfig.json",
@@ -21,8 +21,7 @@
   "license": "MIT",
   "type": "module",
   "dependencies": {
-    "lit": "^3.3.3",
-    "wet-ink": "git+https://github.com/public/pen.git#d99177d27cdf2eceef25412976dfe6e8f7389dd5decb7b5f2707b768ac7c2551"
+    "lit": "^3.3.3"
   },
   "devDependencies": {
     "@open-wc/testing": "^5.0.0",
@@ -40,9 +39,6 @@
     "typescript": "^7.0.2"
   },
   "private": true,
-  "bundledDependencies": [
-    "wet-ink"
-  ],
   "exports": {
     "./ma.css": "./src/ma.css",
     "./styles/*": "./src/styles/*",

@@ -1,8 +1,8 @@
 import type { InkMark, MaInkRenderer } from '../core/ink-renderer.js';
-import { inkLite as penInkLite } from 'wet-ink/svg';
+import { inkLite as penInkLite } from './vendor/renderer/svg/lite.js';
 
-/* Light ink: ma's ink renderer made of SVG filters, with no WebGL. It is Wet Ink's light ink (the wet-ink
-   package, MIT), set to ma's marks: bands and progress strokes are only ever their finished picture. Plain
+/* Light ink: ma's ink renderer made of SVG filters, with no WebGL. It is a copy of Wet Ink's light ink
+   (MIT), set to ma's marks: bands and progress strokes are only ever their finished picture. Plain
    TypeScript, no Lit; no ma component imports it. An app installs it with setInkRenderer(inkLite()).
 
    Each mark's picture is made once (its SVG; in canvas output off the main thread, where a worker is

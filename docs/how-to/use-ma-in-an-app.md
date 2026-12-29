@@ -68,12 +68,7 @@ components (`<ma-row>` and the rest) need the install. In a clone of ma at the c
 - `docs/reference/`, `docs/how-to/`, `docs/tutorials/`, `docs/explanation/*.md`, `skills/`,
   `LICENSE` and `DESIGN.md` to the same places as in ma.
 
-An app that copies ma's built files and uses light ink (`ma/ink/lite`) must also copy Wet Ink's `src/` folder
-and `LICENSE` to a folder of their own, and map `wet-ink/svg` (in its import map or bundler) to that
-folder's `src/renderer/svg/lite.js`. In a clone of ma, Wet Ink is at `node_modules/wet-ink/`; in an
-app that installed ma, it is bundled inside ma's folder at `node_modules/ma/node_modules/wet-ink/`
-(npm keeps the bundled copy there, and ma's `ma/ink/lite` uses it even if the app installs a
-`wet-ink` of its own). Light ink's worker is `src/renderer/svg/mark-worker.js` in the same folder.
+An app that copies ma's built files and uses light ink must copy `dist/ink/` intact, including its vendor directory and licence. The unbundled worker and its imports remain beside the renderer there. A bundled app must separately bundle the worker beside its output; see [Light ink](../reference/ink-lite.md#content-security-policy). No renderer import-map entry is needed.
 
 Write down the commit you copied (`git rev-parse HEAD`). To see how far the copy is behind, in an
 up-to-date clone of ma:

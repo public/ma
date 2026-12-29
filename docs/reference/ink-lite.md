@@ -3,8 +3,7 @@
 Light ink is an ink renderer for ma's hand-drawn marks: the coachmarks' strokes (`ma-coachmark`),
 the highlighter band (`ma-mark`) and a row's progress stroke (`ma-row mark`). It is made of SVG
 filters, with no WebGL, and answers with pixels from a 2D canvas (the default) or with SVG. It is
-the light ink of [Wet Ink](https://github.com/public/pen) (the `wet-ink` package, MIT, a dependency
-of ma), set to ma's marks: bands and progress strokes are only ever their finished picture. No ma
+a copy of the light ink of [Wet Ink](https://github.com/public/pen) (MIT), owned by ma and set to ma's marks: bands and progress strokes are only ever their finished picture. No ma
 component imports it. An app installs it once, for every mark on the page:
 
 ```js
@@ -13,11 +12,7 @@ import { inkLite } from 'ma/ink/lite';
 setInkRenderer(inkLite());
 ```
 
-`ma/ink/lite` imports `wet-ink/svg`. ma bundles Wet Ink inside its own folder, so in an app that
-installed ma it is at `node_modules/ma/node_modules/wet-ink/` (an app's own `wet-ink`, if it has one,
-is separate; ma still uses its bundled copy). A bundler resolves it from there; a page that loads ma
-through an import map must map `wet-ink/svg` too, to
-`node_modules/ma/node_modules/wet-ink/src/renderer/svg/lite.js` (or its own wet-ink's copy).
+The renderer and its licence live in ma's `dist/ink/vendor/`. The modules use relative imports, so a page without a bundler serves that directory intact; it needs no extra import-map entry for the renderer. A bundler must also arrange the worker as described below.
 
 It implements `MaInkRenderer` (see [Core: ink-renderer](core.md#ink-renderer)), so any renderer an
 app has can hand a mark to it instead, for example when its own needs a GPU the page does not have.
@@ -121,8 +116,7 @@ Light ink needs `img-src data:`: the picture is a `data:` image, drawn into a ca
 (`'canvas'`) or shown as an SVG `<image>` (`'svg'`, which uses no `style` attributes). Images from
 `data:` URLs do not taint a canvas, so ma's `inkImage` (which the band uses) can read it. The
 `'canvas'` output's worker is a script from the page's own origin (`worker-src`, or else `script-src`, `'self'`); a
-bundler must copy `wet-ink/svg/mark-worker.js` beside the bundled code (ma's site does), and where
-the worker cannot load, the pictures are made on the main thread. See [Serve under a strict CSP](../how-to/serve-under-a-strict-csp.md).
+bundler must bundle `node_modules/ma/dist/ink/vendor/renderer/svg/mark-worker.js` as an ES module named `mark-worker.js` beside each output module containing light ink (ma's site does); copying that worker alone is insufficient because it imports other files. Without a bundler, serve `dist/ink/vendor/` intact so the worker and its relative imports remain beside the renderer. Where the worker cannot load, pictures are made on the main thread. See [Serve under a strict CSP](../how-to/serve-under-a-strict-csp.md).
 
 ## Limits
 
