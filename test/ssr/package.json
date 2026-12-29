@@ -1,0 +1,11 @@
+{
+  "name": "ma-ssr-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test components.test.mjs"
+  },
+  "devDependencies": {
+    "@lit-labs/ssr": "4.1.0"
+  }
+}

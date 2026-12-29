@@ -165,8 +165,8 @@ export class MaRail extends LitElement {
     this.addEventListener('animationend', e => { if (e.animationName === 'ma-rail-glow') (e.target as Element).removeAttribute('data-ma-rail-hit'); });
   }
 
-  get #scroll() { return this.renderRoot.querySelector<HTMLElement>('.scroll'); }
-  #els(): Element[] { return this.renderRoot.querySelector<HTMLSlotElement>('slot:not([name])')?.assignedElements() ?? []; }
+  get #scroll() { return this.renderRoot?.querySelector<HTMLElement>('.scroll'); }
+  #els(): Element[] { return this.renderRoot?.querySelector<HTMLSlotElement>('slot:not([name])')?.assignedElements() ?? []; }
   /** How many lines the content has. */
   get count(): number { return Math.max(1, Math.round(this.lines ?? 0) || this._n || this.#els().length || 1); }
   /** The marks in line order: the rail's order, top to bottom. */

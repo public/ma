@@ -17,6 +17,9 @@ jobs:
         run: npm run check:type
       - name: A fresh checkout packs (prepack builds dist/; every export, ma/ma.css too, is in it)
         run: npm run check:package
+      - name: Every component renders in Node without a DOM or observers
+        run: |
+          (cd test/ssr && npm ci --offline --ignore-scripts && npm test)
       - name: Tests in headless Chromium (rhythm, foundation, components)
         run: npm test
       - name: The site builds, and works below a path (no link to /, none broken, a CSP in each page)
