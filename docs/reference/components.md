@@ -371,8 +371,9 @@ knows:
 With a kind, `total` defaults to 100 and `progress` is clamped to `0..total` (an estimate's
 `progress` may run past it; `aria-valuenow` stops at `total`). The word sits under the `end`
 slot, on the `sub` line, in `--ma-a-text`, so the colour always comes with a word and the row
-keeps its height. A held item is usually `state="needs-you"`; once a person approves it, set
-`progress-kind="steps"` and `state="running"`: the done steps stay as they are and the held
+keeps its height while it fits; where the end column is too narrow, the word wraps there and the
+row grows by a baseline for each line. A held item is usually `state="needs-you"`; once a person
+approves it, set `progress-kind="steps"` and `state="running"`: the done steps stay as they are and the held
 step becomes the step under way. The bar carries
 `role="progressbar"`, `aria-valuenow`, `aria-valuemin="0"`, `aria-valuemax` (`total`, or 100) and
 `aria-valuetext`. The fill moves by `--ma-productive` (an update is frequent); its colour changes
@@ -461,9 +462,22 @@ it is read in full: to the row's end, or to the word `held` where the row shows 
 ### CSS parts
 
 Style them from outside with `ma-row::part(<name>)`. The columns clip their text (`overflow`), so a
-part that should reach out of its column needs `overflow: visible` (`end` doesn't clip). A font set
-on `::part(id)` or `::part(end)` doesn't reach their text, which is in the machine voice
-(`--ma-mono`, `--ma-size-small`); style the slotted element for that.
+part that should reach out of its column needs `overflow: visible` (`end` doesn't clip). While a
+control inside `id`, `name` or `sub` has focus, that column stays a scroll box, so a control past the
+name's ellipsis scrolls into view and its text paints (the ellipsis is off while focused), and takes
+clipping room around its content for the ring: 6px in `id`, and in `name` and `sub` 12px sideways
+plus half a baseline above and below where a control stands out of the line (an open id in `id`
+gets the same block room), balanced by a matching negative margin so the content does not move; the
+ring is drawn whole rather than cut at the column edge and the page does not scroll sideways. A
+button placed directly in `id` (a native button, `.ma-btn` or `ma-button`) hangs below its line by
+what it is taller than the line (`--ma-control`), and while focused the column's clip box reaches
+that far below it too, balanced by a negative bottom margin, so the button and its ring are not cut
+off at the bottom. The id's ring is not drawn inset over its first letter. A button placed directly in `id` and wider than
+that column wraps inside it (with `parts.css`), growing the row by whole half-baselines so its value
+and ring stay in the column and the name stays on the state mark's line; an open id still spans the
+row and keeps its width when focused. A font set
+on `::part(id)` or `::part(end)` doesn't reach their text, which is in the machine voice (`--ma-mono`, `--ma-size-small`); style the slotted element
+for that.
 
 What you put there keeps its own box: a chip, a count, an id, a link, a small button, a `span` of
 your own. A row it fits stays its usual height, and a `div` or `p` is laid out inline. The text
@@ -472,13 +486,18 @@ of yours in `id` or `end`, nested or not, sets a `line-height` (or a height) whe
 taller than half a baseline. A whole baseline of its own (ma's usual `font` shorthand) is fine where
 the browser has `calc-size()`; without it, such a span or a chip makes the row up to 2px taller. A
 value too long for such a box wraps on half baselines and the row grows with it, the name level with
-its last line in an `inline-block`. What can't wrap (a chip, a button) is cut at the edge of `id`,
-which is narrow on a phone: put it in `end`.
+its last line in an `inline-block`. What can't wrap (a chip) is cut at the edge of `id`, which is
+narrow on a phone: put it in `end`; a button placed directly in `id` wraps instead (above).
 
 A button there (with `parts.css`) takes the first line and hangs the rest under it, so the row stays
-its height. Where the row writes under its end (a failed row's reason, a conflict's, `held` or
-`overrun`: also any `estimate`), a button in `end` takes two baselines of its own instead, and the
-row grows by one.
+its height. A control shares the first line with the name while the two fit; when they don't (on a
+phone, or with a control wider than the name leaves room for), the end wraps onto its own line
+under the name, whole and clear of it, and the row grows by its height. An `ma-button` in `end` is
+treated the same; text plus a button, or several controls in `end`, wraps inside the end column
+instead of running off the row. Where the row writes under its end (a failed row's reason, a
+conflict's, `held` or `overrun`: also any `estimate`), a button in `end` takes two baselines of its
+own instead, and the row grows by one; one that wrapped under the name stands its own height, with a
+half-baseline clear of what follows, and the reason or word follows it.
 
 | Part | Element |
 | --- | --- |

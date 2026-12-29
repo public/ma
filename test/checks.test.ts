@@ -22,6 +22,14 @@ describe('checks (ma/core/checks.js)', () => {
     (root.firstElementChild as HTMLElement).style.overflow = 'visible';
     expect(checkPage(el).some(f => f.check === 'overflow' && f.element?.tagName === 'SPAN')).to.be.true;
   });
+  it('takes a text node slotted straight into a component as sitting in the component\'s own box', async () => {
+    const el = await fixture<HTMLDivElement>(html`<div><div class="host" style="width:120px">${'a long line '.repeat(200)}</div></div>`);
+    const root = el.querySelector('.host')!.attachShadow({ mode: 'open' });
+    root.innerHTML = '<div class="line" style="overflow:hidden;white-space:nowrap"><slot></slot></div>';
+    expect(checkPage(el).filter(f => f.check === 'overflow').map(f => f.detail)).to.deep.equal([]);
+    (root.querySelector('.line') as HTMLElement).style.overflow = 'visible';
+    expect(checkPage(el).some(f => f.check === 'overflow' && /text touches the window's edge/.test(f.detail))).to.be.true;
+  });
   it('skips wholly transparent text, whose words something else draws', async () => {
     const el = await fixture(html`<div style="background:#fff"><p style="color:transparent">drawn elsewhere</p></div>`);
     expect(checkPage(el).map(f => f.detail)).to.deep.equal([]);

@@ -84,9 +84,25 @@ export class MaRow extends LitElement {
     /* The rule runs from the content edge to the row's end, under the end text; the state mark
        hangs outside it, in the first column. */
     .rule { grid-column: 2 / -1; grid-row: 5; align-self: end; height: 1px; background: var(--ma-rule); }
-    .name { grid-column: var(--ma-row-main); grid-row: 2; min-width: 0; font: var(--ma-weight-medium) var(--ma-size-control) / var(--ma-lh) var(--ma-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 1; }
+    .line { display: var(--ma-row-line, contents); grid-column: var(--ma-row-wide); grid-row: var(--ma-row-line-row, 2);
+      flex-wrap: wrap; align-items: baseline; justify-content: flex-end; column-gap: var(--ma-r1, 0px); }
+    .name { grid-column: var(--ma-row-main); grid-row: 2; min-width: 0; flex: 1 1 calc(var(--ma-r3) * 5); font: var(--ma-weight-medium) var(--ma-size-control) / var(--ma-lh) var(--ma-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 1; }
     .sub { grid-column: var(--ma-row-main); grid-row: 3; min-width: 0; white-space: nowrap; overflow: clip; overflow-clip-margin: .25em; text-overflow: ellipsis; font: var(--ma-weight) var(--ma-size-micro) / var(--ma-h) var(--ma-mono); color: var(--ma-fg-2); z-index: 1; }
-    .end { grid-column: var(--ma-row-end); grid-row: 2; justify-self: end; min-width: 0; margin-inline-start: calc(var(--ma-g, 0px) * -.75); text-align: end; color: var(--ma-fg-2); z-index: 1; }
+    .end { grid-column: var(--ma-row-end); grid-row: 2; justify-self: end; min-width: min-content; flex: 0 1 auto; margin-inline-start: var(--ma-row-end-margin, calc(var(--ma-g, 0px) * -.75)); text-align: end; color: var(--ma-fg-2); z-index: 1; }
+    .line > .name, .line > .end { margin-block-end: var(--ma-row-line-margin, -.1px); }
+    :host([data-end-split]) .line > .end { margin-block-end: var(--ma-h); }
+    /* the ring of a control the column holds is never cut, and the column stays scrollable so a
+       focused control past the ellipsis scrolls into view: padding gives the clip box room beyond
+       the content and a matching negative margin keeps the content where it was. 6px is the ring
+       (2px outline + 3px offset) and a little air; name and sub need 12 sideways because a control
+       there can reach past the line, and name needs the same half-baseline plus the ring above and
+       below because a button there stands out of the line */
+    .id:focus-within, .name:focus-within, .sub:focus-within { overflow: hidden; padding: 6px; margin: -6px; scroll-padding: 6px; text-overflow: clip; }
+    .id:focus-within { margin-inline-end: calc(var(--ma-g, 0px) * -.75 - 6px); }
+    .name:focus-within { padding: 12px; padding-block: calc(var(--ma-h) / 2 + 6px); margin: -12px; margin-block: calc(var(--ma-h) / -2 - 6px); scroll-padding: 12px; scroll-padding-block: calc(var(--ma-h) / 2 + 6px); }
+    .sub:focus-within { padding: 12px; margin: -12px; scroll-padding: 12px; }
+    /* a failed row's sub line already wraps; its usual tighter bottom edge must not fight the focus room */
+    :host([state="failed"]) .sub:focus-within { margin-block-end: -12px; }
     /* Exact values, so their text is never cut (a box that can't wrap, a chip in a narrow id, is, at
        the column's edge: better than over the name): most of the gap is theirs too, and a value longer than that breaks
        anywhere. Each line is the name's (its face at line-height), with the mono text set in it at half
@@ -103,6 +119,8 @@ export class MaRow extends LitElement {
     /* a failure's reason is read in full: to the row's end, or to the word there. The margin keeps one
        line, rounded up, from stretching its track */
     :host([state="failed"]) { grid-template-rows: calc(var(--ma-h) / 2) minmax(var(--ma-lh), auto) minmax(var(--ma-h), auto) auto calc(var(--ma-h) / 2); }
+    /* a progress word under the end may wrap onto another line: it gets room there, and only it */
+    :host:has(.word) { grid-template-rows: calc(var(--ma-h) / 2) minmax(var(--ma-lh), auto) minmax(var(--ma-h), auto) auto calc(var(--ma-h) / 2); }
     :host([state="failed"]) .sub { white-space: normal; overflow-wrap: anywhere; margin-block-end: -.1px; }
     :host([state="failed"]) .sub.wide { grid-column-end: -1; }
     /* Progress is the rule: while it runs the rule fills from the content edge, so nothing is
@@ -122,7 +140,7 @@ export class MaRow extends LitElement {
     /* held for a person: the done steps stay live; colour A only on the held step, hollow */
     .bar.held i[data-s="now"] { background: none; box-shadow: inset 0 0 0 1px var(--ma-a-text); }
     /* the word that goes with colour A on the rule, under the end, on the sub line */
-    .word { grid-column: var(--ma-row-end); grid-row: 3; justify-self: end; white-space: nowrap; font: var(--ma-weight) var(--ma-size-micro) / var(--ma-h) var(--ma-mono); color: var(--ma-a-text); z-index: 1; }
+    .word { grid-column: var(--ma-row-end); grid-row: 3; justify-self: end; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: end; font: var(--ma-weight) var(--ma-size-micro) / var(--ma-h) var(--ma-mono); color: var(--ma-a-text); z-index: 1; }
     /* [mark]: the fill drawn by hand, on the rule: the renderer's pixels for the drawn part, none until they come */
     .stroke { grid-column: 2 / -1; grid-row: 5; align-self: end; justify-self: start; height: calc(var(--ma-h) / 3); z-index: 1;
       width: calc(var(--p, 0) * 100%); min-width: .6em; transition: width var(--ma-productive) var(--ma-productive-spatial);
@@ -162,7 +180,7 @@ export class MaRow extends LitElement {
   declare renderer: MaInkRenderer | null | undefined;
   constructor() { super(); this.state = 'queued'; this.progress = 0; this._leaving = false; this.addEventListener('click', this.#go); this.addEventListener('keydown', e => { if (e.key === 'Enter') this.#go(e); }); }
   connectedCallback() { super.connectedCallback(); useInk(this); if (this.hasUpdated) this.requestUpdate(); }
-  disconnectedCallback() { super.disconnectedCallback(); forgetInk(this); this.#inkDrop(); this.#ro?.disconnect(); this.#ro = undefined; this.#observed = null; this.#painted = undefined; }
+  disconnectedCallback() { super.disconnectedCallback(); forgetInk(this); this.#inkDrop(); this.#ro?.disconnect(); this.#ro = undefined; this.#observed = null; this.#painted = undefined; this.#lineRo?.disconnect(); this.#lineRo = undefined; this.#lineName = null; MaRow.#forgetFit(this); this.#markSplit(false); }
   inkChanged() { this.#inkFailed = false; this.requestUpdate(); if (this.renderRoot.querySelector('.stroke')) this.paint(); }
   /* [mark] is drawn by hand only while there is a renderer that has not failed; else it is the bar */
   #inkFailed = false;
@@ -185,6 +203,11 @@ export class MaRow extends LitElement {
     const stroke = this.isConnected ? this.renderRoot.querySelector('.stroke') : null;
     if (stroke) { if (this.#painted !== stroke.hasAttribute('data-over') || changed.has('renderer')) this.paint(); } else { this.#painted = undefined; this.#inkDrop(); }
     this.#observe(stroke as HTMLElement | null);
+    if (!this.isConnected) { this.#lineRo?.disconnect(); this.#lineRo = undefined; this.#lineName = null; MaRow.#forgetFit(this); this.#markSplit(false); return; }
+    const name = this.renderRoot.querySelector<HTMLElement>('.name');
+    if (!this.#lineRo) this.#lineRo = new ResizeObserver(this.#lineMoved);
+    if (this.#lineName !== name) { if (this.#lineName) this.#lineRo.unobserve(this.#lineName); this.#lineName = name; if (name) this.#lineRo.observe(name); }
+    MaRow.#scheduleFit(this);
   }
   /* the renderer's side: the mark asked for, a generation that drops late pixels, the request in flight */
   #ink?: { mark: InkMark; renderer: MaInkRenderer };
@@ -195,6 +218,40 @@ export class MaRow extends LitElement {
   #size = '';
   /* a renderer's pixels are for one size: the stroke growing or the row resizing asks again */
   #moving = false;
+  /* a control in end and the name share a flex line; when the control wraps onto its own line under
+     the name it takes its own height instead of hanging under the line */
+  #lineRo?: ResizeObserver;
+  #lineName: Element | null = null;
+  /* rows fit in one frame: every row is measured first and the data-end-split writes come after, so
+     mounting a list does not force a layout per row; a row with no end control reads nothing */
+  static #fitRows = new Set<MaRow>();
+  static #fitFrame = 0;
+  static #scheduleFit(row: MaRow) {
+    MaRow.#fitRows.add(row);
+    if (MaRow.#fitFrame) return;
+    MaRow.#fitFrame = requestAnimationFrame(() => {
+      MaRow.#fitFrame = 0;
+      const rows = [...MaRow.#fitRows];
+      MaRow.#fitRows.clear();
+      const split = rows.map(r => r.#wantsSplit());
+      rows.forEach((r, i) => r.#markSplit(split[i]!));
+    });
+  }
+  static #forgetFit(row: MaRow) {
+    MaRow.#fitRows.delete(row);
+    if (!MaRow.#fitRows.size && MaRow.#fitFrame) { cancelAnimationFrame(MaRow.#fitFrame); MaRow.#fitFrame = 0; }
+  }
+  /* the name changes width when the row or an end control does; measure the wrap on the next frame,
+     after the observer's own delivery, so changing the wrapped style never feeds back into it */
+  #lineMoved = () => { MaRow.#scheduleFit(this); };
+  #markSplit(on: boolean) { if (on !== this.hasAttribute('data-end-split')) on ? this.setAttribute('data-end-split', '') : this.removeAttribute('data-end-split'); }
+  #wantsSplit() {
+    if (!this.isConnected || !this.querySelector(':scope > [slot="end"]')) return false;
+    const q = (s: string) => this.renderRoot.querySelector<HTMLElement>(s);
+    const line = q('.line'), name = q('.name'), end = q('.end');
+    if (!line || !name || !end || getComputedStyle(line).display !== 'flex') return false;
+    return end.getBoundingClientRect().top > name.getBoundingClientRect().top + 1;
+  }
   #observe(stroke: HTMLElement | null) {
     if (stroke === this.#observed) return;
     this.#ro?.disconnect(); this.#observed = stroke; this.#size = ''; this.#moving = false;
@@ -289,9 +346,11 @@ export class MaRow extends LitElement {
       ${this.#moireShown() || this._leaving ? html`<ma-moire part="moire" pattern=${this.moirePattern || nothing} ?leaving=${!this.#moireShown()} @ma-moire-gone=${this.#gone}></ma-moire>` : nothing}
       <ma-status part="state" state=${this.state}></ma-status>
       <span class="id" part="id"><slot name="id"></slot></span>
-      <span class="name" part="name"><slot></slot></span>
+      <span class="line">
+        <span class="name" part="name"><slot @slotchange=${this.#lineMoved}></slot></span>
+        <span class="end" part="end"><slot name="end" @slotchange=${this.#lineMoved}></slot></span>
+      </span>
       <span class=${shown && word ? 'sub' : 'sub wide'} part="sub"><slot name="sub"></slot></span>
-      <span class="end" part="end"><slot name="end"></slot></span>
       <span class="rule" part="rule" aria-hidden="true" ?hidden=${shown && (segmented || !this.#byHand())}></span>
       ${!shown ? nothing
         : segmented ? aria(`bar steps${held ? ' held' : ''}`, Array.from({ length: p.steps }, (_, k) =>

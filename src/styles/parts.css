@@ -317,7 +317,13 @@
   :where(button.ma-id):active:not(:disabled) { transform: none; }
   /* in an <ma-row> the value's line is half a baseline: the button keeps a whole one to aim at */
   :where(ma-row) > :where(button.ma-id) { padding-block: calc(var(--ma-h) / 2); margin-block: calc(var(--ma-h) / -2); }
-  :where(ma-row) > :where(button.ma-id[slot="id"]):focus-visible { outline-offset: -2px; }  /* the id's column clips at its sides */
+  /* an id button wider than the narrow id column wraps inside it, so the value and its ring stay in the column;
+     its own height counts (margin-block 0), so the row grows by whole half-baselines */
+  :where(ma-row) > :where(button.ma-id[slot="id"]:not([data-full][aria-expanded="true"])) { display: inline-block; max-width: 100%; margin-block: 0; white-space: normal; text-align: start; baseline-source: first; }
+  /* a control at the end cannot be cut at a column edge (a button is whole): it and the name take a
+     flex line across the row, and the control wraps onto a line of its own under the name when the
+     two do not fit the first line */
+  :where(ma-row:has(:is(button:not(.ma-id), .ma-btn, ma-button):is([slot="end"], [slot="end"] *))) { --ma-row-line: flex; --ma-row-end-margin: 0px; --ma-row-line-margin: 0px; }
   /* an open id: the full value from data-full, wrapping in place with its first line on the line's
      baseline and a whole line-height per line; its own child elements stay in the DOM, hidden while
      open, and copied's ::after still follows it */
@@ -334,6 +340,7 @@
   /* in an <ma-row> an open id takes a line of its own across the row: the name and end move under
      it, the sub line and its words under them, and the rule last; the row grows by whole half-baselines */
   ma-row:has(> button.ma-id[slot="id"][data-full][aria-expanded="true"], > [slot="id"] button.ma-id[data-full][aria-expanded="true"]) {
+    --ma-row-line-row: 3;
     grid-template-rows: calc(var(--ma-h) / 2) minmax(var(--ma-lh), auto) minmax(var(--ma-lh), auto) minmax(var(--ma-h), auto) auto calc(var(--ma-h) / 2);
   }
   /* an open id with text around it in the sub or name line wraps with that text instead of an ellipsis */
@@ -343,6 +350,20 @@
   }
   ma-row:has(> button.ma-id[slot="id"][data-full][aria-expanded="true"], > [slot="id"] button.ma-id[data-full][aria-expanded="true"])::part(id) {
     grid-column: 2 / -1; grid-row: 2; margin-inline-end: 0;
+  }
+  /* focusing an open id keeps its width and gives its ring room above and below the line, where the
+     open button stands half a baseline past the column's content; the focus room's padding is
+     balanced on its right too */
+  ma-row:has(> button.ma-id[slot="id"][data-full][aria-expanded="true"], > [slot="id"] button.ma-id[data-full][aria-expanded="true"])::part(id):focus-within {
+    margin-inline-end: -6px; padding-block: calc(var(--ma-h) / 2 + 6px); margin-block: calc(var(--ma-h) / -2 - 6px);
+    scroll-padding-block: calc(var(--ma-h) / 2 + 6px);
+  }
+  /* a button directly in id hangs below its column by what it is taller than the line; a focused
+     column's clip box must reach that far to leave the whole button and its ring in view, and the
+     matching negative bottom margin keeps the row and the button where they were */
+  ma-row:has(> :is(button:not(.ma-id), .ma-btn, ma-button)[slot="id"])::part(id):focus-within {
+    padding-block-end: calc(var(--ma-h) * (var(--ma-control) - 2) + 6px);
+    margin-block-end: calc(var(--ma-h) * (2 - var(--ma-control)) - 6px);
   }
   ma-row:has(> button.ma-id[slot="id"][data-full][aria-expanded="true"], > [slot="id"] button.ma-id[data-full][aria-expanded="true"])::part(name),
   ma-row:has(> button.ma-id[slot="id"][data-full][aria-expanded="true"], > [slot="id"] button.ma-id[data-full][aria-expanded="true"])::part(end) { grid-row: 3; }
@@ -357,6 +378,8 @@
   /* but where the row writes under its end (a failed row's reason, a conflict's, "held", "overrun"),
      the end's button takes two baselines of its own, over them */
   :where(ma-row:is([state="failed"], [conflict], [progress-kind="held"], [progress-kind="estimate"])) > :where(button:not(.ma-id), .ma-btn, ma-button):where([slot="end"]) { margin-block-end: calc(var(--ma-h) * (4 - var(--ma-control))); }
+  /* one wrapped under the name has no line to hang from: it stands its own height */
+  :where(ma-row[data-end-split]) > :where(button:not(.ma-id), .ma-btn, ma-button):where([slot="end"]) { margin-block-end: 0px; }
   /* a small gap after every id keeps " copied" off it, in every place and for ids that don't opt in */
   :where(.ma-id[data-ma-copied])::after { content: " copied"; margin-inline-start: .3em; font-family: var(--ma-sans); color: var(--ma-fg-2); text-decoration: none; display: inline-block; }
   :where(.ma-id[data-ma-copied="failed"])::after { content: " not copied"; }

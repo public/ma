@@ -242,8 +242,10 @@ export function checkPage(root: Element = document.body, { floor = 4.5 } = {}): 
        text below the first screen and text scrolled to vertically are measured. 1px allows for layout
        rounding. */
     if (!past && text && rgb(cs.color)[3] > 0 && el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && !el.closest('[data-ma-bleed]')) {
-      const fixed = fixedAt(el), vertical = scrollsVertically(el);
       for (const node of textNodes) {
+        /* a text node slotted into a component sits in its slot first, where the component may clip it */
+        const at = node.assignedSlot ?? el;
+        const fixed = fixedAt(at), vertical = scrollsVertically(at);
         const range = document.createRange(); range.selectNodeContents(node);
         let hit: DOMRect | null = null;
         for (const r of Array.from(range.getClientRects())) {
@@ -256,7 +258,7 @@ export function checkPage(root: Element = document.body, { floor = 4.5 } = {}): 
             const top = r.top + window.scrollY, bottom = r.bottom + window.scrollY;
             if (bottom <= view.top || top >= docHeight) continue;
           }
-          if (hiddenByAncestor(el, r)) continue;
+          if (hiddenByAncestor(at, r)) continue;
           if (r.left <= view.left + 1 || r.right >= view.right - 1) { hit = r; break; }
         }
         if (hit) {

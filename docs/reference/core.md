@@ -872,7 +872,9 @@ ma parts in it for rhythm, like any other. It skips:
   with practically no size (visually hidden or collapsed). Text that merely has to be scrolled
   vertically is still measured, including inside a vertical scroller within a clipping box.
   Overflow on `html`, or on `body` while `html`'s overflow is visible, applies to the window rather
-  than clipping that element's own box.
+  than clipping that element's own box. A text node slotted straight into a component (a direct
+  text child of its host) is measured in its slot, so a box the component draws around the slot
+  clips it for this check too.
 - **Text at the window's edge:** only visible text is measured, using its rendered line boxes, so
   rules, tints and pictures that run to the edge are not flagged; a line counts as touching when its
   line box starts within 1px of the window's left content edge or ends within 1px of its right
