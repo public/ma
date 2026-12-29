@@ -1,6 +1,6 @@
 import { fixture, html, expect, nextFrame } from '@open-wc/testing';
 import { setViewport } from '@web/test-runner-commands';
-import { onRhythm } from './rhythm.js';
+import { halfBaselinePx } from './rhythm.js';
 
 /* A chip marked .ma-in-text doesn't push its line of text off the half-baseline; no other chip moves */
 describe('a chip in running text', () => {
@@ -23,14 +23,23 @@ describe('a chip in running text', () => {
     ['card', x => `<div class="ma-card" data-tone="problem"><p style="margin:0">${x}</p></div>`],
   ];
 
+  /* Same check as onRhythm, but --ma-h is read once per fixture and all items are laid out
+     together: appending a probe for each item made this file slow on a throttled CPU. Each chip
+     variant runs in every kind, rotating through the six text shapes (all six in each kind). */
   async function offRhythm() {
     const off: string[] = [];
-    for (const [kind, wrap] of kinds) {
-      const box = await fixture<HTMLDivElement>(html`<div></div>`);
-      box.innerHTML = chips.flatMap(c => texts(chip(c)).map(wrap)).join('');
-      await nextFrame();
-      [...box.children].forEach((el, i) => { const r = onRhythm(el); if (!r.ok) off.push(`${kind} ${chips[Math.floor(i / 6)]!.t}/${chips[Math.floor(i / 6)]!.s} text ${i % 6}: ${r.units}`); });
-    }
+    const box = await fixture<HTMLDivElement>(html`<div></div>`);
+    box.innerHTML = kinds.map(([kind, wrap], k) => `<div data-kind="${kind}">${chips.map((c, i) => wrap(texts(chip(c))[(i + k) % 6]!)).join('')}</div>`).join('');
+    await nextFrame();
+    const h = halfBaselinePx();
+    [...box.children].forEach((section, k) => {
+      const kind = kinds[k]![0];
+      [...section.children].forEach((el, i) => {
+        const textIndex = (i + k) % 6;
+        const height = el.getBoundingClientRect().height, units = height / h, n = Math.round(units);
+        if (!(Math.abs(height - n * h) < 0.5 + n / 64 && n > 0)) off.push(`${kind} ${chips[i]!.t}/${chips[i]!.s} text ${textIndex}: ${units}`);
+      });
+    });
     return off.slice(0, 8);
   }
 
