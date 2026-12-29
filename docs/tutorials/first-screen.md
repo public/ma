@@ -23,7 +23,7 @@ server:
 mkdir runs-screen
 cd runs-screen
 npm init -y
-echo 'allow-remote=root' > .npmrc
+echo 'allow-remote=root' >> .npmrc
 npm install https://github.com/public/ma/releases/download/v0.1.0/ma-0.1.0.tgz lit
 npm install --save-dev @web/dev-server
 ```

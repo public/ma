@@ -4,36 +4,33 @@
 
 A design system for Lit, built foundation first: one proportional scale, one baseline, one grid,
 three voices, colour by role, and motion only when something happens. Its fonts, colours, scale and
-grid are tokens, so it takes whatever you give it. Components stand on that foundation, and every
-one is tested against it.
+grid are tokens, so it takes whatever you give it, and every component is tested against them.
 
-**Docs:** [docs/README.md](docs/README.md), sorted by what you need: a tutorial, how-to guides,
-reference and explanation. On the web at https://public.github.io/ma/docs/, with the examples and the
-Storybook.
+**Docs:** [docs/README.md](docs/README.md), or on the web with the examples and the Storybook at
+https://public.github.io/ma/docs/.
 
 ## Quick start
 
-```sh
-npm install
-npm run build       # src/ (TypeScript) to dist/: JavaScript and .d.ts types
-npm run serve       # the example pages, with live reload
-npm pack            # builds dist/ and makes ma-<version>.tgz
-```
-
-An app can install the [0.1.0 release](https://github.com/public/ma/releases/tag/v0.1.0).
-In the app, add `allow-remote=root` to `.npmrc` and install the versioned file:
+You need Node.js 22 or later and a recent Chrome, Edge or other Chromium browser. In an empty folder:
 
 ```sh
-npm install https://github.com/public/ma/releases/download/v0.1.0/ma-0.1.0.tgz
+npm init -y
+echo 'allow-remote=root' >> .npmrc
+npm install https://github.com/public/ma/releases/download/v0.1.0/ma-0.1.0.tgz lit
+npm install --save-dev @web/dev-server
 ```
 
-The file holds built JavaScript, styles, fonts and bundled Wet Ink. Keep npm's integrity line in
-the lockfile. For updating or copying ma and running its checks, see
-[Use ma in an app](docs/how-to/use-ma-in-an-app.md).
+The [0.1.0 release](https://github.com/public/ma/releases/tag/v0.1.0) holds ma's built JavaScript,
+styles, fonts and [Wet Ink](https://github.com/public/pen), which draws ma's light ink. Its elements
+are built on `lit`. npm 12 fetches it only with that `.npmrc` line; commit it and the lockfile.
 
-In a page:
+Save this as `index.html`:
 
 ```html
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Runs</title>
 <link rel="stylesheet" href="node_modules/ma/src/ma.css">
 <script type="module">import 'ma/elements/all.js';</script>
 <main class="ma-grid">
@@ -42,23 +39,26 @@ In a page:
 </main>
 ```
 
-[Build your first screen on ma](docs/tutorials/first-screen.md) walks through it properly.
+Run a server that finds `ma` and `lit` in `node_modules`, and open http://localhost:8000/:
 
-**Building a screen with ma**, yourself or with an agent: start at
-[Building with ma](docs/how-to/build-a-screen.md).
+```sh
+npx web-dev-server --node-resolve --watch
+```
+
+[Build your first screen on ma](docs/tutorials/first-screen.md) walks through it properly;
+[Use ma in an app](docs/how-to/use-ma-in-an-app.md) covers updating, copying and checks.
+
+**Building a screen**, yourself or with an agent: [Building with ma](docs/how-to/build-a-screen.md).
 
 ## What is here
 
-- `src/` — the system: `ma.css` and `styles/` (tokens, base, layout, the browser's controls,
-  parts, page transitions), `components/` (classes), `elements/` (registering tags), `core/`
-  (shared controllers). [Reference](docs/README.md#reference-look-something-up).
-- `docs/` — the docs (Markdown) and the example pages.
-- `storybook/` — every part in each of its states.
-- `site/`, `scripts/site.mjs` — the site at https://public.github.io/ma/.
+- `src/` — `ma.css`, `styles/`, `components/`, `elements/` (registering tags) and `core/`.
+  [Reference](docs/README.md#reference-look-something-up).
+- `docs/`, `storybook/` — the docs, the example pages and every part in each of its states.
+- `site/`, `scripts/site.mjs` — the site.
 - `skills/ma-design-review/` — the review every screen on ma clears, as an agent skill.
 - `test/` — rhythm, foundation and component tests (`npm test`).
 
-Developing ma: [docs/how-to/develop-ma.md](docs/how-to/develop-ma.md). Adding to it:
-[docs/how-to/add-a-part-to-ma.md](docs/how-to/add-a-part-to-ma.md).
+[Develop ma](docs/how-to/develop-ma.md) or [add a part to it](docs/how-to/add-a-part-to-ma.md).
 
 Licence: MIT ([LICENSE](LICENSE)). The fonts in `src/fonts` are under the SIL Open Font License 1.1.
