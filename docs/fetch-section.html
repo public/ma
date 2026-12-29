@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-ma-depth="2">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../assets/logos/ma/icon.svg" type="image/svg+xml"><link rel="icon" href="../assets/logos/ma/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="../assets/logos/ma/icon-180.png">
+<title>A section that can't be fetched · ma</title>
+<link rel="stylesheet" href="../src/ma.css">
+<link rel="stylesheet" href="../src/styles/rooms.css">
+<link rel="stylesheet" href="docs.css">
+<script type="importmap">{"imports":{"lit":"../node_modules/lit/index.js","lit/":"../node_modules/lit/","lit-html":"../node_modules/lit-html/lit-html.js","lit-html/":"../node_modules/lit-html/","lit-element/":"../node_modules/lit-element/","@lit/reactive-element":"../node_modules/@lit/reactive-element/reactive-element.js","@lit/reactive-element/":"../node_modules/@lit/reactive-element/"}}</script>
+<script type="module" src="docs.js" blocking="render"></script>
+</head>
+<body>
+<header class="corridor ma-dark" data-ma-corridor><b><a href="../">ma</a></b><nav><a href="index.html">docs</a><a href="rooms.html" aria-current="true">examples</a><a href="reading.html">reading</a><a href="runs.html">runs</a><a href="configure.html">configure</a><a href="parts.html">parts</a><a href="marks.html">marks</a><a href="../storybook/">storybook</a></nav><span><button id="pair">colour pair</button> <button id="structure">structure</button></span></header>
+<main class="ma-grid">
+  <ma-headline size="2" data-ma-title>Deploys</ma-headline>
+  <p class="lede">One section can fail while the rest of the page works. <a href="how-to/say-what-could-not-be-fetched.html">How it works</a></p>
+  <div class="ma-sub ma-docs-gap-1">
+    <div class="ma-filters ma-docs-span" id="server" role="group" aria-label="What the pretend server does">
+      <button class="ma-filter" type="button" value="answers">Server answers</button>
+      <button class="ma-filter" type="button" value="none">Server has nothing</button>
+      <button class="ma-filter" type="button" value="down">Server is down</button>
+      <button class="ma-filter" type="button" id="forget">Start over</button>
+    </div>
+  </div>
+  <section class="ma-sub" aria-labelledby="builds-title">
+    <header class="ma-section-head"><h2 id="builds-title">Builds</h2><span class="ma-n" id="count" hidden></span><span class="ma-chip" id="state" hidden></span></header>
+    <ul class="ma-list" id="list" aria-labelledby="builds-title"></ul>
+    <div class="ma-row-actions ma-docs-span ma-docs-gap-h"><button type="button" id="refresh">Refresh</button></div>
+    <p class="ma-meta-line ma-docs-span ma-docs-gap-h" id="said" role="status"></p>
+  </section>
+  <section class="ma-sub" aria-labelledby="keys-title">
+    <header class="ma-section-head"><h2 id="keys-title">Access keys</h2><span class="ma-n">1</span></header>
+    <ul class="ma-list" aria-labelledby="keys-title">
+      <li><span class="ma-list-id">k-41aa</span><span class="ma-list-name">Read-only key for the dashboard</span>
+        <span class="ma-list-end"><span>ends in 6 days</span></span></li>
+    </ul>
+  </section>
+</main>
+<script type="module" src="fetch-section.page.js"></script>
+</body>
+</html>

@@ -28,6 +28,8 @@ These pages are sorted by what you need them for. New to ma? Start with the tuto
 - [Extend a component](how-to/extend-a-component.md): subclass one and register it under your own
   tag.
 - [Add a part to ma](how-to/add-a-part-to-ma.md): decide it belongs, build it, test it, show it.
+- [Say what couldn't be fetched](how-to/say-what-could-not-be-fetched.md): a section or a whole
+  page, with what still works and how to try again.
 - [Review a screen](how-to/review-a-screen.md): check a screen against ma before you ship it.
 - [Develop ma](how-to/develop-ma.md): install, type check, build, test, the Storybook and the site.
 
@@ -64,4 +66,5 @@ Research notes:
 
 Pages built from ma, to try in a browser (on the site, or with `npm run serve`):
 [reading](reading.html), [runs](runs.html), [configure it live](configure.html),
-[parts](parts.html) and [marks](marks.html). [All of them](rooms.html).
+[parts](parts.html), [marks](marks.html), and a [section](fetch-section.html) or a
+[whole page](fetch-page.html) that can't be fetched. [All of them](rooms.html).

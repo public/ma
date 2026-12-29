@@ -144,3 +144,9 @@ ma-headline { margin-top: var(--ma-lh); }
 .lines .ln { grid-column: var(--ma-row-id); }
 .lines .tx { grid-column: var(--ma-row-wide); min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .lines p[data-state="failed"] { color: var(--ma-a-text); }
+
+/* The whole-page fetch example: its banner is what stays at the top, so the corridor scrolls away. */
+.corridor.ma-docs-still { position: static; }
+/* The mark follows the message, so its appearance cannot move the words. */
+.ma-docs-fetch-banner { display: flex; align-items: baseline; gap: var(--ma-r2); }
+.ma-docs-fetch-banner ma-status { flex: none; }

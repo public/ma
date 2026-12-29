@@ -47,7 +47,9 @@ Design for these first. A screen that follows every rule below but misses one of
    never fills with hand-drawn marks.
 8. **Move only when something happens**, by the motion tokens. Nothing on load or on a timer
    unless something is really happening; frequent actions barely move; keyboard actions never.
-9. **Check it** in a browser at a phone width and a wide one (below), then review it with the
+9. **Say what happens when a fetch fails**, for each section and for the page:
+   [say what couldn't be fetched](say-what-could-not-be-fetched.md).
+10. **Check it** in a browser at a phone width and a wide one (below), then review it with the
    [ma-design-review skill](../../skills/ma-design-review/SKILL.md) before you show it
    ([how to run it](review-a-screen.md)).
 
