@@ -24,6 +24,7 @@ These pages are sorted by what you need them for. New to ma? Start with the tuto
   deliberate break.
 - [Move between pages](how-to/move-between-pages.md): page transitions across documents, and in a
   single-page app.
+- [Keep an open list item in place](how-to/keep-a-list-in-place.md): position and focus across a refresh.
 - [Serve ma under a strict CSP](how-to/serve-under-a-strict-csp.md): no inline script or style.
 - [Extend a component](how-to/extend-a-component.md): subclass one and register it under your own
   tag.

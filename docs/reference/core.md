@@ -14,11 +14,38 @@ modules, and an app's own components can use them too.
 | `ma/core/rooms.js` | `transition`, `doorFor`, `lend`, `directionFrom`, `follow`, `followed`, `through`, `trail`, `Direction` (type) |
 | `ma/core/press.js` | `isInteractive`, `insideInteractive`, `pressLink` |
 | `ma/core/ids.js` | `copyIds`, `copyId`, `COPIED_MS` |
+| `ma/core/stable-list.js` | `keepListPlace`, `StableListOptions` (type) |
 | `ma/core/shared.js` | `base` |
 | `ma/core/noise.js` | `coverage` |
 | `ma/core/events.js` | `timeOf`, `spanOf`, `given`, `TimedEvent` (type) |
 | `ma/core/hand.js` | `mark`, `trace`, `handOf`, `fromPath`, `pressures`, `tickWidth`, `hash`, `prng`, `erf`, `MIN_WIDTH`, and the types `Shape`, `Box`, `Fit`, `Lognormal`, `Sample`, `Trace`, `Plan`, `Hand`, `PathPoint` |
 | `ma/core/ink-renderer.js` | `setInkRenderer`, `inkRenderer`, `rendererFor`, `forcedColors`, `inkFrame`, `inkImage`, `settleOf`, `levelStroke`, `themeOf`, `motionCollapsed`, `useInk`, `forgetInk`, and the types `MaInkRenderer`, `InkMark`, `InkStroke`, `InkSample`, `InkFrame`, `InkPixels`, `InkSvg`, `InkResult`, `InkShown`, `InkKind`, `InkTone`, `InkUser` |
+
+## Keep list place
+
+```ts
+interface StableListOptions {
+  item: HTMLElement;
+  findItem: () => HTMLElement | null;
+  findFocus?: (oldFocus: HTMLElement, newItem: HTMLElement) => HTMLElement | null;
+  fallback?: () => HTMLElement | null;
+  scroller?: HTMLElement | Window | (() => HTMLElement | Window | null);
+}
+function keepListPlace<T>(options: StableListOptions, redraw: () => T | Promise<T>): Promise<T>;
+```
+
+Measures `item`, runs and awaits `redraw`, then finds the same item and corrects the scroll of
+`scroller` (default: the item's window) by the remaining change in viewport position. Pass a getter
+if the scroller may be rebuilt; returning null skips correction. It preserves a focused descendant
+that remains connected, or focuses the replacement from `findFocus`; if the item or control was
+removed, it focuses `fallback` instead. A different active control is left alone, but scrolling is
+still corrected. It follows focus through open shadow roots, not closed roots or frames. A deliberate
+blur to the body cannot be distinguished from focus lost on removal. It restores input or textarea
+selection where supported. Returns the redraw's result, or propagates its error without restoration.
+It has no effect unless called. Scroll limits, overlapping redraws and user scrolling while awaiting
+an asynchronous redraw can prevent the intended result; the caller owns stable keys and open state.
+See [Keep an open list item in place](../how-to/keep-a-list-in-place.md) for a complete example,
+browser research and the fallback contract.
 
 ## define
 
