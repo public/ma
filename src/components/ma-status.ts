@@ -38,9 +38,19 @@ export class MaStatus extends LitElement {
     }
     :host([state="running"]) i {
       width: .8em; height: .8em; border-radius: 50%;
-      background: conic-gradient(var(--ma-live-text, var(--ma-live)) 0 30%, transparent 30%);
-      -webkit-mask: radial-gradient(circle, transparent 45%, #000 47%); mask: radial-gradient(circle, transparent 45%, #000 47%);
+      color: var(--ma-live-text, var(--ma-live));
+      background: conic-gradient(from 225deg, currentColor 0 75%, transparent 75%);
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
       animation: turn var(--ma-spin) linear infinite;
+    }
+    /* Preserve the shapes rather than letting forced colours erase gradients and shadows. */
+    @media (forced-colors: active) {
+      i { forced-color-adjust: none; }
+      :host([state="passed"]) i, :host([state="failed"]) i, :host([state="needs-you"]) i { background: CanvasText; }
+      :host([state="queued"]) i { box-shadow: inset 0 0 0 1.5px CanvasText; }
+      :host([state="skipped"]) i { --c: CanvasText; }
+      :host([state="running"]) i { color: CanvasText; }
     }
     @keyframes turn { to { rotate: 1turn; } }
   `;

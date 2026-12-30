@@ -119,8 +119,9 @@ describe('parts', () => {
       const a = getComputedStyle(m.querySelector('form input')!), b = getComputedStyle(m.querySelector('#out')!);
       for (const p of ['height', 'font', 'boxShadow', 'borderRadius', 'padding', 'backgroundColor'] as const) expect(a[p], p).to.equal(b[p]);
     });
-    it('has no breakpoint of its own: parts.css has no media query', async () => {
-      expect(await (await fetch('/src/styles/parts.css')).text()).to.not.match(/@media/);
+    it('has no viewport breakpoint of its own (forced-colours preferences are not breakpoints)', async () => {
+      const css = await (await fetch('/src/styles/parts.css')).text();
+      expect(css).to.not.match(/@media\s*[^{]*(?:min|max)-(?:width|height)|@media\s*[^{]*\(\s*(?:width|height)\s*[<>=]/i);
     });
   });
 

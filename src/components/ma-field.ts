@@ -62,6 +62,11 @@ export class MaField extends LitElement {
     .msg { margin: 0; min-height: var(--ma-lh); font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); }
     :host([refused]) .msg { color: var(--ma-a-text); }
     input:disabled { background: var(--ma-disabled-bg); color: var(--ma-disabled-fg); box-shadow: inset 0 0 0 1px var(--ma-disabled-edge); cursor: not-allowed; }
+    @media (forced-colors: active) {
+      input { border: 1px solid FieldText; }
+      input:disabled { border-color: GrayText; }
+      input:focus-visible { outline: 2px solid Highlight; outline-offset: 3px; }
+    }
   `];
 
   declare label: string;

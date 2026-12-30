@@ -58,6 +58,7 @@ export class MaButton extends LitElement {
     :host([variant="quiet"]) button:hover:not(:disabled) { background: color-mix(in srgb, var(--ma-b) 14%, transparent); }
     /* disabled, filled or quiet: no wash; a 3:1 edge and a 4.5:1 label, from tokens */
     button:disabled { background: var(--ma-disabled-bg); color: var(--ma-disabled-fg); box-shadow: inset 0 0 0 1.5px var(--ma-disabled-edge); cursor: not-allowed; }
+    @media (forced-colors: active) { button { border: 1px solid ButtonText; } button:disabled { border-color: GrayText; } }
   `];
 
   declare variant: 'quiet' | undefined;
