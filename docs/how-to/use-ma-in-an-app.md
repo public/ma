@@ -5,13 +5,13 @@ offers these; the app decides which it takes.
 
 ## Install it, or copy it
 
-**Install** the [0.1.0 release](https://github.com/public/ma/releases/tag/v0.1.0) with npm.
+**Install** the [0.2.0 release](https://github.com/public/ma/releases/tag/v0.2.0) with npm.
 The versioned tarball includes built JavaScript, styles, fonts, docs, skills, licences and bundled
 Wet Ink; installing it needs no build, git or SSH. Add `allow-remote=root` to the app's `.npmrc`
 and commit that file. npm 12.2.3 refuses URL packages without it; npm 11.20.0 accepts it too.
 
 ```sh
-npm install https://github.com/public/ma/releases/download/v0.1.0/ma-0.1.0.tgz
+npm install https://github.com/public/ma/releases/download/v0.2.0/ma-0.2.0.tgz
 ```
 
 Commit `package-lock.json` and keep the integrity line npm writes for ma: it checks that later
@@ -24,8 +24,8 @@ and their migration notes before updating.
 
 1. Open [ma's releases](https://github.com/public/ma/releases). Read the new release's notes:
    they say what changed, what breaks and what the app needs to change. Choose its versioned
-   `ma-<version>.tgz` asset and copy its download link; don't use a source-code archive. The only
-   release today is [0.1.0](https://github.com/public/ma/releases/tag/v0.1.0).
+   `ma-<version>.tgz` asset and copy its download link; don't use a source-code archive. The latest
+   release is [0.2.0](https://github.com/public/ma/releases/tag/v0.2.0).
 2. In the app, start with `package.json` and `package-lock.json` committed and without uncommitted
    edits. This gives you a known version to return to. Check with:
 
@@ -34,10 +34,10 @@ and their migration notes before updating.
    ```
 
    Install the selected asset using the same npm URL install as above, replacing the URL below
-   with the one you copied. This command uses the real 0.1.0 file until you replace it:
+   with the one you copied. This command uses the real 0.2.0 file until you replace it:
 
    ```sh
-   npm install https://github.com/public/ma/releases/download/v0.1.0/ma-0.1.0.tgz
+   npm install https://github.com/public/ma/releases/download/v0.2.0/ma-0.2.0.tgz
    ```
 
    Keep `.npmrc` and the updated lockfile, including the new integrity line. Apply any app changes

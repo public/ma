@@ -16,11 +16,11 @@ You need Node.js 22 or later and a recent Chrome, Edge or other Chromium browser
 ```sh
 npm init -y
 echo 'allow-remote=root' >> .npmrc
-npm install https://github.com/public/ma/releases/download/v0.1.0/ma-0.1.0.tgz lit
+npm install https://github.com/public/ma/releases/download/v0.2.0/ma-0.2.0.tgz lit
 npm install --save-dev @web/dev-server
 ```
 
-The [0.1.0 release](https://github.com/public/ma/releases/tag/v0.1.0) holds ma's built JavaScript,
+The [0.2.0 release](https://github.com/public/ma/releases/tag/v0.2.0) holds ma's built JavaScript,
 styles, fonts and [Wet Ink](https://github.com/public/pen), which draws ma's light ink. Its elements
 are built on `lit`. npm 12 fetches it only with that `.npmrc` line; commit it and the lockfile.
 

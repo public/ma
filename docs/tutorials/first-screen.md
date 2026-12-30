@@ -11,7 +11,7 @@ You need Node.js 22 or later and a recent Chrome, Edge or other Chromium browser
 
 ## 1. Where ma comes from
 
-ma is available as a [versioned release](https://github.com/public/ma/releases/tag/v0.1.0).
+ma is available as a [versioned release](https://github.com/public/ma/releases/tag/v0.2.0).
 Its tarball already contains the built JavaScript, styles, fonts and bundled Wet Ink.
 
 ## 2. Start a project
@@ -24,7 +24,7 @@ mkdir runs-screen
 cd runs-screen
 npm init -y
 echo 'allow-remote=root' >> .npmrc
-npm install https://github.com/public/ma/releases/download/v0.1.0/ma-0.1.0.tgz lit
+npm install https://github.com/public/ma/releases/download/v0.2.0/ma-0.2.0.tgz lit
 npm install --save-dev @web/dev-server
 ```
 
@@ -32,7 +32,7 @@ The `.npmrc` line permits npm 12 to fetch the URL; commit it and the lockfile, i
 integrity line. npm may warn that ma's install scripts were blocked; no approval is needed because
 `dist/` is already in the release.
 
-`node_modules/ma/` holds ma's stylesheets (`src/`) and compiled components (`dist/`). The 0.1.0 release above also bundles Wet Ink in its nested `node_modules/`; starting in 0.2.0 light ink and its worker live under `dist/ink/vendor/`. See [Light ink](../reference/ink-lite.md#content-security-policy) for serving the current worker. The
+`node_modules/ma/` holds ma's stylesheets (`src/`) and compiled components (`dist/`). The 0.2.0 release bundles light ink and its worker under `dist/ink/vendor/`. See [Light ink](../reference/ink-lite.md#content-security-policy) for serving the current worker. The
 stylesheet is always `node_modules/ma/src/ma.css` for a `<link>`, and `ma/ma.css` for a bundler or
 a CSS `@import` that follows the package's exports.
 
