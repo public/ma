@@ -284,6 +284,9 @@
          <span class="ma-list-sub"><span>main</span><span>3 min 12 s</span></span>
          <span class="ma-row-actions"><button>Rerun</button></span></li></ul> */
   :where(.ma-list) { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; margin: 0; padding: 0; list-style: none; }
+  /* A list of names needs neither the id nor the problem-marker column. The choice is local to
+     this list and its disclosed rows; lists without the attribute keep their existing places. */
+  :where(.ma-list[data-no-id]) { --ma-list-name: var(--ma-list-no-id-name); --ma-list-end: var(--ma-list-no-id-end); --ma-list-sub: var(--ma-list-no-id-sub); --ma-list-actions: var(--ma-list-no-id-actions); --ma-list-end-row: auto; }
   :where(.ma-list) > :where(li) {
     grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; grid-auto-flow: row dense; align-items: start; row-gap: 0;
     padding-block: var(--ma-h); box-shadow: inset 0 1px var(--ma-rule); min-width: 0;
@@ -311,7 +314,23 @@
     content: ""; grid-column: 1; grid-row: 1; align-self: center; justify-self: center; width: .62rem; height: .55rem;
     background: var(--ma-a-text); clip-path: polygon(50% 0, 100% 100%, 0 100%);
   }
+  :where(.ma-list[data-no-id] li[data-tone="problem"])::before { content: none; }
   :where(.ma-list) > :where(li) > :where(.ma-row-actions) { grid-column: var(--ma-list-actions); justify-content: var(--ma-list-actions-justify); }
+
+  /* Native disclosure: the list in details-content inherits the same columns as the first rows. */
+  :where(.ma-list) > :where(li.ma-list-more) { padding: 0; box-shadow: none; }
+  :where(.ma-list-more > details) { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+  :where(.ma-list-more > details > summary), :where(.ma-list-more > a) {
+    grid-column: 1 / -1; padding-block: var(--ma-h); box-shadow: inset 0 1px var(--ma-rule);
+    cursor: pointer; font: var(--ma-weight-medium) var(--ma-size-control) / var(--ma-lh) var(--ma-sans);
+  }
+  :where(.ma-list-more > details > summary, .ma-list-more > a):focus-visible { outline-offset: var(--ma-r1); }
+  :where(.ma-list-more > details)::details-content { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  /* Without ::details-content, reproduce ma-grid's equal content columns inside the wrapper. */
+  @supports not selector(details::details-content) {
+    :where(.ma-list-more > details) { display: block; }
+    :where(.ma-list-more .ma-list) { grid-template-columns: repeat(var(--ma-columns, 12), minmax(0, 1fr)); column-gap: var(--ma-g, 0px); }
+  }
 
   /* Row actions: what can be done to one row (Renew, Revoke, Open), small and quiet so they never
      outweigh what the row says: a chip's height and edge, the same for every action, at the row's

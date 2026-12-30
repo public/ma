@@ -630,6 +630,8 @@ tokens).
 | Selector | Styles |
 |---|---|
 | `.ma-list` | A subgrid across its container, no bullets. |
+| `.ma-list[data-no-id]` | For rows without an id: the name and facts start at the list's edge, and the problem triangle is omitted. Say any important state in words or a labelled shape instead. The places are `--ma-list-no-id-name`, `--ma-list-no-id-end`, `--ma-list-no-id-sub` and `--ma-list-no-id-actions`. Below 20rem the name and end each take the full width. |
+| `.ma-list-more` | A list item containing native `<details><summary>` and a nested `.ma-list`, or a link to a separate page. The nested rows keep the first rows' columns. |
 | `.ma-list > li` | A row: a subgrid, its cells at the top of their line (each starts on a whole half-baseline; a wrapped name, fact or end is 1.5 `--ma-h` a line with a quarter-baseline of padding above and below and rounded up to a whole `--ma-h`), half a baseline above and below, ruled above with 1px of `--ma-rule`. A name and its facts take a quarter-baseline of padding so their first baseline meets the id, state and actions beside them. Cells fill gaps (`grid-auto-flow: row dense`), so the actions sit beside the facts on wide screens. |
 | `.ma-list > li[data-tone="problem"]` | A triangle in `--ma-a-text` in the first column, as `<ma-row>` marks one. |
 | `.ma-list-id` | `--ma-list-id`; the machine voice at `--ma-size-small` in `--ma-fg-2`; exact, never cut or ellipsised: long values wrap anywhere onto `--ma-lh` lines and the cell may reach three quarters of the gutter into the gap beside it. When an id button in it is open, the cell takes the row's columns (`2 / -1`), keeps no reach and shows the id whole: normal wrapping, a `--ma-lh` line each. Under 20rem it takes the row's full width (`2 / -1`). |
@@ -660,6 +662,36 @@ A complete section, head and list together, inside the page's grid:
   </section>
 </main>
 ```
+
+To show a few rows first without a script, put the remaining rows in a nested list inside native
+`details`. The summary is keyboard-operable and reports its expanded state to assistive technology;
+keep its count in the text. If the full list is long, use a link instead. The app supplies the
+count, the first rows and the destination. `data-no-id` is optional and also applies to nested rows.
+
+```html
+<ul class="ma-list" data-no-id>
+  <li><span class="ma-list-name">Shared workspace</span><span class="ma-list-end">4 items</span></li>
+  <!-- up to five rows -->
+  <li class="ma-list-more"><details>
+    <summary>3 more</summary>
+    <ul class="ma-list">
+      <li><span class="ma-list-name">Travel plans</span><span class="ma-list-end">2 items</span></li>
+      <!-- two more rows -->
+    </ul>
+  </details></li>
+</ul>
+<!-- For a long list, use a link as the last item instead: -->
+<ul class="ma-list" data-no-id>
+  <li><span class="ma-list-name">Shared workspace</span></li>
+  <li class="ma-list-more"><a href="/collections">See all collections</a></li>
+</ul>
+```
+
+In browsers without `::details-content`, the nested list recreates ma-grid's equal columns and
+gutters. Keep the list in a `.ma-sub` spanning those columns for that fallback. MDN browser-compat
+data 8.1.14 (30 December 2026) lists `::details-content` from Chromium 131, Firefox 143, and
+Safari 18.4; those version numbers are from the table, not a test of each browser. The disclosure
+and its columns were tested in Chromium 156 only; the older-browser fallback was simulated there.
 
 ### `.ma-row-actions`
 

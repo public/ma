@@ -54,6 +54,7 @@
        gap below a row's state or time when it has actions: none on phones, where actions take
        their own line, and half a baseline on wide screens, where they sit under the state */
     --ma-list-id: 2 / 7; --ma-list-end: 7 / 13; --ma-list-name: 2 / -1; --ma-list-sub: 2 / -1;
+    --ma-list-no-id-name: 1 / 9; --ma-list-no-id-end: 9 / 13; --ma-list-no-id-sub: 1 / -1; --ma-list-no-id-actions: 1 / -1;
     --ma-list-actions: 2 / -1; --ma-list-actions-justify: flex-start; --ma-list-end-gap: 0px;
     /* facts in wrapped pairs (each dt and dd in a div): how many pair columns a dl.ma-facts has.
        1 or 2, 1 everywhere unless an app sets 2 on the dl or an ancestor where its container has
@@ -154,7 +155,7 @@
   /* below the narrowest phone an id and its state cannot share a line: each takes the width,
      the state right under the id and before the name */
   @media (width < 20rem) {
-    :root { --ma-list-id: 2 / -1; --ma-list-end: 2 / -1; --ma-list-end-row: 2; --ma-list-id-reach: 0px; }
+    :root { --ma-list-id: 2 / -1; --ma-list-end: 2 / -1; --ma-list-end-row: 2; --ma-list-id-reach: 0px; --ma-list-no-id-name: 1 / -1; --ma-list-no-id-end: 1 / -1; }
   }
 
   /* the one layout breakpoint: everything that changes in layout on wide screens changes here. (The
@@ -167,6 +168,7 @@
       --ma-break-column: 2 / 12;
       --ma-row-id: 2 / 3; --ma-row-main: 3 / 10; --ma-row-wide: 3 / -1;
       --ma-list-id: 2 / 3; --ma-list-name: 3 / 10; --ma-list-end: 10 / 13; --ma-list-sub: 3 / 10; --ma-list-actions: 10 / 13; --ma-list-actions-justify: flex-end; --ma-list-end-gap: var(--ma-h);
+      --ma-list-no-id-name: 1 / 10; --ma-list-no-id-end: 10 / 13; --ma-list-no-id-sub: 1 / 10; --ma-list-no-id-actions: 10 / 13;
       --ma-form-label: 1 / 3; --ma-form-field: 3 / 10; --ma-form-beside: 1;
       --ma-sheet-inset: 0 calc(100% - 100vw) 0 auto;   /* out over the scrollbar's gutter, to the window's edge */ --ma-sheet-width: 480px; --ma-sheet-height: 100dvh; --ma-sheet-max-height: 100dvh;
       --ma-sheet-radius: 0; --ma-sheet-from: 100% 0; --ma-sheet-footer-lead: auto;

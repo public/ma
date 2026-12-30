@@ -87,6 +87,27 @@ export const List = () => html`<main class="ma-grid" style="padding-block: var(-
   </section>
 </main>`;
 
+const collections = ['Shared workspace', 'Reading room', 'Winter garden', 'Design library', 'Studio notes', 'Travel plans', 'Family recipes', 'Reading list'];
+const collectionRow = (name: string, i: number) => html`<li><span class="ma-list-name">${name}</span><span class="ma-list-end">${i + 1} ${i === 0 ? 'item' : 'items'}</span><span class="ma-list-sub">Updated recently</span></li>`;
+
+/** A list without id or marker columns, with the first five visible and three more in a native disclosure. */
+export const ListWithoutId = () => html`<main class="ma-grid" style="padding-block: var(--ma-lh)"><section class="ma-sub">
+  <header class="ma-section-head"><h2>Collections</h2><span class="ma-n">8</span></header>
+  <ul class="ma-list" data-no-id>
+    ${collections.slice(0, 5).map(collectionRow)}
+    <li class="ma-list-more"><details><summary>3 more</summary><ul class="ma-list">${collections.slice(5).map((name, i) => collectionRow(name, i + 5))}</ul></details></li>
+  </ul>
+</section></main>`;
+
+/** For a longer list, a link to its own page instead of an in-place disclosure. */
+export const ListMoreLink = () => html`<main class="ma-grid" style="padding-block: var(--ma-lh)"><section class="ma-sub">
+  <header class="ma-section-head"><h2>Collections</h2><span class="ma-n">24</span></header>
+  <ul class="ma-list" data-no-id>
+    ${collections.slice(0, 5).map(collectionRow)}
+    <li class="ma-list-more"><a href="#all-collections">See all collections</a></li>
+  </ul>
+</section></main>`;
+
 /* Both sheet stories stand over the same page, so the dimming and the hold can be judged against
    what is behind; the opener is on that page. */
 const sheetStory = (opener: string, busy: boolean) => {
