@@ -705,6 +705,38 @@ describe('ma-row on a narrow screen', () => {
     } finally { host.remove(); }
   });
 
+  for (const width of [320, 390, 1280]) {
+    it(`balances wrapped IDs and widens only a split action's sub line at ${width}`, async () => {
+      await setViewport({ width, height: 1000 });
+      const g = await page(html`
+        <ma-row state="passed"><span slot="id">9fx1c2a</span>Release candidate<span slot="sub">eu-west · asked by the release service yesterday</span><button slot="end" class="ma-quiet">Review deployment</button></ma-row>
+        <ma-row state="passed"><span slot="id">b-9fx1c02e77a4</span>Service update<span slot="sub">eu-west · asked by the release service yesterday</span><span slot="end">2s</span></ma-row>
+        <ma-row state="passed"><button slot="id" class="ma-id">9fx1c2a</button>Update<span slot="sub">eu-west</span><span slot="end">2s</span></ma-row>
+        <ma-row state="passed"><span slot="id">${'x'.repeat(61)}</span>Long value<span slot="sub">eu-west</span><span slot="end">2s</span></ma-row>
+        <ul class="ma-list"><li><span class="ma-list-id">b-9fx1c02e77a4</span><span class="ma-list-name">Service update</span><span class="ma-list-end">2s</span></li></ul>`);
+      await frames();
+      const rows = [...g.querySelectorAll('ma-row')];
+      for (const id of [rows[0]!.querySelector('[slot=id]')!, rows[1]!.querySelector('[slot=id]')!, rows[2]!.querySelector('[slot=id]')!, rows[3]!.querySelector('[slot=id]')!, g.querySelector('.ma-list-id')!]) {
+        const node = id.firstChild!; const lines = new Map<number, number>();
+        for (let i = 0; i < node.textContent!.length; i++) {
+          const r = document.createRange(); r.setStart(node, i); r.setEnd(node, i + 1);
+          const y = Math.round(r.getBoundingClientRect().top); lines.set(y, (lines.get(y) ?? 0) + 1);
+        }
+        if (lines.size > 1) for (const n of lines.values()) expect(n, `${id.textContent} at ${width} has no solitary character`).to.be.at.least(2);
+      }
+      const [action, plain] = rows, actionSub = part(action!, 'sub'), plainSub = part(plain!, 'sub');
+      if (width < 400) {
+        expect(action!.hasAttribute('data-end-split'), 'action wraps').to.be.true;
+        expect(actionSub.getBoundingClientRect().width, 'split facts use full line').to.be.closeTo(part(action!, 'name').getBoundingClientRect().width, 1);
+        expect(actionSub.getBoundingClientRect().width, 'no action leaves the old column').to.be.above(plainSub.getBoundingClientRect().width + 10);
+      } else {
+        expect(action!.hasAttribute('data-end-split')).to.be.false;
+        expect(actionSub.getBoundingClientRect().width).to.be.closeTo(plainSub.getBoundingClientRect().width, 1);
+      }
+      expect(document.documentElement.scrollWidth).to.be.at.most(width);
+    });
+  }
+
   it('leaves a hidden value hidden', async () => {
     const g = await page(html`<ma-row state="passed"><span slot="id" hidden>#1</span>x<div slot="end" hidden>2s</div></ma-row>`);
     for (const slot of ['id', 'end']) expect(getComputedStyle(g.querySelector(`[slot=${slot}]`)!).display).to.equal('none');

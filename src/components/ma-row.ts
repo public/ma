@@ -111,6 +111,11 @@ export class MaRow extends LitElement {
        in any pair of fonts; and not nothing, so a box of the app's that takes it never prints its
        lines over each other. */
     .id, .end { overflow-wrap: anywhere; font: var(--ma-weight-medium) var(--ma-size-control) / var(--ma-lh) var(--ma-sans); }
+    /* Keep an exact id readable across its lines, rather than leaving its last character alone. */
+    .id { word-break: break-all; text-wrap: pretty; }
+    /* Once the action is on its own line, the facts below can use the row's full width. A progress
+       word still occupies their end, so keep the narrower column when one is present. */
+    :host([data-end-split]) .sub.wide { grid-column-end: -1; }
     .id slot { display: inline; font: var(--ma-weight) var(--ma-size-small) / var(--ma-h) var(--ma-mono); }
     /* the end slot's box takes no room of its own: its value or controls sit directly in .end, so
        several controls can form a wrapping line with a gap between them */
