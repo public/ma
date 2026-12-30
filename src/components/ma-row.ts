@@ -2,6 +2,7 @@ import { LitElement, html, css, nothing, isServer } from 'lit';
 import type { PropertyValues } from 'lit';
 import { hexOf } from './ma-mark.js';
 import { ThemeController } from '../core/theme.js';
+import { DprController } from '../core/dpr.js';
 import { hash } from '../core/hand.js';
 import { insideInteractive } from '../core/press.js';
 import { rendererFor, themeOf, inkImage, levelStroke, motionCollapsed, forcedColors, useInk, forgetInk } from '../core/ink-renderer.js';
@@ -198,6 +199,7 @@ export class MaRow extends LitElement {
   #inkFailed = false;
   /* a [mark] stroke follows the page's theme */
   #theme = new ThemeController(this, () => { if (this.renderRoot.querySelector('.stroke')) this.paint(); });
+  #dpr = new DprController(this, () => { if (this.renderRoot.querySelector('.stroke')) this.paint(); });
   #byHand() { return !!this.mark && !!rendererFor(this.renderer) && !this.#inkFailed; }
   /* a conflict that clears keeps its moiré until it has faded; one that comes back takes it back */
   willUpdate() {

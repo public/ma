@@ -1,6 +1,7 @@
 import { LitElement, html, css } from 'lit';
 import { hash } from '../core/hand.js';
 import { ThemeController } from '../core/theme.js';
+import { DprController } from '../core/dpr.js';
 import { rendererFor, themeOf, inkImage, levelStroke, motionCollapsed, forcedColors, useInk, forgetInk } from '../core/ink-renderer.js';
 import type { MaInkRenderer, InkMark, InkStroke } from '../core/ink-renderer.js';
 
@@ -64,6 +65,7 @@ export class MaMark extends LitElement {
       null, none */
   declare renderer: MaInkRenderer | null | undefined;
   #theme = new ThemeController(this, () => this.paint());
+  #dpr = new DprController(this, () => this.paint());
   #gen = 0;
   #flight?: AbortController;
   #ink?: { mark: InkMark; renderer: MaInkRenderer };

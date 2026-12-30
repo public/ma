@@ -7,6 +7,7 @@ import { rendererFor, themeOf, inkFrame, forcedColors, useInk, forgetInk, settle
 import type { MaInkRenderer, InkMark, InkShown } from '../core/ink-renderer.js';
 import { hexOf } from './ma-mark.js';
 import { ThemeController } from '../core/theme.js';
+import { DprController } from '../core/dpr.js';
 
 export type CoachmarkTone = 'person' | 'check';
 interface Drawn { tr: Trace; width: number; hand: ReturnType<typeof handOf>; box: Box }
@@ -112,6 +113,7 @@ export class MaCoachmark extends LitElement {
   #want: number | null = null;
   #failed = false;
   #theme = new ThemeController(this, () => { if (this.#ink) this.#refit(); });
+  #dpr = new DprController(this, () => { if (this.#ink) this.#refit(); });
   inkChanged() { this.#refit(); }
 
   constructor() { super(); this.shape = 'tick'; this.person = ''; this.seed = ''; this.target = null; this.path = null; }
