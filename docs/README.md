@@ -22,6 +22,8 @@ These pages are sorted by what you need them for. New to ma? Start with the tuto
   light and dark, for a page or part of one.
 - [Lay out a page](how-to/lay-out-a-page.md): the grid, subgrids, the two left edges and a
   deliberate break.
+- [Build a mixed form](how-to/build-a-mixed-form.md): a field with native controls, submission
+  and a server refusal.
 - [Move between pages](how-to/move-between-pages.md): page transitions across documents, and in a
   single-page app.
 - [Keep an open list item in place](how-to/keep-a-list-in-place.md): position and focus across a refresh.

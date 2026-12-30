@@ -266,7 +266,9 @@ form.addEventListener('submit', event => {
 `class="ma-form"` lays the form on the page's columns: on a wide screen the field and the button
 start where the run names start, and on a phone they take the whole width. The form takes this
 from ma's tokens, so `app.css` holds only the space between the form and the list. The
-[CSS reference](../reference/css.md#ma-form) shows a form with labels beside their fields.
+[CSS reference](../reference/css.md#ma-form) shows a form with labels beside their fields. For a
+mix of `<ma-field>` and native controls, including a server refusal, see
+[the mixed form example](../how-to/build-a-mixed-form.md).
 
 Try it:
 

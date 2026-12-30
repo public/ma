@@ -37,7 +37,8 @@ Design for these first. A screen that follows every rule below but misses one of
    [`.ma-chip`](../reference/css.md#ma-chip) where one has a state. The form layout (`.ma-form`),
    facts, filters, callouts, the rail, the headline: the
    [component reference](../reference/components.md) and the [CSS reference](../reference/css.md)
-   say what each is for. An app-specific part is built from ma's tokens and parts, in the app.
+   say what each is for; [a mixed form](build-a-mixed-form.md) puts them together. An app-specific part is
+   built from ma's tokens and parts, in the app.
 5. **Give text its voice.** What a person or an agent wrote: the authored serif. The interface:
    the sans. What the machine reports (ids, hashes, timings, counts, requests): the mono.
 6. **Colour by role, with a word and a shape.** Colour A: needs you, or a problem. Colour B:
