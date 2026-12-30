@@ -80,8 +80,9 @@ long explanations belong in the page. Ordinary notices last `toastDuration(text)
 `persistent` keeps any message until dismissed. On an unusually short screen, text that cannot fit
 in the available notice space scrolls, gets a visible scroll cue and receives a keyboard stop; the
 notice becomes persistent so it cannot expire while being read. A replacement while a timed notice has focus is also kept,
-so a notice does not disappear under the person. Hover, focus and a hidden document pause
-a timed notice; the countdown starts after the live region is exposed. `dismiss` clears it and,
+so a notice does not disappear under the person. Hover, focus within the notice and a hidden document
+pause a timed notice; Chromium can make the message text keyboard-focusable on short screens even
+without a scroll cue. The countdown starts after the live region is exposed. `dismiss` clears it and,
 when focus is inside, returns focus to the preceding control or a visible fallback. `destroy` stops
 timers/listeners and removes the children the controller installed. The optional clock supports
 controlled timing; otherwise the browser clock is used.
@@ -94,7 +95,8 @@ notice is still visible after scrolling; it must not be confined to a short head
 not switch back if the sheet has already reopened. `use` moves the same notice without restarting
 its remaining time, clears the old host, and announces it at the new one. A standing notice is
 therefore announced again on a host change. It does not focus it. The browser chooses a dialog's
-first focusable control when it opens; a problem still in the sheet can make Dismiss that control.
+first focusable control when it opens; any notice with Dismiss still in the sheet can make Dismiss that control.
+On a short screen, the notice's message text may be the first focusable control instead, even for a timed notice.
 If closing and reopening in one task, call `use(pageHost)` before reopening, then `use(sheetHost)`,
 or give the intended field `autofocus`.
 

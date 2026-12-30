@@ -54,6 +54,9 @@
     box-shadow: inset 0 1px var(--ma-rule);
   }
   :where(dialog.ma-sheet) > :where(footer) > :where(:not(button, .ma-btn, ma-button)):first-child { margin-inline-end: auto; flex-basis: var(--ma-sheet-footer-lead); }
+  :where(dialog.ma-sheet) > :where(footer) > :where(:is(span[role=status], p[role=status], div[role=status], output):not(.ma-callout):empty):first-child {
+    margin-inline-end: calc(-1 * var(--ma-r2)); flex-basis: auto;
+  }
   :where(dialog.ma-sheet, .ma-sheet-body):focus-visible { outline: 2px solid var(--ma-focus); outline-offset: -2px; }
   @media (forced-colors: active) { :where(dialog.ma-sheet) { border: 1px solid CanvasText; } }
   /* The page behind is held still while a modal sheet is open and until it is gone: no scroll, and no

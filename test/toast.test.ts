@@ -50,6 +50,24 @@ it('pauses the remaining time on hover and focus, and resumes only when both lea
   t.advance(1); expect(n.hidden).to.be.true;
 });
 
+it('pauses a timed notice when Chromium tabs to its text on a short screen', async () => {
+  await setViewport({ width: 320, height: 280 });
+  try {
+    const f = await fixture<HTMLDivElement>(html`<div><div class="ma-toast-host"></div><button>Next</button></div>`);
+    const host = f.querySelector<HTMLElement>('.ma-toast-host')!, button = f.querySelector('button')!;
+    const t = clock(); toast = new Toast([host], host, t); toast.show('Saved'); await announced();
+    const n = notice(host), text = n.querySelector('span')!;
+    expect(close(host).hidden).to.be.true;
+    expect(n.hasAttribute('data-scroll')).to.be.false;
+    button.focus();
+    await sendKeys({ down: 'Shift' }); await sendKeys({ press: 'Tab' }); await sendKeys({ up: 'Shift' });
+    expect(document.activeElement).to.equal(text);
+    t.advance(10000); expect(n.hidden).to.be.false;
+    button.focus(); await Promise.resolve(); t.advance(toastDuration('Saved'));
+    expect(n.hidden).to.be.true;
+  } finally { await setViewport({ width: 800, height: 600 }); }
+});
+
 it('starts timing only after announcement and pauses while the document is hidden', async () => {
   const host = await fixture<HTMLElement>(html`<div class="ma-toast-host"></div>`);
   const t = clock(); toast = new Toast([host], host, t);

@@ -38,7 +38,18 @@ const pauseTransition = async (d: HTMLDialogElement, trigger: () => void | Promi
   }
   await new Promise(r => requestAnimationFrame(r));
   return async () => {
-    for (const a of anims) if (a.playState === 'running' || a.playState === 'paused') a.finish();
+    const root = document.documentElement;
+    const sheetAnims = anims.filter(a => (a.effect as KeyframeEffect | null)?.target !== root);
+    const rootAnims = anims.filter(a => (a.effect as KeyframeEffect | null)?.target === root);
+    const sheetEnd = Math.max(0, ...sheetAnims.filter(a => (a.effect as KeyframeEffect | null)?.target === d)
+      .map(a => Number(a.effect?.getComputedTiming().endTime) || 0));
+    for (const a of sheetAnims) if (a.playState === 'running' || a.playState === 'paused') a.finish();
+    // Advance the page hold only to the instant the sheet finishes, not to the hold's own end.
+    // Finishing the root transitions here hid a hold that lasted longer than the sheet.
+    for (const a of rootAnims) {
+      a.currentTime = sheetEnd;
+      if (sheetEnd < Number(a.effect?.getComputedTiming().endTime)) a.play();
+    }
     await settled(d);
   };
 };
@@ -393,6 +404,22 @@ describe('ma-sheet (native dialog)', () => {
     } finally { app.remove(); }
   });
 
+  it('the transition helper does not finish a page hold that outlasts the sheet', async () => {
+    const app = document.createElement('style');
+    app.textContent = ':root:has(dialog.ma-sheet) { transition: overflow 0s allow-discrete 2s, pointer-events 0s allow-discrete 2s; }';
+    try {
+      const d = await sheet(); d.showModal(); await settled(d);
+      document.head.append(app);
+      const finish = await pauseTransition(d, () => d.close());
+      await finish();
+      expect(getComputedStyle(d).display, 'sheet is gone').to.equal('none');
+      expect(getComputedStyle(document.documentElement).pointerEvents, 'late page hold is not forced finished').to.equal('none');
+    } finally {
+      app.remove();
+      for (const a of document.documentElement.getAnimations()) a.cancel();
+    }
+  });
+
   it('an app\'s own transition on html wins and is not replaced, releasing the page at once', async () => {
     await setViewport({ width: 390, height: 844 });
     const app = document.createElement('style');
@@ -596,6 +623,15 @@ describe('ma-sheet (native dialog)', () => {
         expect(b.right, `last button at the end with count at ${width}`).to.be.closeTo(edge().right, .6);
         wrap.remove();
       }
+      /* An empty live region does not reserve a separate leading row. */
+      {
+        const without = await mount(html`<footer><button class="ma-quiet">Cancel</button><button>Rerun</button></footer>`);
+        const height = without.d.querySelector('footer')!.getBoundingClientRect().height;
+        without.wrap.remove();
+        const withEmpty = await mount(html`<footer><span role="status"></span><button class="ma-quiet">Cancel</button><button>Rerun</button></footer>`);
+        expect(withEmpty.d.querySelector('footer')!.getBoundingClientRect().height, `empty status adds no row at ${width}`).to.be.closeTo(height, .6);
+        withEmpty.wrap.remove();
+      }
       /* a long status wraps first; two buttons still share a top at the end */
       {
         const { d, wrap, edge } = await mount(html`<footer><p role="status" class="ma-callout" data-tone="live">Waiting for a runner to take the run and tell the app when it starts…</p><button class="ma-quiet" id="b1">Cancel</button><button id="b2">Rerun</button></footer>`);
@@ -622,6 +658,40 @@ describe('ma-sheet (native dialog)', () => {
         expect(b.right, `one button at the end at ${width}`).to.be.closeTo(edge().right, .6);
         wrap.remove();
       }
+    }
+    // An empty live status is still exposed, but its flex gap must not wrap the actions.
+    for (const width of [240, 265, 268, 273, 320, 390, 1280]) {
+      await setViewport({ width, height: 900 });
+      const without = await mount(html`<footer><button class="ma-quiet">Cancel</button><button>Rerun</button></footer>`);
+      const baseline = without.d.querySelector('footer')!.getBoundingClientRect().height;
+      without.wrap.remove();
+      for (const status of [html`<span role="status"></span>`, html`<p role="status"></p>`, html`<div role="status"></div>`, html`<output></output>`]) {
+        const withEmpty = await mount(html`<footer>${status}<button class="ma-quiet">Cancel</button><button>Rerun</button></footer>`);
+        const footer = withEmpty.d.querySelector('footer')!, lead = footer.firstElementChild!;
+        expect(getComputedStyle(lead).display, `live region remains rendered at ${width}`).not.to.equal('none');
+        expect(footer.getBoundingClientRect().height, `empty status height at ${width}`).to.be.closeTo(baseline, .6);
+        withEmpty.wrap.remove();
+      }
+    }
+    // :empty also matches replaced and shadow-DOM elements: they must keep their visible gap.
+    for (const width of [390, 1280]) {
+      await setViewport({ width, height: 900 });
+      for (const lead of [
+        html`<progress value="0.4"></progress>`,
+        html`<ma-status state="running"></ma-status>`,
+        html`<p role="status" class="ma-callout" data-tone="live"></p>`,
+      ]) {
+        const { d, wrap, edge } = await mount(html`<footer>${lead}<button class="ma-quiet">Cancel</button><button>Rerun</button></footer>`);
+        const footer = d.querySelector('footer')!, item = footer.firstElementChild!, first = footer.querySelector('button')!;
+        expect(item.getBoundingClientRect().left, `leading item starts at edge at ${width}`).to.be.closeTo(edge().left, .6);
+        if (width === 390) expect(first.getBoundingClientRect().top).to.be.at.least(item.getBoundingClientRect().bottom - .5);
+        else expect(first.getBoundingClientRect().left).to.be.at.least(item.getBoundingClientRect().right + 1);
+        wrap.remove();
+      }
+      const { d, wrap } = await mount(html`<footer><button aria-label="First"></button><button>Rerun</button></footer>`);
+      const footer = d.querySelector('footer')!, [first, second] = [...footer.querySelectorAll('button')];
+      expect(second.getBoundingClientRect().left - first.getBoundingClientRect().right).to.be.closeTo(parseFloat(getComputedStyle(footer).columnGap), .6);
+      wrap.remove();
     }
     /* at 195 the two buttons themselves wrap: each ends the row, with at least --ma-r2 between them */
     await setViewport({ width: 195, height: 422 });

@@ -323,8 +323,10 @@ use `max(--ma-r4, env(safe-area-inset-left/right))` as their side padding, and t
 `max(--ma-h, env(safe-area-inset-bottom))` at the bottom. In the footer, buttons (`button`, `.ma-btn` or `ma-button`) are
 direct children: the footer puts any leading count or status line at the start and the buttons side
 by side at the end with its gap; below `56rem` the leading words take a row of their own so the
-buttons stay together, and at `min-width: 56rem` they share a row when they fit; a wrapper around
-the buttons is one item there and gives its buttons no gap.
+buttons stay together, and at `min-width: 56rem` they share a row when they fit. An empty leading
+`span`, `p` or `div` with `role="status"`, or an empty `output`, does not reserve a row; a
+callout-styled status or one containing whitespace still does. A wrapper around the buttons is one
+item there and gives its buttons no gap.
 
 While a modal sheet is open and until the way out ends, `:root` holds the page still: `overflow:
 hidden` while open and `pointer-events: none` while modal, both released after `--ma-t2` by delayed
