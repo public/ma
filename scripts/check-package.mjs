@@ -552,6 +552,20 @@ console.log('app exports ok');
         failures.push(`publish-release leftover draft was not deleted, then recreated, uploaded and published: ${requestLog.map(r => `${r.method} ${r.path}`).join(' -> ')}`);
       }
 
+      /* A real symlink at package.json, pointing to a valid manifest inside the archive, must be
+         refused by the parser before any release is created or uploaded. */
+      const tLink = makeTarball('0.6.0', 'ma-link-0.6.0.tgz', dir => {
+        const manifest = join(dir, 'package', 'package.json');
+        writeFileSync(join(dir, 'package', 'manifest.json'), pkgText('0.6.0'));
+        rmSync(manifest);
+        symlinkSync('manifest.json', manifest);
+      });
+      resetApi();
+      result = await releaseRun(revs.v060, tLink, tLink.sha);
+      if (result.ok) failures.push('publish-release accepted a tarball with symlinked package.json');
+      mention('symlinked package.json', result.stderr, ['package/package.json', 'not a regular file or directory']);
+      noWrites('symlinked package.json');
+
       /* a tarball that tries to run something: refused, nothing in it runs, no writes */
       const hookRan = join(releaseWork, 'evil-release-hook-ran');
       const tEvil = makeTarball('0.6.0', 'ma-evil-0.6.0.tgz', dir => {

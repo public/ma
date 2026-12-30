@@ -1,6 +1,6 @@
 // Reads an npm pack tarball without running tar or anything in it. Only regular files and
 // directories under package/ are accepted (no .git entry, symlinks or other file types), so a
-// tarball cannot smuggle in a hook, a link or code. Used by both package scripts.
+// tarball cannot smuggle in a hook, a link or code. Used by publish-release.mjs.
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { gunzipSync } from 'node:zlib';
