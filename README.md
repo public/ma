@@ -16,16 +16,20 @@ https://public.github.io/ma/docs/.
 
 ## Quick start
 
-You need Node.js 22 or later and a recent Chrome, Edge or other Chromium browser. In an empty folder:
+You need Node.js 22 or later and a recent Chrome, Edge or other Chromium browser. Open
+[ma's releases](https://github.com/public/ma/releases), choose a release, and copy the download
+link for its `ma-<version>.tgz` asset (not a source archive). In an empty folder, replace the
+placeholder with that URL:
 
 ```sh
 npm init -y
 echo 'allow-remote=root' >> .npmrc
-npm install https://github.com/public/ma/releases/download/v0.2.0/ma-0.2.0.tgz lit
+MA_ASSET_URL='paste-release-asset-URL-here'
+npm install "$MA_ASSET_URL" lit
 npm install --save-dev @web/dev-server
 ```
 
-The [0.2.0 release](https://github.com/public/ma/releases/tag/v0.2.0) holds ma's built JavaScript,
+The release tarball holds ma's built JavaScript,
 styles, fonts and [Wet Ink](https://github.com/public/pen), which draws ma's light ink. Its elements
 are built on `lit`. npm 12 fetches it only with that `.npmrc` line; commit it and the lockfile.
 npm may warn that ma's `prepare` script was blocked: the release already includes `dist/`, so

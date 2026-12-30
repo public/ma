@@ -11,20 +11,22 @@ You need Node.js 22 or later and a recent Chrome, Edge or other Chromium browser
 
 ## 1. Where ma comes from
 
-ma is available as a [versioned release](https://github.com/public/ma/releases/tag/v0.2.0).
+ma is available as a [versioned release](https://github.com/public/ma/releases).
 Its tarball already contains the built JavaScript, styles, fonts and bundled Wet Ink.
 
 ## 2. Start a project
 
-Make the project and install ma, Lit (which ma's components are built on) and a development
-server:
+Choose a release and copy the download link for its `ma-<version>.tgz` asset, not a source
+archive. Make the project and install ma, Lit (which ma's components are built on) and a
+development server, replacing the placeholder with the copied URL:
 
 ```sh
 mkdir runs-screen
 cd runs-screen
 npm init -y
 echo 'allow-remote=root' >> .npmrc
-npm install https://github.com/public/ma/releases/download/v0.2.0/ma-0.2.0.tgz lit
+MA_ASSET_URL='paste-release-asset-URL-here'
+npm install "$MA_ASSET_URL" lit
 npm install --save-dev @web/dev-server
 ```
 
@@ -32,7 +34,7 @@ The `.npmrc` line permits npm 12 to fetch the URL; commit it and the lockfile, i
 integrity line. npm may warn that ma's install scripts were blocked; no approval is needed because
 `dist/` is already in the release.
 
-`node_modules/ma/` holds ma's stylesheets (`src/`) and compiled components (`dist/`). The 0.2.0 release bundles light ink and its worker under `dist/ink/vendor/`. See [Light ink](../reference/ink-lite.md#content-security-policy) for serving the current worker. The
+`node_modules/ma/` holds ma's stylesheets (`src/`) and compiled components (`dist/`). ma bundles light ink and its worker under `dist/ink/vendor/`. See [Light ink](../reference/ink-lite.md#content-security-policy) for serving the current worker. The
 stylesheet is always `node_modules/ma/src/ma.css` for a `<link>`, and `ma/ma.css` for a bundler or
 a CSS `@import` that follows the package's exports.
 
