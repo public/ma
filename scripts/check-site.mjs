@@ -1,10 +1,9 @@
 // The built site (dist-site/, from `npm run site`) works below a path as well as at a host's root:
 // every link of its own is relative and leads to a file that is there,
 // each page carries its CSP before anything the policy governs, and each opts in to view transitions
-// (Chromium logs an error in a page without that, reached from one with it). ma's own pages do so
-// inline too, where a late stylesheet can't be too late for it, under a CSP that allows that style.
+// (Chromium logs an error in a page without that, reached from one with it). Ma's own pages load
+// their opt-in stylesheet immediately after the CSP, without requiring an inline-style exception.
 // A page with a corridor marks its section's link there.
-import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { parse } from 'parse5';
@@ -104,9 +103,11 @@ for (const name of readdirSync(site, { recursive: true })) {
       if (name === 'storybook/index.html') {
         if (!/<style>[^<]*@view-transition\s*\{\s*navigation:\s*auto/.test(text)) found.push(`${name}: does not opt in to view transitions`);
       } else if (!name.startsWith('storybook/')) {
-        const [, policy, style] = text.match(/<head>\s*<meta [^>]*content="([^"]+)">\s*<style>(@view-transition\{navigation:auto\})<\/style>/) ?? [];
-        if (!style) found.push(`${name}: no inline opt-in to view transitions after its CSP`);
-        else if (!policy.includes(`style-src 'self' 'sha256-${createHash('sha256').update(style).digest('base64')}';`)) found.push(`${name}: its CSP does not allow its inline style`);
+        const [, policy, href] = text.match(/<head>\s*<meta [^>]*content="([^"]+)">\s*<link rel="stylesheet" href="([^"]+)">/) ?? [];
+        const expected = relative(dirname(file), join(site, 'view-transition.css')).split('\\').join('/');
+        if (href !== expected) found.push(`${name}: no early view-transition stylesheet after its CSP`);
+        if (!policy || !/(?:^|;)\s*style-src 'self'\s*;/.test(policy)) found.push(`${name}: CSP must allow only same-origin styles`);
+        if ([...markup.matchAll(/<[a-z][^<>]*>/gi)].some(([tag]) => /^<style\b/i.test(tag) || /\sstyle\s*=/i.test(tag))) found.push(`${name}: inline style violates a strict CSP`);
       }
     }
   } else if (name.endsWith('.css')) cssLinks(file, text);
@@ -120,6 +121,10 @@ for (const name of readdirSync(site, { recursive: true })) {
       rootNavigation(file, text);
     }
   }
+}
+const optIn = join(site, 'view-transition.css');
+if (!existsSync(optIn) || !/@view-transition\s*\{\s*navigation:\s*auto\s*;?\s*\}/.test(readFileSync(optIn, 'utf8'))) {
+  found.push('view-transition.css: no opt-in to view transitions');
 }
 for (const page of ['index.html', 'docs/index.html', 'storybook/index.html', 'storybook/iframe.html'])
   if (!existsSync(join(site, page))) found.push(`${page}: missing`);

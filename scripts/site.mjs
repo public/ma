@@ -3,17 +3,15 @@
 // a path (package.json's "homepage"), so its own links are all relative: the same files work at
 // a host's root too.
 //
-// Each page carries a CSP in a meta tag that allows no inline script and, on ma's own pages, one
-// inline style (OPT_IN, by its hash), so the pages' scripts are bundled here (lit included) and the
-// docs' import map, which only the development server needs, is taken out. `--no-storybook` leaves the Storybook out (it needs
-// storybook/node_modules).
+// Each page carries a CSP in a meta tag. Ma's own pages allow no inline scripts or styles, so
+// their scripts are bundled here (lit included) and the docs' development-only import map is
+// removed. `--no-storybook` leaves the Storybook out (it needs storybook/node_modules).
 import { build } from 'esbuild';
 import { marked } from 'marked';
 import GithubSlugger from 'github-slugger';
 import { parseFragment } from 'parse5';
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { join, relative, dirname } from 'node:path';
 
 const root = new URL('..', import.meta.url).pathname;
@@ -21,22 +19,20 @@ const out = join(root, 'dist-site');
 const storybook = !process.argv.includes('--no-storybook');
 const { homepage } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 
-// ma's pages opt in to view transitions in rooms.css, which can arrive after the parser has reached
-// <body>; Chromium then skips the transition. So each page of the built site says it inline too.
-const OPT_IN = '@view-transition{navigation:auto}';
-
 // The policies. A meta tag can't say frame-ancestors, and governs only what comes after it.
 const CSP = {
-  // ma's own pages: no inline script, and no inline style but OPT_IN.
-  pages: `default-src 'self'; script-src 'self'; style-src 'self' 'sha256-${createHash('sha256').update(OPT_IN).digest('base64')}'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'`,
+  // ma's own pages: no inline scripts or styles.
+  pages: "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",
   // Storybook's generated pages carry inline scripts and styles, and frame each other.
   storybook: "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
 };
-function withCsp(html, policy) {
+function withCsp(html, policy, base = '') {
   if (!html.includes('<head>')) throw new Error('site: a page without <head>');
-  // the Storybook's pages opt in through its own head (storybook/.storybook/manager-head.html)
-  const style = policy === CSP.pages ? `\n<style>${OPT_IN}</style>` : '';
-  return html.replace('<head>', `<head>\n<meta http-equiv="Content-Security-Policy" content="${policy}">${style}`);
+  // Fetch the opt-in at the start of the head, before other styles. An external same-origin
+  // stylesheet also works when a server sends a stricter CSP header alongside this meta policy.
+  // Storybook opts in through its own head (storybook/.storybook/manager-head.html).
+  const optIn = policy === CSP.pages ? `\n<link rel="stylesheet" href="${base}view-transition.css">` : '';
+  return html.replace('<head>', `<head>\n<meta http-equiv="Content-Security-Policy" content="${policy}">${optIn}`);
 }
 
 if (!existsSync(join(root, 'dist/elements'))) throw new Error('site: no dist/: run `npm run build` first');
@@ -58,7 +54,7 @@ for (const [from, to] of pages) {
       // the homepage moves up from site/ to the root
       if (!to) html = html.replace(/(\s(?:href|src)=")\.\.\//g, '$1');
       if (/<script(?![^>]*\ssrc=)[^>]*>|\sstyle="/.test(html)) throw new Error(`site: ${from}/${f} has an inline script or style attribute`);
-      writeFileSync(join(out, to, f), withCsp(html, CSP.pages));
+      writeFileSync(join(out, to, f), withCsp(html, CSP.pages, to ? '../' : ''));
     } else if (f.endsWith('.css') || f.endsWith('.svg')) cpSync(join(dir, f), join(out, to, f));
     else if (f.endsWith('.js')) entries.push({ in: join(dir, f), out: join(to, f.replace(/\.js$/, '')) });
   }
@@ -133,7 +129,7 @@ ${marked.parse(md)}</article>
 </main>
 </body>
 </html>
-`, CSP.pages));
+`, CSP.pages, base));
   }
 }
 markdown(join(root, 'docs'));

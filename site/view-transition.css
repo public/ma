@@ -1,0 +1,2 @@
+/* Loaded first on built ma pages so both documents opt in before a cross-page transition. */
+@view-transition { navigation: auto; }

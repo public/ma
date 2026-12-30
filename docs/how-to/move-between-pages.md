@@ -23,8 +23,11 @@ movement means is in [motion](../explanation/motion.md#moving-between-pages).
   <style>@view-transition{navigation:auto}</style>
   ```
 
-  A [strict CSP](serve-under-a-strict-csp.md) allows exactly that text by its hash:
+  A [strict CSP](serve-under-a-strict-csp.md) can allow exactly that text by its hash:
   `style-src 'self' 'sha256-SREix9zPMZHrSuo8zRSjb672r1gsHIh96MJuaZq6iJo='`.
+  Alternatively, put the rule in a same-origin stylesheet linked early in the head; ma's built
+  site does this and does not need an inline-style exception. Test transitions on the browsers
+  and network conditions you support.
 - Reduced motion needs nothing from you: ma's tokens make the transition almost instant.
 
 ## Between separate pages

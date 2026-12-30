@@ -1,6 +1,5 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -8,9 +7,8 @@ import { join, resolve } from 'node:path';
 import { transformSync } from 'esbuild';
 
 const checker = resolve('scripts/check-site.mjs');
-const style = '@view-transition{navigation:auto}';
-const hash = createHash('sha256').update(style).digest('base64');
-const head = `<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'sha256-${hash}';"><style>${style}</style></head>`;
+const headFor = prefix => `<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self';"><link rel="stylesheet" href="${prefix}view-transition.css"></head>`;
+const head = headFor('');
 const storyHead = `<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self';"><style>@view-transition { navigation: auto }</style></head>`;
 
 test('rendered apostrophe heading has the GitHub fragment', () => {
@@ -25,7 +23,8 @@ test('site checker catches missing anchors and root navigation', () => {
     const put = (name, data) => writeFileSync(join(dir, name), data);
     const run = () => spawnSync(process.execPath, [checker], { env: { ...process.env, MA_SITE_DIR: dir }, encoding: 'utf8' });
     put('index.html', `${head}<a href="docs/#agents-skill">link</a><script src="site.js"></script>`);
-    put('docs/index.html', `${head}<h1 id="agents-skill">Agent&#39;s skill</h1>`);
+    put('docs/index.html', `${headFor('../')}<h1 id="agents-skill">Agent&#39;s skill</h1>`);
+    put('view-transition.css', '@view-transition { navigation: auto; }');
     put('storybook/index.html', storyHead); put('storybook/iframe.html', storyHead);
     put('site.js', "location.href='./docs/'");
     let result = run(); assert.equal(result.status, 0, result.stderr);
@@ -43,5 +42,10 @@ test('site checker catches missing anchors and root navigation', () => {
     result = run(); assert.notEqual(result.status, 0); assert.match(result.stderr, /no such anchor.*#known#typo/);
     put('index.html', `${head}<a href="#top">top</a>`);
     result = run(); assert.equal(result.status, 0, result.stderr);
+    put('index.html', `${head.replace('<link rel="stylesheet" href="view-transition.css">', '<style>@view-transition{navigation:auto}</style>')}<a href="#top">top</a>`);
+    result = run(); assert.notEqual(result.status, 0); assert.match(result.stderr, /no early view-transition stylesheet|inline style/);
+    put('index.html', head);
+    put('view-transition.css', 'body { color: black }');
+    result = run(); assert.notEqual(result.status, 0); assert.match(result.stderr, /no opt-in to view transitions/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
