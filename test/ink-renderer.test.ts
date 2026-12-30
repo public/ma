@@ -1,4 +1,4 @@
-import { fixture, html, expect, nextFrame, oneEvent, aTimeout } from '@open-wc/testing';
+import { fixture, html, expect, nextFrame, oneEvent } from '@open-wc/testing';
 import { emulateMedia } from '@web/test-runner-commands';
 import '../src/elements/ma-coachmark.js';
 import '../src/elements/ma-mark.js';
@@ -7,11 +7,22 @@ import type { MaCoachmark } from '../src/components/ma-coachmark.js';
 import type { MaMark } from '../src/components/ma-mark.js';
 import { setInkRenderer, inkRenderer, settleOf, inkImage } from '../src/core/ink-renderer.js';
 import { fake, solid, inked, markOf } from './ink.js';
-import type { InkMark } from '../src/core/ink-renderer.js';
+import type { Fake } from './ink.js';
+import type { InkMark, InkFrame } from '../src/core/ink-renderer.js';
 
 const settled = async (el: MaCoachmark) => { await el.updateComplete; await nextFrame(); await nextFrame(); };
 const canvasOf = (el: Element) => el.shadowRoot!.querySelector('canvas')!;
 const later = <T>(ms: number, v: T) => new Promise<T>(done => setTimeout(() => done(v), ms));
+/* Observe the renderer itself instead of guessing when a layout or transition will reach it. */
+async function nextInk(r: Fake, change: () => void) {
+  const frame = r.frame;
+  try {
+    const seen = new Promise<void>(resolve => {
+      r.frame = (m, f) => { const result = frame(m, f); resolve(); return result; };
+    });
+    change(); await seen;
+  } finally { r.frame = frame; }
+}
 /* matchMedia, with forced colours reported on: the test browser's emulation does not reach it */
 function forcing<T>(run: () => Promise<T>): Promise<T> {
   const real = window.matchMedia;
@@ -119,7 +130,11 @@ describe('ink renderer: ma-coachmark', () => {
     });
     const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="tick" seed="x" .renderer=${r}></ma-coachmark>`);
     await settled(el);
-    await el.draw(); await settled(el);
+    await onFakeFrames(async frame => {
+      const done = el.draw();
+      for (let i = 0; i < 20; i++) await frame(100);
+      await done;
+    });
     /* every frame of the reveal answered the mark's one element: it is the one shown, and the only one */
     expect(r.frames.filter(f => f.mark === r.marks.at(-1)).length).to.be.above(2);
     expect(el.shadowRoot!.querySelectorAll('svg.ink')).to.have.length(1);
@@ -141,8 +156,11 @@ describe('ink renderer: ma-coachmark', () => {
     const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="strike" person="kim" seed="t" .renderer=${r}>tok-rt-7f3a</ma-coachmark>`);
     await settled(el);
     r.frames.length = 0;
-    const ev = oneEvent(el, 'ma-drawn');
-    await el.draw(); await ev;
+    await onFakeFrames(async frame => {
+      const ev = oneEvent(el, 'ma-drawn'), done = el.draw();
+      for (let i = 0; i < 20; i++) await frame(100);
+      await done; await ev;
+    });
     const ts = r.frames.map(f => f.t);
     expect(ts.length).to.be.at.least(4);
     expect(ts[0]).to.equal(0);
@@ -157,12 +175,13 @@ describe('ink renderer: ma-coachmark', () => {
     const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="strike" person="kim" seed="t" .renderer=${r}>tok-rt-7f3a</ma-coachmark>`);
     await settled(el);
     r.frames.length = 0;
-    /* ma's clock reads 100 ms on as the reveal starts, so the next frames' timestamps are older than it */
-    const read = performance.now;
-    performance.now = () => read.call(performance) + 100;
-    let done: Promise<void>;
-    try { done = el.draw(); } finally { performance.now = read; }
-    await done;
+    /* A stale frame timestamp must never drive the reveal below zero. */
+    await onFakeFrames(async frame => {
+      const done = el.draw();
+      await frame(0, -100);
+      for (let i = 0; i < 20; i++) await frame(100);
+      await done;
+    });
     const ts = r.frames.map(f => f.t);
     for (let i = 0; i < ts.length; i++) expect(ts[i]).to.be.at.least(i ? ts[i - 1] : 0);
   });
@@ -172,8 +191,11 @@ describe('ink renderer: ma-coachmark', () => {
     const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="strike" person="kim" seed="t" .renderer=${r}>tok-rt-7f3a</ma-coachmark>`);
     await settled(el);
     r.frames.length = 0;
-    const ev = oneEvent(el, 'ma-drawn');
-    await el.draw(); await ev;
+    await onFakeFrames(async frame => {
+      const ev = oneEvent(el, 'ma-drawn'), done = el.draw();
+      for (let i = 0; i < 30; i++) await frame(50);
+      await done; await ev;
+    });
     const duration = r.marks.at(-1)!.duration;
     /* frames while it settles: past the duration, not final */
     expect(r.frames.some(f => f.t > duration && f.t < duration + .3 && !f.final)).to.be.true;
@@ -190,22 +212,37 @@ describe('ink renderer: ma-coachmark', () => {
   });
 
   it('an asynchronous renderer: one frame at a time, the latest wanted next, late pixels from an old fit dropped', async () => {
-    /* frames still wanted (not aborted) at once: never more than one */
-    const live = new Set<AbortSignal>(); let most = 0;
-    const r = fake(async (m, f) => { live.add(f.signal); most = Math.max(most, [...live].filter(x => !x.aborted).length); await later(30, 0); live.delete(f.signal); solid(f.context, m, f.t); return f.canvas; });
-    const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="under" seed="a" .renderer=${r}>runner-3 is back</ma-coachmark>`);
-    await settled(el); await aTimeout(80);
-    expect(canvasOf(el).hidden).to.be.false;
-    r.frames.length = 0;
-    await el.draw(); await aTimeout(120);
-    expect(most).to.equal(1);
-    expect(r.frames.at(-1)!.final).to.be.true;
-    expect(canvasOf(el).hidden).to.be.false; expect(inked(canvasOf(el))).to.be.true;
-    /* a refit while a frame is out: its mark is released, and the new one's frame is the one shown */
-    el.seed = 'b';
-    await oneEvent(el, 'ma-drawn'); await aTimeout(120);
-    expect(r.released.length).to.be.at.least(1);
-    expect(r.marks.at(-1)).to.not.equal(r.marks[0]);
+    const asked: { mark: InkMark; f: InkFrame; answer: (colour: string) => void }[] = [];
+    const r = fake((mark, f) => new Promise(resolve => asked.push({ mark, f, answer: colour => {
+      f.context.fillStyle = colour; f.context.fillRect(0, 0, mark.width, mark.height); resolve(f.canvas);
+    } })));
+    const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="under" seed="a" .renderer=${fake()}>runner-3 is back</ma-coachmark>`);
+    await settled(el);
+    await onFakeFrames(async frame => {
+      el.renderer = r; await el.updateComplete;
+      asked.at(-1)!.answer('black'); await frame(0);
+      asked.length = 0;
+      void el.draw();
+      const first = asked.at(-1)!;
+      await frame(10); await frame(10);
+      expect(asked.length, 'one renderer request while two later frames are wanted').to.equal(1);
+      first.answer('black'); await frame(0);
+      expect(asked.length, 'one latest request follows the answer').to.equal(2);
+      const old = asked[1];
+      expect(old.f.t, 'latest wanted time, not first queued time').to.be.closeTo(.02, .001);
+      expect(old.f.signal.aborted).to.be.false;
+      el.seed = 'b'; await el.updateComplete;
+      expect(old.f.signal.aborted, 'refit aborts old request').to.be.true;
+      expect(r.released).to.include(old.mark);
+      const fresh = asked.at(-1)!;
+      expect(fresh.mark).to.not.equal(old.mark);
+      fresh.answer('blue'); await frame(0);
+      const canvas = canvasOf(el), pixel = [...canvas.getContext('2d')!.getImageData(0, 0, 1, 1).data];
+      expect(pixel).to.deep.equal([0, 0, 255, 255]);
+      old.answer('red'); await frame(0);
+      expect([...canvas.getContext('2d')!.getImageData(0, 0, 1, 1).data], 'late old pixels cannot replace the new fit').to.deep.equal(pixel);
+      el.remove();
+    });
   });
 
   for (const [name, answer] of failing) {
@@ -223,83 +260,115 @@ describe('ink renderer: ma-coachmark', () => {
     const r = fake((m, f) => { if (++n > 3 && !f.final) throw new Error('a slow frame'); solid(f.context, m, f.t); return f.canvas; });
     const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="loop" person="ola" seed="r-1" .renderer=${r}>#4812</ma-coachmark>`);
     await settled(el);
-    const ev = oneEvent(el, 'ma-drawn');
-    await el.draw(); await ev; await nextFrame();
+    await onFakeFrames(async frame => {
+      const ev = oneEvent(el, 'ma-drawn'), done = el.draw();
+      for (let i = 0; i < 20; i++) await frame(100);
+      await done; await ev;
+    });
     expect(r.frames.length).to.equal(5);
     expect(r.frames.at(-1)!.final).to.be.true;
     expect(canvasOf(el).hidden).to.be.false;
   });
 
   it('a frame that takes longer than the renderer\'s timeout: the mark shows nothing', async () => {
-    let hang = false;
-    const r = fake((m, f) => hang ? new Promise(() => {}) : later(0, undefined).then(() => { solid(f.context, m, f.t); return f.canvas; }), 40);
-    await settled(await fixture<MaCoachmark>(html`<ma-coachmark shape="under" seed="a0" .renderer=${r}>runner-2</ma-coachmark>`));
-    await aTimeout(20);
-    hang = true; r.frames.length = 0;
-    const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="under" seed="a" .renderer=${r}>runner-3 is back</ma-coachmark>`);
-    await settled(el); await aTimeout(90);
-    expect(r.frames.length).to.be.at.least(1);
-    expect(canvasOf(el).hidden).to.be.true;
+    let hang = false, hung: AbortSignal | undefined;
+    const r = fake((m, f) => hang ? (hung = f.signal, new Promise(() => {})) : later(0, undefined).then(() => { solid(f.context, m, f.t); return f.canvas; }), 40);
+    const initial = fake();
+    const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="under" seed="a" .renderer=${initial}>runner-3 is back</ma-coachmark>`);
+    await settled(el);
+    await onFakeClock(async tick => {
+      const warm = Promise.resolve(inkImage(r, initial.marks[0]));
+      await tick(0); expect(await warm).to.contain('data:image/png');
+      hang = true; r.frames.length = 0; el.renderer = r;
+      await el.updateComplete;
+      expect(hung).to.exist; expect(hung!.aborted).to.be.false;
+      await tick(90);
+      expect(hung!.aborted).to.be.true;
+      expect(canvasOf(el).hidden).to.be.true;
+    });
   });
 
-  /* until the renderer has answered everything asked of it. A first drawing asks more than once (a
-     mark is fitted again as it is first observed), and only the last answer is shown, so how long
-     all of it takes depends on the machine */
-  const drained = async (queue: () => Promise<unknown>) => {
-    for (let q; q !== queue();) { q = queue(); await q; await nextFrame(); }
-  };
-
   it('marks queued behind one another are not failed while the renderer goes on answering; then a hung one is', async () => {
-    /* one frame at a time, as a renderer with one worker: six take 360 ms, well over the timeout */
+    /* Start fitted elements before installing the clock; then all renderer waits use virtual time. */
+    const initial = fake();
+    const p = await fixture(html`<div>${[1, 2, 3, 4, 5, 6, 7].map(i => html`<ma-coachmark shape="under" seed=${'q' + i} .renderer=${initial}>runner-${i}</ma-coachmark>`)}</div>`);
+    const all = [...p.querySelectorAll('ma-coachmark')]; await settled(all[6]);
     let queue: Promise<unknown> = Promise.resolve(), hang = false;
     const r = fake((m, f) => hang ? new Promise(() => {}) : queue = queue.then(() => later(60, undefined)).then(() => { solid(f.context, m, f.t); return f.canvas; }), 150);
-    const p = await fixture(html`<div>${[1, 2, 3, 4, 5, 6].map(i => html`<ma-coachmark shape="under" seed=${'q' + i} .renderer=${r}>runner-${i}</ma-coachmark>`)}</div>`);
-    const all = [...p.querySelectorAll('ma-coachmark')];
-    await settled(all[5]);
-    await drained(() => queue);
-    expect(all.map(el => canvasOf(el).hidden)).to.deep.equal(all.map(() => false));
-    hang = true;
-    const el = await fixture<MaCoachmark>(html`<ma-coachmark shape="under" seed="h" .renderer=${r}>runner-7</ma-coachmark>`);
-    await settled(el); await aTimeout(250);
-    expect(canvasOf(el).hidden).to.be.true;
+    await onFakeClock(async tick => {
+      all.slice(0, 6).forEach(el => { canvasOf(el).hidden = true; el.renderer = r; });
+      await Promise.all(all.slice(0, 6).map(el => el.updateComplete));
+      await nextFrame(); await tick(1000);
+      expect(r.frames.length).to.be.at.least(6);
+      expect(all.slice(0, 6).map(el => canvasOf(el).hidden)).to.deep.equal(all.slice(0, 6).map(() => false));
+      hang = true; all[6].renderer = r; await all[6].updateComplete;
+      await tick(250);
+      expect(canvasOf(all[6]).hidden).to.be.true;
+    });
   });
 
   /* one frame at a time, `ms` each, as a renderer with one worker */
   const oneByOne = (ms: number, timeout: number) => {
     let queue: Promise<unknown> = Promise.resolve();
-    const r = fake((m, f) => queue = queue.then(() => later(ms, undefined)).then(() => { solid(f.context, m, f.t); return f.canvas; }), timeout);
-    return { r, queue: () => queue };
+    const signals = new Map<Element, AbortSignal>();
+    const r = fake((m, f) => { signals.set(m.element, f.signal); return queue = queue.then(() => later(ms, undefined)).then(() => { solid(f.context, m, f.t); return f.canvas; }); }, timeout);
+    return { r, signals };
   };
 
   it('answers to frames no longer wanted count too: marks behind removed ones are still shown', async () => {
-    const { r, queue } = oneByOne(60, 150);
-    const p = await fixture(html`<div>${[1, 2, 3, 4, 5, 6].map(i => html`<ma-coachmark shape="under" seed=${'d' + i} .renderer=${r}>runner-${i}</ma-coachmark>`)}</div>`);
-    const all = [...p.querySelectorAll('ma-coachmark')];
-    await settled(all[5]);
-    all.slice(0, 4).forEach(el => el.remove());
-    await drained(queue);
-    expect(all.slice(4).map(el => canvasOf(el).hidden)).to.deep.equal([false, false]);
+    const initial = fake();
+    const p = await fixture(html`<div>${[1, 2, 3, 4, 5, 6].map(i => html`<ma-coachmark shape="under" seed=${'d' + i} .renderer=${initial}>runner-${i}</ma-coachmark>`)}</div>`);
+    const all = [...p.querySelectorAll('ma-coachmark')]; await settled(all[5]);
+    const { r, signals } = oneByOne(60, 150);
+    await onFakeClock(async tick => {
+      const warm = Promise.resolve(inkImage(r, initial.marks[0]));
+      await tick(0); await tick(60);
+      expect(await warm).to.contain('data:image/png');
+      r.frames.length = 0;
+      all.forEach(el => { canvasOf(el).hidden = true; el.renderer = r; });
+      await Promise.all(all.map(el => el.updateComplete));
+      await nextFrame();
+      const removed = all.slice(0, 4).map(el => signals.get(el));
+      expect(removed.every(signal => !!signal && !signal.aborted)).to.be.true;
+      all.slice(0, 4).forEach(el => el.remove());
+      expect(removed.every(signal => signal!.aborted)).to.be.true;
+      await tick(1000);
+      expect(r.frames.length).to.be.at.least(6);
+      expect(all.slice(4).map(el => canvasOf(el).hidden)).to.deep.equal([false, false]);
+    });
   });
 
   it('a first answer that comes well after the timeout loses no mark: the renderer may still be starting', async () => {
     /* as a worker still downloading: nothing is answered for 400 ms, then one frame after another */
-    let queue: Promise<unknown> = later(400, undefined);
-    const r = fake((m, f) => queue = queue.then(() => later(10, undefined)).then(() => { solid(f.context, m, f.t); return f.canvas; }), 100);
-    const p = await fixture(html`<div>${[1, 2, 3].map(i => html`<ma-coachmark shape="under" seed=${'s' + i} .renderer=${r}>runner-${i}</ma-coachmark>`)}</div>`);
-    await aTimeout(900);
-    expect([...p.querySelectorAll('ma-coachmark')].map(el => canvasOf(el).hidden)).to.deep.equal([false, false, false]);
+    const initial = fake();
+    const p = await fixture(html`<div>${[1, 2, 3].map(i => html`<ma-coachmark shape="under" seed=${'s' + i} .renderer=${initial}>runner-${i}</ma-coachmark>`)}</div>`);
+    const all = [...p.querySelectorAll('ma-coachmark')]; await settled(all[2]);
+    await onFakeClock(async tick => {
+      let queue: Promise<unknown> = later(400, undefined);
+      const r = fake((m, f) => queue = queue.then(() => later(10, undefined)).then(() => { solid(f.context, m, f.t); return f.canvas; }), 100);
+      all.forEach(el => { canvasOf(el).hidden = true; el.renderer = r; });
+      await Promise.all(all.map(el => el.updateComplete)); await nextFrame();
+      await tick(399);
+      expect(all.map(el => canvasOf(el).hidden)).to.deep.equal([true, true, true]);
+      await tick(501);
+      expect(all.map(el => canvasOf(el).hidden)).to.deep.equal([false, false, false]);
+    });
   });
 
   it('an answer that is there when a busy page reaches the timer is not lost', async () => {
     const seen = fake();
     await settled(await fixture<MaCoachmark>(html`<ma-coachmark shape="under" seed="b" .renderer=${seen}>runner-1</ma-coachmark>`));
     const r = fake((m, f) => later(120, undefined).then(() => { solid(f.context, m, f.t); return f.canvas; }), 100);
-    await inkImage(r, seen.marks.at(-1)!);   // answered once, so `timeout` is what counts
-    const got = inkImage(r, seen.marks.at(-1)!);
-    /* holds the page past both the timeout and the answer */
-    const until = performance.now() + 250;
-    while (performance.now() < until) ;
-    expect(await got).to.contain('data:image/png');
+    await onFakeClock(async (tick, clock) => {
+      const warm = Promise.resolve(inkImage(r, seen.marks.at(-1)!));
+      await tick(120); expect(await warm).to.contain('data:image/png');
+      const got = Promise.resolve(inkImage(r, seen.marks.at(-1)!));
+      /* Stall delivery past both deadlines, then run watchdog before the already-due answer. */
+      clock.jump(250);
+      expect(await clock.fireNext()).to.equal(100);
+      expect(await clock.fireNext()).to.equal(120);
+      expect(await got).to.contain('data:image/png');
+    });
   });
 
   it('in forced colours the renderer is still asked, told so, and given the system colour', async () => {
@@ -321,7 +390,7 @@ describe('ink renderer: ma-coachmark', () => {
       await settled(el);
       r.frames.length = 0;
       const ev = oneEvent(el, 'ma-drawn');
-      await el.draw(); await ev; await aTimeout(20);
+      await el.draw(); await ev;
       expect(r.marks.at(-1)!.reducedMotion).to.be.true;
       expect(r.frames.length).to.be.at.least(1);
       expect(r.frames.every(f => f.final)).to.be.true;
@@ -410,8 +479,7 @@ describe('ink renderer: ma-mark', () => {
     const w = await fixture(html`<div style="display: none"><p>We <ma-mark .renderer=${r}>build less</ma-mark>.</p></div>`) as HTMLElement;
     const el = w.querySelector('ma-mark')!;
     await painted();
-    w.style.display = '';
-    await aTimeout(100);
+    await nextInk(r, () => { w.style.display = ''; });
     expect(markOf(r, el)!.width).to.be.above(10);
     expect(band(el)).to.match(/^url\(/);
   });
@@ -422,12 +490,10 @@ describe('ink renderer: ma-mark', () => {
     const el = w.querySelector('ma-mark')!;
     await painted();
     const before = markOf(r, el)!;
-    w.style.fontSize = '1.5rem';
-    await aTimeout(100);
+    await nextInk(r, () => { w.style.fontSize = '1.5rem'; });
     const bigger = markOf(r, el)!;
     expect(bigger).to.not.equal(before); expect(bigger.width).to.be.above(before.width);
-    el.textContent = 'build much less than that';
-    await aTimeout(100);
+    await nextInk(r, () => { el.textContent = 'build much less than that'; });
     expect(markOf(r, el)!.width).to.be.above(bigger.width);
   });
 
@@ -462,8 +528,7 @@ describe('ink renderer: ma-row mark', () => {
     const g = await fixture(html`<div class="ma-grid" style="width: 1000px; display: none"><div class="ma-sub" style="grid-column: 2 / -2">
       <ma-row state="running" progress="40" mark .renderer=${r}>fix/retry</ma-row></div></div>`) as HTMLElement;
     await nextFrame(); await nextFrame();
-    g.style.display = '';
-    await aTimeout(100);
+    await nextInk(r, () => { g.style.display = ''; });
     expect(r.marks.length).to.be.at.least(1);
     expect(r.marks.at(-1)!.width).to.be.above(10);
     expect(getComputedStyle(strokeOf(g)).backgroundImage).to.match(/^url\(/);
@@ -496,8 +561,7 @@ describe('ink renderer: ma-row mark', () => {
     const g = await row(r, 20);
     await nextFrame(); await nextFrame();
     const before = r.marks.at(-1)!.width;
-    g.querySelector('ma-row')!.progress = 80;
-    await aTimeout(800);
+    await nextInk(r, () => { g.querySelector('ma-row')!.progress = 80; });
     expect(r.marks.at(-1)!.width).to.be.above(before * 2);
     expect(r.released.length).to.be.at.least(1);
   });
@@ -507,7 +571,7 @@ describe('ink renderer: ma-row mark', () => {
     try {
       const r = fake(async (m, f) => { solid(f.context, m, f.t); return f.canvas; });
       const g = await row(r);
-      await nextFrame(); await nextFrame(); await aTimeout(20);
+      await nextFrame(); await nextFrame();
       expect(r.marks.at(-1)!.reducedMotion).to.be.true;
       expect(getComputedStyle(strokeOf(g)).backgroundImage).to.match(/^url\(/);
     } finally { await emulateMedia({ reducedMotion: 'no-preference' }); }
@@ -545,25 +609,56 @@ describe('ink renderer: ma-row mark', () => {
 });
 
 /* setTimeout and performance.now held by the test, so that a minute passes at once */
-async function onFakeClock(run: (tick: (ms: number) => Promise<void>) => Promise<void>) {
+async function onFakeClock(run: (tick: (ms: number) => Promise<void>, clock: { jump: (ms: number) => void; fireNext: () => Promise<number | undefined> }) => Promise<void>) {
   const set = window.setTimeout, clear = window.clearTimeout, read = performance.now;
-  const timers = new Map<number, { at: number; fn: () => void }>();
+  const timers = new Map<number, { at: number; delay: number; fn: () => void }>();
   let now = performance.now(), id = 1e9;
-  window.setTimeout = ((fn: () => void, ms = 0) => { timers.set(++id, { at: now + ms, fn }); return id; }) as typeof window.setTimeout;
+  window.setTimeout = ((fn: () => void, ms = 0) => { timers.set(++id, { at: now + ms, delay: ms, fn }); return id; }) as typeof window.setTimeout;
   window.clearTimeout = ((n: number) => { if (!timers.delete(n)) clear(n); }) as typeof window.clearTimeout;
   performance.now = () => now;
+  const clock = {
+    jump: (ms: number) => { now += ms; },
+    fireNext: async () => {
+      const next = [...timers].filter(([, t]) => t.at <= now).sort((a, b) => a[1].at - b[1].at)[0];
+      if (!next) return undefined;
+      timers.delete(next[0]); next[1].fn();
+      for (let i = 0; i < 10; i++) await null;
+      return next[1].delay;
+    },
+  };
   const tick = async (ms: number) => {
     const until = now + ms;
     for (;;) {
       const next = [...timers].filter(([, t]) => t.at <= until).sort((a, b) => a[1].at - b[1].at)[0];
       if (!next) break;
-      timers.delete(next[0]); now = next[1].at; next[1].fn();
+      timers.delete(next[0]); now = Math.max(now, next[1].at); next[1].fn();
+      /* Promise reactions can schedule the next renderer answer or cancel a timeout. */
+      for (let i = 0; i < 10; i++) await null;
     }
     now = until;
     for (let i = 0; i < 10; i++) await null;
   };
-  try { await run(tick); }
+  try { await run(tick, clock); }
   finally { window.setTimeout = set; window.clearTimeout = clear; performance.now = read; }
+}
+
+/* Drive reveal frames and the renderer watchdog on the same virtual timeline. */
+async function onFakeFrames(run: (frame: (ms: number, timestampOffset?: number) => Promise<void>) => Promise<void>) {
+  const raf = window.requestAnimationFrame, cancel = window.cancelAnimationFrame;
+  const due = new Map<number, FrameRequestCallback>(); let id = 0;
+  try {
+    await onFakeClock(async tick => {
+      window.requestAnimationFrame = f => { due.set(++id, f); return id; };
+      window.cancelAnimationFrame = n => { due.delete(n); };
+      const frame = async (ms: number, timestampOffset = 0) => {
+        await tick(ms);
+        const callbacks = [...due.values()]; due.clear();
+        callbacks.forEach(f => f(performance.now() + timestampOffset));
+        await tick(0);
+      };
+      await run(frame);
+    });
+  } finally { window.requestAnimationFrame = raf; window.cancelAnimationFrame = cancel; }
 }
 
 describe('a renderer that is slow to start', () => {
