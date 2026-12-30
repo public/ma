@@ -1,5 +1,7 @@
 # Changing ma itself
 
+[OVAL.md](OVAL.md) records the operator's project direction and trade-offs.
+
 This file is for changing ma's own repository. To build a screen with ma, here or in an app, read
 [Building with ma](docs/how-to/build-a-screen.md): what a screen must do, the order to build it in,
 what Alex wants and how to check a page. What ma adds or changes is held to it too.

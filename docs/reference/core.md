@@ -865,10 +865,9 @@ renderer may answer one frame with pixels and the next with SVG.
   shown), a progress stroke when it comes to rest after growing or the row resizes; both on a theme
   or forced-colours change. Their frame is shown as a `data:` URL background (pixels as a PNG, SVG
   as it is), which the [strict CSP](../how-to/serve-under-a-strict-csp.md) already allows.
-- No element asks again when only the device pixel ratio changes (a window moved to another
-  screen, or a zoom that changes no element's size): pixels drawn for the old ratio are scaled, and SVG is drawn again by the browser
-  at the new resolution, its contents as they were made for the old ratio. A refit (a resize, a theme
-  change) asks again at the new ratio.
+- When the browser reports a device-pixel-ratio change, `ma-coachmark`, `ma-mark` and an inked
+  `ma-row` refit their marks at the new ratio, even if their CSS size has not changed. This uses a
+  resolution media query, so it depends on the browser reporting the change.
 
 ### When a renderer fails
 
