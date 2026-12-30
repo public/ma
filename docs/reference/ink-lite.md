@@ -80,30 +80,44 @@ The returned renderer also has `output`, `timings(mark)`, how long the mark's pi
 
 ## Cost
 
-Measured on ma's own light ink before it became Wet Ink's, and not measured again since, so take
-them as a guide: Wet Ink's draws more of each picture's detail, and makes the `'canvas'` output's
-picture in a worker rather than on the main thread. In headless Chrome 158 on a desktop (a GTX 1060 for WebGL; the page itself was rasterised
-and composited in software, which is what headless Chrome does here even with GPU flags), at dpr 1
-and 2, light and dark, on a coachmark's loop (172 by 56 CSS px) and a two-line strike:
+Measured in a wicket box on node **local**, gVisor Linux x86-64, 8 reported CPUs (model unknown),
+Node 26.13.1 and headless Chromium 156, at dpr 1: **software rendering, no graphics card**. Each
+figure is the median and range of five runs on the same node. Times are milliseconds, not a
+prediction for another machine:
 
-| | `'canvas'` | `'svg'` |
-| --- | --- | --- |
-| A mark's picture, main thread | 3 to 6 ms to make, ready in 6 to 15 ms (the filters run on the main thread, drawn into the canvas) | 4 to 7 ms to make and decode; then 3 to 10 ms of raster to show it, off the main thread |
-| A reveal frame, main thread | 0.2 to 0.5 ms (dark), 0.4 to 0.9 ms (light, with the wet ink); 0.5 to 1.5 ms of tasks in all | about 0.1 ms to answer and 0.5 to 0.9 ms of tasks in all (dark); 1 to 1.4 ms to answer and 3 to 5 ms in all, with style and paint (light) |
-| A reveal frame, raster | none: the canvas is shown as it is | 2 to 8 ms (dark), 15 to 60 ms (light): the browser runs the picture's filters again each frame the mask changes |
-| Frame rate during a reveal | 60 fps throughout | 60 fps dark; 23 to 48 fps light |
-| A dpr change with no refit (measured as CSS zoom 2 on a mark drawn at dpr 1) | the pixels are scaled | drawn again at the new resolution, but the picture's grain and edges were made for the old ratio: about as soft as the scaled pixels |
-| Canvases | one kept per mark (and one per stroke for a reveal of several), plus two or three made for each reveal frame | none |
+| Measurement | Light / dark |
+| --- | --- |
+| Cold page to first shown mark | 250 (222–322) / 232 (219–291) |
+| One picture ready, from its request | 145 (127–175) / 129 (117–156) |
+| Main-thread work per reveal frame | 0.98 (0.89–1.09) / 0.50 (0.49–0.55) |
+| 60 marks, first shown | 3,741 (3,224–3,976) / 3,063 (2,959–3,211) |
+| 60 marks, all shown | 5,860 (5,148–6,076) / 4,780 (4,502–4,919) |
+| 60 marks, worker pictures requested | 180 / 180 |
+| Bundled, minified, gzip: main / worker | 12,515 / 8,278 bytes |
 
-A band or a progress stroke is drawn once, still: in `'svg'` it costs a little more on the main
-thread (the SVG is set as a background) and its raster happens off it.
+The page measures 60 real coachmark loops, with their animation collapsed so the finished pictures
+are requested at once. "Shown" waits until ma has put a picture on the canvas and two animation
+frames have passed; it includes page loading, fitting, worker queueing and image decoding. Picture
+ready is the renderer's time for the first shown mark. For the 60-mark page, "all shown" counts the
+first visible picture for each element; a later font-load refit may replace it. Reveal work is a
+separate 100-frame loop on the main thread, including ma's canvas copy; it excludes browser paint and
+worker time. Bundled sizes are measured separately with esbuild and gzip, not by summing source
+files. The probe does not force or detect a rendering backend; verify the browser's backend
+separately before comparing results, especially on a machine with a graphics card. To measure a
+build, run:
 
-So `'canvas'` is the default: in `'svg'`, the browser does not keep the filtered picture of an
-`<image>` as pixels while a mask over it changes, so each reveal frame rasterises the filters again,
-which costs more than the canvas's whole frame (2 to 8 ms a frame for the picture alone, on a dark
-surface), and on a light surface the wet ink draws it again once per wetness, which drops frames.
-GPU raster was not measured. Use `'svg'` where a canvas is not wanted (SVG all the way through) and
-marks are mostly still.
+```sh
+npm run build
+CHROME_PATH=/usr/bin/chromium node scripts/measure-ink-lite.mjs 1
+```
+
+For the table this was repeated five times on the same node. This page asks for 180 worker pictures
+for 60 marks: the initial fit, an identical refit, and a font-load refit after the text's geometry
+changes. The extra pictures are not an indication that every page will make the same number.
+
+`'canvas'` remains the default. `'svg'` avoids a canvas, but the browser may rasterise its filtered
+picture again as the reveal mask changes; its raster work and a real GPU were not measured here.
+Use SVG when a canvas is not wanted and marks are mostly still.
 
 `timeout` is 3000 ms. The pictures are made one after another, and the time starts again as each arrives, so a page
 of many marks fills in as they are made; a mark fails only when light ink has answered nothing for 3000 ms. Before its first answer, which waits for the
