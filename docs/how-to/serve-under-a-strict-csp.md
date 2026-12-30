@@ -24,9 +24,10 @@ ma's site adds one hash to `style-src`, for the inline opt-in to
   `style-src` either. Allow `img-src 'self' data:`.
 - **Light ink's worker from your own origin.** Light ink's canvas output makes its pictures in a
   module worker served beside its code; `script-src 'self'` covers it (or `worker-src 'self'`).
-- **Nothing for the components' styles.** Lit applies component styles as constructable
+- **Nothing for browser-created components' styles.** Lit applies their styles as constructable
   stylesheets, and components set custom properties through `element.style.setProperty()`.
-  Neither is blocked by `style-src 'self'`.
+  Neither is blocked by `style-src 'self'`. [Server-rendered shadow roots](../reference/components.md#server-rendering)
+  instead contain `<style>` elements, which need hashes or linked stylesheets.
 
 What the policy blocks is in your own pages: a `<script>` without `src` (an import map included),
 a `<style>` element and a `style="…"` attribute.

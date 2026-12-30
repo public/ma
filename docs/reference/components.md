@@ -51,6 +51,10 @@ the property is written back to its attribute.
 | `ma-history` | `MaHistory` | `ma/elements/ma-history.js` | `ma/components/ma-history.js` |
 | `ma-tick-rule` | `MaTickRule` | `ma/elements/ma-tick-rule.js` | `ma/components/ma-tick-rule.js` |
 
+## Server rendering
+
+All components can render to declarative shadow DOM with a server renderer such as `@lit-labs/ssr`; ma does not ship one. Until the browser runs their scripts and measures them, `ma-rail`, `ma-history`, `ma-moire`, `ma-band`, `ma-row`, `ma-coachmark` and `ma-mark` show their unmeasured first frame: for example, the band has no dot pattern yet. For an active `ma-term` without `now`, the server's clock sets the date. Server-rendered row, band and term positions use typed CSS `attr()`; a browser without it may show the wrong position until the component runs. `ma-field` renders its inner input's state, but its form value and validity need the browser's `ElementInternals`. Lit's server output places styles in `<style>` elements inside the shadow roots: under a strict CSP, allow their hashes or replace them with `<link>` elements to stylesheets on your origin (see [Serve under a strict CSP](../how-to/serve-under-a-strict-csp.md)). A page with linked shadow styles was tried in Chromium with scripts off; hydration was tried in Chromium, not other browsers.
+
 ## ma-button
 
 Something you can act on: a button whose height is `--ma-control` half-baselines.

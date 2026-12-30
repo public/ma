@@ -95,9 +95,9 @@ controller re-observes the old one on reconnect.
 The hand-written fix (commit `13e7d8c`) is an `isConnected` guard in five places, plus a
 re-observe on reconnect in ma-row and ma-coachmark. All 358 tests pass.
 
-The one real advantage of the controllers is that they skip construction on the server. Five
-elements can't be rendered in Node today because they construct an observer in a class field
-(see 4). Constructing lazily does the same without the package.
+The one real advantage of the controllers was that they skip construction on the server. At the
+time of this research five elements couldn't be rendered in Node because they constructed an
+observer in a class field (see 4). Those observers are now constructed lazily without the package.
 
 **Recommendation:** land the hand-written fix and `test/lifecycle.test.ts`. Add no package.
 Cost: about one hour.
@@ -171,7 +171,12 @@ way ma-row already does (`ma-row.ts:189-192`). All 5 tests pass.
 
 ## 4. Server rendering (`@lit-labs/ssr`) for ma's site: no; the first paint waits for room transitions, not rendering
 
-**Which elements render in Node.** `scripts/ssr-probe.mjs` renders each element with
+**Update:** ma's components now all render in Node, and their unmeasured first frames and semantics
+are covered by `test/ssr/`. Roles and other host state needed on the server are set before rendering;
+form value and validity still need the browser. The figures and limitations below describe the
+original spike, not today's component output. See [Components: server rendering](../../reference/components.md#server-rendering).
+
+**Which elements rendered in Node at the time.** `scripts/ssr-probe.mjs` renders each element with
 `@lit-labs/ssr`:
 
 - 11 of 16 render.
@@ -192,7 +197,8 @@ set something in `updated()` that a server render leaves out (next paragraph).
 - ma-term has no `--at`.
 - ma-field is not synced (`ma-field.ts:104`).
 
-Those would have to move into `render()` or the markup.
+Those were missing from that spike's output. ma now sets the server's host state before rendering;
+`render()` itself cannot set host attributes.
 
 **CSP.** Lit's server output puts each shadow root's styles in a `<style>` element. The site's CSP
 (`style-src 'self'`) refuses them: 2 violations on the homepage, and the headline is unstyled
@@ -254,13 +260,9 @@ alone keeps only 3–4 of 6 arrivals. If it can keep 6 of 6, the rest of the scr
 blocking, with the `:not(:defined)` rule for the headline. Keep such rules in the site, not in
 `ma.css`: an app may define the elements differently. Cost of that investigation: a few hours.
 
-If ma later wants its components to render on a server:
-
-- Construct observers lazily, so all 16 render.
-- Set `role` in `render()`.
-- Decide how styles get past a strict CSP.
-
-That is a design question for apps, not for ma's site.
+The observer and server-state work has since been done without adding a server renderer to ma.
+How to allow the resulting shadow styles through a strict CSP remains an app's choice, not a
+change to ma's site.
 
 ## 5. `@lit/context`: only for the assistance registry, later
 
@@ -323,8 +325,8 @@ No spike: nothing in ma would use it today.
 3. On the site, keep `blocking="render"`. Optionally, find out why a blocking `rooms.js` alone
    keeps only some arrivals. If it can keep them all, the rest of the script stops blocking, with
    `:not(:defined)` rules for the first screen (FCP 3.4 s → 0.9 s at CPU ×4 and 1.6 Mbit/s).
-4. Construct observers lazily in the 5 elements that can't load in Node. It is cheap, and it keeps
-   server rendering possible for apps later.
+4. Done: construct observers lazily so all 16 elements can render in Node; a separate Node test
+   now checks them.
 5. When the assistance package starts, give its context registry the context protocol
    (`@lit/context` in that package, not in ma).
 
