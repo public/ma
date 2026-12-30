@@ -53,10 +53,10 @@ Design for these first. A screen that follows every rule below but misses one of
    [ma-design-review skill](../../skills/ma-design-review/SKILL.md) before you show it
    ([how to run it](review-a-screen.md)).
 
-## What Alex, who owns ma, wants and doesn't
+## Principles to apply
 
 - **Remove before adding.** Answer a problem by deleting something or changing a value before
-  inventing a mechanism. Every round that added mechanisms was rejected.
+  inventing a mechanism.
 - **Every shape, size, position and gap carries meaning.** Geometry that means nothing goes.
 - **No islands.** Content sits on the page in ruled sections, not floating rounded boxes with
   shadows; only a panel inside a section, or something over the page, gets a surface.
@@ -75,7 +75,7 @@ Design for these first. A screen that follows every rule below but misses one of
   badge or animation is for a problem, something running, or something that needs someone.
 - **Copy about the person's task,** literally: not how the page is built, not hype.
 
-## Failures seen so far
+## Common mistakes to avoid
 
 - **Repaint, not rebuild:** an app's own classes given ma's colours, keeping its own grid, cards,
   spacing and buttons. The fix is ma's grid and parts in the templates, and the old CSS deleted.

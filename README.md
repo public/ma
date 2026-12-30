@@ -2,9 +2,14 @@
 
 # ma
 
-A design system for Lit, built foundation first: one proportional scale, one baseline, one grid,
-three voices, colour by role, and motion only when something happens. Its fonts, colours, scale and
-grid are tokens, so it takes whatever you give it, and every component is tested against them.
+ma is a design system for people building Lit apps, especially screens where people make
+decisions about a running system. It provides a proportional scale, baseline, grid, components,
+colour by role and motion that responds to events. Its fonts, colours, scale and grid are tokens
+an app can configure. [See the runs screen](https://public.github.io/ma/docs/runs.html) for an
+example.
+
+ma is early software (0.x); check the release notes when updating because APIs may change. Its
+automated browser tests run in Chromium.
 
 **Docs:** [docs/README.md](docs/README.md), or on the web with the examples and the Storybook at
 https://public.github.io/ma/docs/.
@@ -23,6 +28,8 @@ npm install --save-dev @web/dev-server
 The [0.2.0 release](https://github.com/public/ma/releases/tag/v0.2.0) holds ma's built JavaScript,
 styles, fonts and [Wet Ink](https://github.com/public/pen), which draws ma's light ink. Its elements
 are built on `lit`. npm 12 fetches it only with that `.npmrc` line; commit it and the lockfile.
+npm may warn that ma's `prepare` script was blocked: the release already includes `dist/`, so
+you do not need to approve or run that script.
 
 **Updating from 0.2.0?** Its bundled update guide contains an old command that downgrades ma to
 0.1.0. Use the [current online update guide](https://public.github.io/ma/docs/how-to/use-ma-in-an-app.html#update-an-installed-release), not the bundled command.
