@@ -85,7 +85,10 @@ Design for these first. A screen that follows every rule below but misses one of
 - **A third left edge**, or something placed past the section edge and clipped at the window.
 - **Colour on paragraphs, small text stacked, stretched tiles, mixed control styles, pills and
   count badges, effects on small text, decoration added as flair.**
-- **Type that breaks at one size:** check every screen at a phone width, not only wide.
+- **Type that breaks at one size:** check every screen at a phone width, not only wide. If a button
+  label can be longer than the available width (including at 200% phone zoom), opt in to wrapping
+  with `.ma-wrap` on a native button or `.ma-btn`, or `wrap` on `<ma-button>`. Short labels with
+  room stay on one line; the default remains one line so existing actions don't change unexpectedly.
 
 ## Checking a page
 

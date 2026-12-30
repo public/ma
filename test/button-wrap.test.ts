@@ -1,6 +1,7 @@
 import { fixture, html, expect, nextFrame } from '@open-wc/testing';
 import '../src/elements/ma-button.js';
 import { onRhythm } from './rhythm.js';
+import { sendKeys, setViewport } from '@web/test-runner-commands';
 
 /* A button's label is one line, unless the app marks it: .ma-wrap on a native button, wrap on
    <ma-button>. A marked one wraps inside its container, on whole half-baselines */
@@ -78,6 +79,42 @@ describe('a button label that may wrap', () => {
       expect(rect(box.querySelector('svg')!).width).to.equal(16);
     });
   }
+
+  it('the documented opt-in fits long actions at 195 CSS px and keeps keyboard focus visible', async () => {
+    await setViewport({ width: 195, height: 800 });
+    try {
+      const box = await fixture<HTMLDivElement>(html`<main class="ma-grid">
+        <div class="ma-form-actions">
+          <button class="ma-wrap">Rerun every failed job on this runner</button>
+          <ma-button wrap>Rerun every failed job on this runner</ma-button>
+          <button class="ma-wrap">Cancel</button>
+        </div>
+      </main>`);
+      await nextFrame();
+      expect(document.documentElement.scrollWidth).to.be.at.most(document.documentElement.clientWidth);
+      const buttons = box.querySelectorAll('button, ma-button');
+      for (const el of buttons) expect(drawn(el).scrollWidth).to.be.at.most(Math.ceil(rect(drawn(el)).width));
+      expect(lines(buttons[0])).to.be.greaterThan(oneLine);
+      expect(lines(drawn(buttons[1]))).to.be.greaterThan(oneLine);
+      expect(lines(buttons[2])).to.equal(oneLine);
+      /* Start before the actions, then use keyboard navigation rather than simulated focus. */
+      const start = document.createElement('button'); start.textContent = 'Start';
+      box.prepend(start); start.focus();
+      try {
+        for (const host of buttons) {
+          await sendKeys({ press: 'Tab' });
+          const target = drawn(host), style = getComputedStyle(target), bounds = rect(target);
+          expect(target.matches(':focus-visible'), 'keyboard focus').to.be.true;
+          expect(style.outlineStyle, 'visible outline').not.to.equal('none');
+          expect(parseFloat(style.outlineWidth)).to.be.greaterThan(0);
+          expect(bounds.left).to.be.at.least(0);
+          expect(bounds.right).to.be.at.most(document.documentElement.clientWidth);
+          expect(bounds.top).to.be.at.least(0);
+          expect(bounds.bottom).to.be.at.most(window.innerHeight);
+        }
+      } finally { start.remove(); }
+    } finally { await setViewport({ width: 800, height: 600 }); }
+  });
 
   it('the property marks an ma-button as the attribute does', async () => {
     const el = await fixture<HTMLElement & { wrap: boolean; updateComplete: Promise<boolean> }>(html`<ma-button>${long}</ma-button>`);
