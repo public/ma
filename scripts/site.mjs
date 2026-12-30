@@ -134,6 +134,8 @@ ${marked.parse(md)}</article>
 }
 markdown(join(root, 'docs'));
 markdown(join(root, 'skills'));   // the docs link the review skill: /skills/…
+// The skill credits impeccable's licence "beside this file"; keep it beside the rendered page too.
+cpSync(join(root, 'skills/ma-design-review/LICENSE-impeccable'), join(out, 'skills/ma-design-review/LICENSE-impeccable'));
 
 if (storybook) {
   execFileSync('npm', ['run', 'build', '--', '--quiet'], { cwd: join(root, 'storybook'), stdio: 'inherit' });

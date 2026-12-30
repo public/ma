@@ -16,6 +16,13 @@ test('rendered apostrophe heading has the GitHub fragment', () => {
   assert.match(html, /id="show-the-skill-in-an-agents-skill-list"/);
 });
 
+test('the skill page carries impeccable’s licence beside it, unchanged', () => {
+  const dir = 'skills/ma-design-review';
+  const html = readFileSync(join('dist-site', dir, 'SKILL.html'), 'utf8');
+  assert.match(html, /LICENSE-impeccable.*beside this file/s);
+  assert.deepEqual(readFileSync(join('dist-site', dir, 'LICENSE-impeccable')), readFileSync(join(dir, 'LICENSE-impeccable')));
+});
+
 test('site checker catches missing anchors and root navigation', () => {
   const dir = mkdtempSync(join(tmpdir(), 'ma-site-check-'));
   try {
