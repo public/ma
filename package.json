@@ -1,6 +1,6 @@
 {
   "name": "ma",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A rhythm-first design system for Lit: one grid, one baseline, motion that means something.",
   "homepage": "https://public.github.io/ma/",
   "scripts": {
