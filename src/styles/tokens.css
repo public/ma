@@ -74,6 +74,8 @@
     /* the sheet: a bottom sheet on phones, a full-height panel at the right on wide screens */
     --ma-sheet-inset: auto 0 0 0; --ma-sheet-width: 100%; --ma-sheet-height: auto; --ma-sheet-max-height: 85dvh;
     --ma-sheet-radius: var(--ma-r4) var(--ma-r4) 0 0; --ma-sheet-from: 0 100%; --ma-sheet-footer-lead: 100%;
+    /* toast hosts are in flow by default; an app can choose its own safe placement */
+    --ma-toast-position: static; --ma-toast-inset: auto;
     /* the place nav: a bar at the bottom, in reach of the thumb, on phones; in the top bar on wide screens */
     --ma-nav-position: fixed; --ma-nav-inset: auto 0 0 0; --ma-nav-justify: space-around; --ma-nav-gap: 0; --ma-nav-pad: 0; --ma-nav-wrap: wrap;
     /* a heading's history field (<ma-history>): a one-line band under the heading on phones, where

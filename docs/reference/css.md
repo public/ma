@@ -48,6 +48,45 @@ selectors written after the `:where()` add specificity: for example
 `:root:has(dialog.ma-sheet…)` rules are not wrapped. `base.css`, `layout.css`, `tokens.css` and
 `rooms.css` use plain selectors.
 
+## Toast
+
+`.ma-toast-host` is an empty, app-placed home for one notice. The `Toast` controller in
+[`ma/core/toast.js`](core.md#toast) creates its live regions and `.ma-toast` inside the host. The
+host is in flow by default. For a page that scrolls, put it directly after the header in the page's
+scrolling container, with `--ma-toast-position: sticky; --ma-toast-inset: 0 auto auto`: a host inside
+a short header cannot remain visible as the page scrolls. The app owns placement and must keep
+usable navigation and focused controls visible.
+
+For a modal sheet, put a second host **inside its header** and tell the controller which host is
+active when opening or closing it. A popover outside a modal may look above it but remains inert.
+If a page sets a positioned host globally, override its placement tokens in the sheet so the modal
+host remains in flow. The in-flow host can occupy the rectangle of a page navigation bar already
+hidden and inert behind a modal; it must not cover usable navigation. It takes space in the sheet rather than covering its
+field. The app must keep the field and dismiss button reachable, including on a short phone sheet.
+No toast animation is added, including under reduced motion.
+
+A `role="status"` region announces ordinary text; a `role="alert"` region announces a problem.
+Both are installed empty up front. Only a problem or explicitly persistent message has a Dismiss
+button; timed notices contain no action. Problems and persistent messages never expire. The
+controller pauses a timed notice while hovered, focused or the document is hidden, and does not focus
+it on show. It preserves a focused control's place when possible and returns focus after a focused
+Dismiss button is used. On a very short screen a long message may need to scroll: it gets a visible
+scroll cue, can receive keyboard focus, and stays until dismissed. The `20rem` height guard reserves
+space for the sheet body on unusually short screens, not a change in page layout at normal sizes.
+An engine without CSS `round()` keeps the eight-line limit even on very short screens, so check the
+sheet in the browsers you support. Messages over 80 characters are refused; show a longer explanation
+in the page.
+For information that belongs to a section or must remain beside its context, prefer a line in the
+page rather than a toast. See the core reference for setup, modal switching,
+and the limits of screen-reader testing.
+
+| Selector | Styles |
+|---|---|
+| `.ma-toast-host` | Host placement via `--ma-toast-position` and `--ma-toast-inset`. |
+| `.ma-toast-live` | Visually hidden, still exposed to assistive technology. |
+| `.ma-toast` | Full-width, ruled notice with wrapped plain text; hidden when `[hidden]`. |
+| `.ma-toast[data-problem]` | Adds a problem triangle as well as the message. |
+
 ## Fonts
 
 `fonts.css` self-hosts one typeface family in three cuts, one for each voice, all with

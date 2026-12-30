@@ -1,5 +1,6 @@
 import { html } from 'lit';
 import type { TemplateResult } from 'lit';
+import { Toast as ToastController } from '../../src/core/toast.js';
 
 export default { title: 'Parts' };
 const frame = (body: TemplateResult) => html`<main class="ma-grid" style="padding-block: var(--ma-lh)"><div style="grid-column: 2 / -2">${body}</div></main>`;
@@ -165,6 +166,31 @@ export const Sheet = () => sheetStory('Open the sheet', false);
     fade would take live text, chips and disabled controls under 4.5:1 in light). The footer's
     `role="status"` line, outside the busy body, names what it waits for with the running shape. */
 export const SheetBusy = () => sheetStory('Open busy', true);
+
+/** One notice in the page header or inside the active sheet. A problem stays until dismissed;
+    closing or reopening the sheet moves the same notice, without moving focus when it is shown. */
+export const Toast = () => {
+  const page = document.createElement('main');
+  page.className = 'ma-grid';
+  page.innerHTML = `<div style="grid-column:2/-2;padding-block:var(--ma-lh)">
+    <header><h2>Model settings</h2></header>
+    <div class="ma-toast-host" data-page style="--ma-toast-position:sticky;--ma-toast-inset:0 auto auto"></div>
+    <p style="margin-block:var(--ma-h)">Settings stay available while the page refreshes.</p>
+    <div class="ma-row-actions" style="margin-bottom:var(--ma-lh)"><button data-saved>Show saved</button><button data-problem>Show problem</button><button data-open>Open settings</button></div>
+    <dialog class="ma-sheet" aria-labelledby="toast-sheet-title"><header><h2 id="toast-sheet-title">Update limits</h2><div class="ma-toast-host" data-sheet></div></header>
+      <div class="ma-sheet-body"><label class="ma-label">Limit<input value="4000"></label><p style="margin-block:var(--ma-h)">Set a limit for this workspace.</p><button data-sheet-problem>Show problem</button></div>
+      <footer><button data-close>Close</button></footer></dialog>
+    <nav class="ma-nav" aria-label="Places"><a href="#settings" aria-current="page">Settings</a><a href="#activity">Activity</a></nav></div>`;
+  const $ = <T extends Element>(selector: string) => page.querySelector<T>(selector)!;
+  const pageHost = $<HTMLElement>('[data-page]'), sheetHost = $<HTMLElement>('[data-sheet]'), dialog = $<HTMLDialogElement>('dialog');
+  const notices = new ToastController([pageHost, sheetHost], pageHost);
+  $('[data-saved]').addEventListener('click', () => notices.show('Settings saved.'));
+  for (const button of page.querySelectorAll('[data-problem], [data-sheet-problem]')) button.addEventListener('click', () => notices.show('The settings could not be saved. Check your connection and try again.', { problem: true }));
+  $('[data-open]').addEventListener('click', () => { dialog.showModal(); notices.use(sheetHost); });
+  $('[data-close]').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => { if (!dialog.open) notices.use(pageHost); });
+  return page;
+};
 
 /** A form on the page's columns: labels above their fields on a phone, beside them on a wide screen, the
     fields from where row names start. A label that wraps, a textarea, a checkbox, an ma-field and the actions. */

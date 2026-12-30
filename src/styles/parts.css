@@ -70,6 +70,42 @@
   :root:has(dialog.ma-sheet[open]) { overflow: hidden; transition: overflow 0s allow-discrete 0s; }
   :root:has(dialog.ma-sheet:modal) { pointer-events: none; transition: pointer-events 0s allow-discrete 0s; }
 
+  /* One app-placed toast host, normally in flow at a header edge. A host inside an open modal
+     belongs inside its header, not in an external popover (which the browser makes inert). */
+  :where(.ma-toast-host) { position: var(--ma-toast-position); inset: var(--ma-toast-inset); z-index: 1; }
+  :where(.ma-toast-fallback):focus-visible { outline: 2px solid var(--ma-focus); outline-offset: 3px; }
+  :where(.ma-toast-live) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :where(.ma-toast) {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--ma-h) var(--ma-r2); padding: var(--ma-h) 0;
+    padding-block: clamp(calc(var(--ma-h) / 2), round(down, calc(100vh - 20rem + var(--ma-h) / 2), calc(var(--ma-h) / 2)), var(--ma-h));
+    background: var(--ma-bg); color: var(--ma-fg); box-shadow: inset 0 -1px var(--ma-rule);
+    font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-sans);
+  }
+  :where(.ma-toast[hidden], .ma-toast [hidden]) { display: none; }
+  :where(.ma-toast) > :where(span) {
+    flex: 1 1 0; min-width: 0; max-height: calc(var(--ma-lh) * 8); overflow: auto; overflow-wrap: anywhere;
+    max-height: clamp(var(--ma-lh), round(down, calc(100vh - 20rem + var(--ma-lh)), var(--ma-lh)), calc(var(--ma-lh) * 8));
+  }
+  :where(.ma-toast[data-long]) > :where(span) {
+    flex-basis: 12rem;
+    flex-basis: clamp(0px, round(up, calc(100vh - 20rem), 12rem), 12rem);
+  }
+  :where(.ma-toast) > :where(span):focus-visible { outline: 2px solid var(--ma-focus); outline-offset: 3px; }
+  :where(.ma-toast) > :where(button) {
+    order: 2; margin-inline-start: auto; min-height: calc(var(--ma-h) * var(--ma-control)); height: auto;
+    padding-inline: var(--ma-r2); background: transparent; color: var(--ma-fg); font-weight: var(--ma-weight-medium);
+  }
+  :where(.ma-toast) > :where(button):hover:not(:disabled) { background: var(--ma-raised); }
+  :where(.ma-toast[data-scroll]) > :where(span) { box-shadow: inset 0 -1px var(--ma-rule); }
+  :where(.ma-toast[data-scroll])::after { content: "Scroll ↓"; order: 1; white-space: nowrap; font-size: var(--ma-size-micro); }
+  :where(.ma-toast[data-problem]) > :where(span)::before { content: "▲ "; color: var(--ma-a-text); }
+  :where(dialog.ma-sheet) :where(.ma-toast) {
+    margin-left: calc(-1 * max(var(--ma-r4), env(safe-area-inset-left)));
+    margin-right: calc(-1 * max(var(--ma-r4), env(safe-area-inset-right)));
+    padding-left: max(var(--ma-r4), env(safe-area-inset-left));
+    padding-right: max(var(--ma-r4), env(safe-area-inset-right));
+  }
+
   /* A form on the page's columns: a subgrid, so it takes its container's columns and places its
      labels and fields by tokens (--ma-form-label, --ma-form-field, --ma-form-beside). A label with
      `for` takes the label columns; everything else (a control, an <ma-field>, a label around a

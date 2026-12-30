@@ -15,6 +15,7 @@ modules, and an app's own components can use them too.
 | `ma/core/press.js` | `isInteractive`, `insideInteractive`, `pressLink` |
 | `ma/core/ids.js` | `copyIds`, `copyId`, `COPIED_MS` |
 | `ma/core/stable-list.js` | `keepListPlace`, `StableListOptions` (type) |
+| `ma/core/toast.js` | `Toast`, `toastDuration`, `TOAST_MAX_LENGTH`, `ToastOptions`, `ToastClock` (types) |
 | `ma/core/shared.js` | `base` |
 | `ma/core/noise.js` | `coverage` |
 | `ma/core/events.js` | `timeOf`, `spanOf`, `given`, `TimedEvent` (type) |
@@ -46,6 +47,76 @@ It has no effect unless called. Scroll limits, overlapping redraws and user scro
 an asynchronous redraw can prevent the intended result; the caller owns stable keys and open state.
 See [Keep an open list item in place](../how-to/keep-a-list-in-place.md) for a complete example,
 browser research and the fallback contract.
+
+## Toast
+
+```ts
+interface ToastOptions { problem?: boolean; persistent?: boolean }
+interface ToastClock {
+  now(): number;
+  set(fn: () => void, ms: number): number;
+  clear(id: number): void;
+}
+const TOAST_MAX_LENGTH: 80;
+function toastDuration(text: string): number;
+class Toast {
+  constructor(hosts: HTMLElement[], initial: HTMLElement, timers?: ToastClock);
+  show(message: string, options?: ToastOptions): boolean;
+  use(host: HTMLElement): void;
+  dismiss(): void;
+  destroy(): void;
+}
+```
+
+One opt-in controller owns one notice across distinct, initially empty `.ma-toast-host` elements.
+It creates empty polite `role="status"` and assertive `role="alert"` regions in each host up front;
+the app owns each host's location. `show` replaces a timed notice with plain text and never moves
+focus. It returns false for empty text, text longer than `TOAST_MAX_LENGTH`, after destroy, or while
+a persistent notice is already visible. The exception is a problem replacing a routine notice that
+became persistent solely because its text overflowed, provided focus is not inside that notice.
+The app must keep or surface refused messages elsewhere;
+long explanations belong in the page. Ordinary notices last `toastDuration(text)` milliseconds
+(3–8 seconds by length), with no action. Problems use the alert region and stay until dismissed.
+`persistent` keeps any message until dismissed. On an unusually short screen, text that cannot fit
+in the available notice space scrolls, gets a visible scroll cue and receives a keyboard stop; the
+notice becomes persistent so it cannot expire while being read. A replacement while a timed notice has focus is also kept,
+so a notice does not disappear under the person. Hover, focus and a hidden document pause
+a timed notice; the countdown starts after the live region is exposed. `dismiss` clears it and,
+when focus is inside, returns focus to the preceding control or a visible fallback. `destroy` stops
+timers/listeners and removes the children the controller installed. The optional clock supports
+controlled timing; otherwise the browser clock is used.
+
+Put a sticky host immediately after the page header, as a direct child of the page's scrolling
+container, and another **inside each modal sheet's header**. Construct the controller before either
+is needed. The page host can set `--ma-toast-position: sticky; --ma-toast-inset: 0 auto auto` so a
+notice is still visible after scrolling; it must not be confined to a short header. An external popover is inert while the modal is open. Call
+`use(sheetHost)` after `showModal()` and `use(pageHost)` when it closes; an old `close` event must
+not switch back if the sheet has already reopened. `use` moves the same notice without restarting
+its remaining time, clears the old host, and announces it at the new one. A standing notice is
+therefore announced again on a host change. It does not focus it. The browser chooses a dialog's
+first focusable control when it opens; a problem still in the sheet can make Dismiss that control.
+If closing and reopening in one task, call `use(pageHost)` before reopening, then `use(sheetHost)`,
+or give the intended field `autofocus`.
+
+```js
+import { Toast } from 'ma/core/toast.js';
+const notices = new Toast([pageHost, sheetHost], pageHost);
+open.addEventListener('click', () => { sheet.showModal(); notices.use(sheetHost); });
+sheet.addEventListener('close', () => { if (!sheet.open) notices.use(pageHost); });
+notices.show('Saved.');
+// A failure must stay until the person dismisses it:
+notices.show('Could not save. Try again.', { problem: true });
+```
+
+The host and its regions must stay mounted. The app supplies a suitable in-flow place that leaves
+usable navigation and the focused field visible; it must switch hosts whenever the active modal
+changes. The controller compensates for layout movement in the focused control's nearest scroll
+container, and moves a focused control clear of the sticky notice when possible. Scroll limits or
+app-specific overlays can prevent this; test the actual page. Long messages are refused. Live-region text is set after
+two animation frames to allow a newly opened modal to enter the accessibility tree. Chromium's
+accessibility tree and pointer behaviour were checked; a real screen reader and other browsers were
+not tested, so verify announcements with the assistive technologies the app supports. See
+[CSS: toast](css.md#toast) for placement and when a line in the page is better.
 
 ## define
 

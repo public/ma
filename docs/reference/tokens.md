@@ -287,6 +287,16 @@ Read by `dialog.ma-sheet` (see [CSS: the sheet](css.md#the-sheet)).
 | `--ma-sheet-from` | `0 100%` | `100% 0` | `translate` it opens from and leaves to: below, or from the right. |
 | `--ma-sheet-footer-lead` | `100%` | `auto` | `flex-basis` of the footer's leading count or status line: its own row on phones so the buttons stay together, sharing the row on wide screens when they fit. |
 
+## Toast
+
+Read by `.ma-toast-host` (see [CSS: toast](css.md#toast)). Hosts are in flow by default. An app
+may override these to place a host, but must keep it clear of usable navigation and focused controls.
+
+| Token | Default | Controls |
+|---|---|---|
+| `--ma-toast-position` | `static` | The host's `position`. |
+| `--ma-toast-inset` | `auto` | The host's `inset` when positioned. |
+
 ## Place nav
 
 Read by `nav.ma-nav` (see [CSS: place nav](css.md#place-nav)).
