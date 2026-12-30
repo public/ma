@@ -46,6 +46,21 @@ test('built home and reading pages have no strict-header violations and still tr
     assert.deepEqual(events.filter(e => e.type === 'csp'), [], 'both documents must obey the strict header');
     assert.ok(events.some(e => e.type === 'pageswap' && e.transition), 'leaving home creates a cross-document view transition');
     assert.ok(events.some(e => e.type === 'pagereveal' && e.transition), 'reading receives the cross-document view transition');
+
+    // Follow a real section link as a first-time reader at a narrow width, not a synthetic hash.
+    await page.setViewport({ width: 390, height: 900 });
+    await page.goto(`${root}docs/reference/core.html`, { waitUntil: 'networkidle0' });
+    await page.click('a[href="#follow"]');
+    const section = await page.evaluate(() => {
+      const bar = document.querySelector('.corridor'), heading = document.querySelector('#follow');
+      return { hash: location.hash, position: getComputedStyle(bar).position,
+        barBottom: bar.getBoundingClientRect().bottom, top: heading.getBoundingClientRect().top,
+        bottom: heading.getBoundingClientRect().bottom, height: innerHeight };
+    });
+    assert.equal(section.hash, '#follow');
+    assert.equal(section.position, 'sticky');
+    assert.ok(section.top >= section.barBottom - .5, `heading clears sticky bar: ${JSON.stringify(section)}`);
+    assert.ok(section.bottom <= section.height, `heading remains in view: ${JSON.stringify(section)}`);
   } finally {
     await browser?.close();
     await new Promise(resolve => server.close(resolve));
