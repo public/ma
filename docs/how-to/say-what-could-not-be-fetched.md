@@ -79,9 +79,15 @@ A banner sticks to the top of the window. If your app has a sticky bar there, gi
   `disabled` under the person's finger drops their focus; while a request is out, ignore presses.
 - Don't rebuild a list that hasn't changed: that throws away focus and selection inside it.
 
-## What ma has no state for
+## A waiting action and a loading list
 
-- **A button that is waiting.** `button` and `<ma-button>` have `disabled`, and no state for "used,
-  no answer yet". The chip and the status line say it instead.
-- **The shape of what is coming.** No ma part draws a placeholder for a list that is loading. The
-  chip and the status line say it instead.
+- **A button that is waiting.** Keep the button in place with the same name and focus. Say "Refreshing
+  builds" in the existing status line and show the running chip beside it; have the app ignore
+  repeated activation while the request is in flight (including a form's submit path), then accept
+  it again. Don't disable or replace the focused button. No new waiting-button part is needed: the
+  status and chip already say what is happening, and the app owns the request.
+- **A list that is loading.** Keep any previous list in place and mark it `aria-busy="true"` while
+  updating; clear that attribute when the update ends. Put the running chip and the words "Fetching
+  builds" in a status line outside the busy list. On a first load, say that it is fetching instead
+  of showing an empty list or a zero count. No placeholder part is needed: the app knows what content
+  to keep, and words and the existing running mark distinguish loading from an empty answer.
