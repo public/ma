@@ -24,6 +24,9 @@ The [0.2.0 release](https://github.com/public/ma/releases/tag/v0.2.0) holds ma's
 styles, fonts and [Wet Ink](https://github.com/public/pen), which draws ma's light ink. Its elements
 are built on `lit`. npm 12 fetches it only with that `.npmrc` line; commit it and the lockfile.
 
+**Updating from 0.2.0?** Its bundled update guide contains an old command that downgrades ma to
+0.1.0. Use the [current online update guide](https://public.github.io/ma/docs/how-to/use-ma-in-an-app.html#update-an-installed-release), not the bundled command.
+
 Save this as `index.html`:
 
 ```html

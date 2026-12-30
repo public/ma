@@ -22,39 +22,35 @@ and their migration notes before updating.
 
 ## Update an installed release
 
-1. Open [ma's releases](https://github.com/public/ma/releases). Read the new release's notes:
-   they say what changed, what breaks and what the app needs to change. Choose its versioned
-   `ma-<version>.tgz` asset and copy its download link; don't use a source-code archive. The latest
-   release is [0.2.0](https://github.com/public/ma/releases/tag/v0.2.0).
-2. In the app, start with `package.json` and `package-lock.json` committed and without uncommitted
-   edits. This gives you a known version to return to. Check with:
+**Using ma 0.2.0?** Its bundled copy of this guide contains an old 0.1.0 update command that
+would downgrade ma. Do not run it. Use this [current online update guide](https://public.github.io/ma/docs/how-to/use-ma-in-an-app.html#update-an-installed-release) instead.
+
+1. In your app, check the installed version directly rather than relying on `npm outdated` for a URL dependency:
 
    ```sh
-   git status --short
+   node -p "require('./node_modules/ma/package.json').version"
    ```
 
-   Install the selected asset using the same npm URL install as above, replacing the URL below
-   with the one you copied. This command uses the real 0.2.0 file until you replace it:
+   Open [ma's releases](https://github.com/public/ma/releases), compare the version with the latest
+   published release, and read its notes and those of any releases you are skipping. They say what
+   changed, what breaks and what the app needs to change. Choose that release's versioned
+   `ma-<version>.tgz` asset and copy its download link; don't use a source-code archive.
+2. Save `package.json` and `package-lock.json` before changing them. In a Git app, commit them
+   with no uncommitted edits (`git status --short`); otherwise make backup copies outside the app.
+   Replace the placeholder below with the asset URL you copied, keeping the quotes:
 
    ```sh
-   npm install https://github.com/public/ma/releases/download/v0.2.0/ma-0.2.0.tgz
+   npm install '<paste-release-asset-URL-here>'
    ```
 
-   Keep `.npmrc` and the updated lockfile, including the new integrity line. Apply any app changes
-   the release notes call for. Run the app's tests and build, then check its affected screens and
-   interactions in a browser. Commit the update when those checks pass.
-3. If it fails and you want to return to the last committed dependencies, discard the update to
-   those two files and reinstall from the old lockfile:
-
-   ```sh
-   git restore --source=HEAD -- package.json package-lock.json
-   npm ci
-   ```
-
-   This overwrites **all** uncommitted changes to those two files and `npm ci` replaces
-   `node_modules`. Undo any app-code changes made for the update separately, then rerun the app's
-   checks. Don't use this rollback after committing the update: restore the files from the earlier
-   commit instead.
+   Check the installed version again with the command in step 1. Keep `.npmrc` and the updated
+   lockfile, including the new integrity line. Apply any app changes the release notes call for.
+   Run the app's tests and build, then check affected screens and interactions in a browser.
+   Commit the update when those checks pass if the app uses Git.
+3. To roll back, restore both files from the saved copies (or, in a clean Git app, run
+   `git restore --source=HEAD -- package.json package-lock.json`), then run `npm ci`. This replaces
+   `node_modules` and overwrites changes to those files. Undo app-code changes separately and rerun
+   the checks. After committing an update, restore the files from the earlier commit instead.
 
 ## Or copy it
 

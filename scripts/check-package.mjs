@@ -4,6 +4,8 @@
 // - the guide for building screens with ma, the design review skill and "Use ma in an app" are in the
 //   package too, and every relative link in them leads to something the package has; so does the
 //   licence of the text the skill adapts, which it names without a link.
+// - the actual packed onboarding docs do not offer an older release as an install or update command;
+//   a future-version pack fixture checks both stale and corrected instructions.
 // - the vendored light ink, worker and licence are in the package.
 // - the packed package installs into an empty app project offline (from npm's cache), with git and
 //   ssh unavailable, both by npm install and npm ci --ignore-scripts; every JS export imports and
@@ -73,6 +75,53 @@ try {
   const pack = Array.isArray(packedJson) ? packedJson[0] : packedJson;
   const packed = new Set(pack.files.map(f => f.path));
   const tgz = join(packDir, pack.filename);
+  const onboarding = ['README.md', inApps, 'docs/tutorials/first-screen.md'];
+  const packedInstructions = (archive, version) => {
+    const problems = [];
+    const parts = version.split('.').map(Number);
+    for (const doc of onboarding) {
+      const text = execFileSync('tar', ['-xOzf', archive, `package/${doc}`], { encoding: 'utf8' });
+      let updating = false;
+      for (const line of text.split('\n')) {
+        if (/^## /.test(line)) updating = /^## Update an installed release/.test(line);
+        for (const match of line.matchAll(/https:\/\/github\.com\/public\/ma\/releases\/download\/v(\d+)\.(\d+)\.(\d+)\/ma-[^\s)]+/g)) {
+          const target = match.slice(1, 4).map(Number);
+          const order = target.findIndex((n, i) => n !== parts[i]);
+          if (updating || (order !== -1 && target[order] < parts[order])) problems.push(`${doc}: unsafe install URL ${match[0]} for ${version}`);
+        }
+      }
+    }
+    return problems;
+  };
+  failures.push(...packedInstructions(tgz, pkg.version));
+
+  /* Pack a future version without publishing or changing the checkout. A stale URL must fail,
+     and replacing it with the fixture's version must pass, against the archive, not source. */
+  const fixture = join(work, 'future');
+  cpSync(copy, fixture, { recursive: true, filter: src => src !== join(copy, 'node_modules') });
+  const fixturePkg = JSON.parse(readFileSync(join(fixture, 'package.json'), 'utf8'));
+  const fixtureVersion = `${Number(pkg.version.split('.')[0]) + 1}.0.0`;
+  fixturePkg.version = fixtureVersion;
+  writeFileSync(join(fixture, 'package.json'), JSON.stringify(fixturePkg, null, 2) + '\n');
+  const fixtureReadme = join(fixture, 'README.md');
+  writeFileSync(fixtureReadme, readFileSync(fixtureReadme, 'utf8') + '\nnpm install https://github.com/public/ma/releases/download/v0.0.0/ma-0.0.0.tgz\n');
+  const fixturePack = () => {
+    const result = JSON.parse(execFileSync('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', packDir], { cwd: fixture, encoding: 'utf8' }));
+    return join(packDir, result[0].filename);
+  };
+  if (!packedInstructions(fixturePack(), fixtureVersion).length) failures.push('future package fixture accepted stale install URLs');
+  for (const doc of onboarding) {
+    const path = join(fixture, doc);
+    const text = readFileSync(path, 'utf8')
+      .replaceAll(`releases/download/v${pkg.version}/ma-${pkg.version}.tgz`, `releases/download/v${fixtureVersion}/ma-${fixtureVersion}.tgz`)
+      .replaceAll('releases/download/v0.0.0/ma-0.0.0.tgz', `releases/download/v${fixtureVersion}/ma-${fixtureVersion}.tgz`);
+    writeFileSync(path, text);
+  }
+  failures.push(...packedInstructions(fixturePack(), fixtureVersion).map(p => `corrected future fixture: ${p}`));
+  const fixtureGuide = join(fixture, inApps);
+  const correctedGuide = readFileSync(fixtureGuide, 'utf8');
+  writeFileSync(fixtureGuide, correctedGuide.replace('## Update an installed release', `## Update an installed release\n\nnpm install https://github.com/public/ma/releases/download/v${fixtureVersion}/ma-${fixtureVersion}.tgz`));
+  if (!packedInstructions(fixturePack(), fixtureVersion).some(p => p.startsWith(inApps))) failures.push('future package fixture accepted a concrete update URL');
   if (!packed.has('dist/elements/all.js')) failures.push('dist/ is not in the package: prepack must build it');
   if (pkg.exports['./ma.css'] !== './src/ma.css') failures.push(`ma/ma.css must export ./src/ma.css (the <link> path the docs give), not ${pkg.exports['./ma.css']}`);
   for (const [name, target] of Object.entries(pkg.exports)) {
