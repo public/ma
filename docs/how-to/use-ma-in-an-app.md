@@ -5,17 +5,13 @@ offers these; the app decides which it takes.
 
 ## Install it, or copy it
 
-**Install** a [versioned release](https://github.com/public/ma/releases) with npm. Choose a
-release and copy the download link for its `ma-<version>.tgz` asset, not a source archive.
+**Install** the [0.2.1 release](https://github.com/public/ma/releases/tag/v0.2.1) with npm.
 The versioned tarball includes built JavaScript, styles, fonts, docs, skills, licences and bundled
 Wet Ink; installing it needs no build, git or SSH. Add `allow-remote=root` to the app's `.npmrc`
 and commit that file. npm 12.2.3 refuses URL packages without it; npm 11.20.0 accepts it too.
 
-Replace the placeholder with the copied asset URL:
-
 ```sh
-MA_ASSET_URL='paste-release-asset-URL-here'
-npm install "$MA_ASSET_URL"
+npm install https://github.com/public/ma/releases/download/v0.2.1/ma-0.2.1.tgz
 ```
 
 Commit `package-lock.json` and keep the integrity line npm writes for ma: it checks that later

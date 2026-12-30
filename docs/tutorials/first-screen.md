@@ -11,22 +11,20 @@ You need Node.js 22 or later and a recent Chrome, Edge or other Chromium browser
 
 ## 1. Where ma comes from
 
-ma is available as a [versioned release](https://github.com/public/ma/releases).
+ma is available as a [versioned release](https://github.com/public/ma/releases/tag/v0.2.1).
 Its tarball already contains the built JavaScript, styles, fonts and bundled Wet Ink.
 
 ## 2. Start a project
 
-Choose a release and copy the download link for its `ma-<version>.tgz` asset, not a source
-archive. Make the project and install ma, Lit (which ma's components are built on) and a
-development server, replacing the placeholder with the copied URL:
+Make the project and install ma, Lit (which ma's components are built on) and a development
+server:
 
 ```sh
 mkdir runs-screen
 cd runs-screen
 npm init -y
 echo 'allow-remote=root' >> .npmrc
-MA_ASSET_URL='paste-release-asset-URL-here'
-npm install "$MA_ASSET_URL" lit
+npm install https://github.com/public/ma/releases/download/v0.2.1/ma-0.2.1.tgz lit
 npm install --save-dev @web/dev-server
 ```
 
