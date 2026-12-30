@@ -892,6 +892,11 @@ wholly cut off gets no mark (`draw()` still resolves and `ma-drawn` still fires)
 target shows again. A box that scrolls doesn't trim a mark, and nor does any box around it: it is
 fitted to the whole target, so it doesn't shrink or jump with the scrolling. Only a `tick` ignores cutting: it stands where it is put.
 
+When an absolute mark and its target share a clipping ancestor, the fit can be too short if that
+ancestor establishes the mark's containing block only through `will-change` (for example,
+`transform`), a non-`none` `backdrop-filter`, or `content-visibility: auto` or `hidden`: the fit
+does not recognise those containing blocks and can trim to a clip that also cuts the mark.
+
 **Drawn once, on an event.** On connect the mark appears finished, with no reveal (a page that
 loads shows what was already done). It is revealed when its event happens: when `draw()` is called,
 or when `shape`, `seed`, `person` or `path` changes after the first fit. An app that adds a mark
