@@ -983,9 +983,13 @@ ma parts in it for rhythm, like any other. It skips:
   visually hidden text, and text in a closed `details` or `dialog` are skipped.
 - **Rhythm of inline and short boxes,** which sit on their line, and of a part marked `data-ma-free`.
 
-Text in layers that multiply over each other (`ma-mix`) is judged by the colour they make together.
-Contrast is read from computed colours: images, gradients and partial opacity aren't taken into
-account.
+Text in layers that multiply over each other (`ma-mix`) is estimated from the colours they make
+together. This estimate does not account for an isolated blending group, whose backdrop can differ
+from the one measured. It treats matching sibling layers as copies when their text and outer boxes
+nearly coincide; it does not compare the positions of the glyphs inside differently padded boxes.
+A nearly transparent layer can still count as a full-strength copy: partial element opacity is not
+included in the calculation. Contrast is read from computed colours; images, gradients and partial
+opacity aren't taken into account.
 
 A `Finding` is `{ check: 'contrast' | 'rhythm' | 'overflow', element, detail }`; each `detail` ends
 with where to read on, ma's guide and its design review skill. A text-at-edge finding says to give
