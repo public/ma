@@ -32,6 +32,11 @@
 /* A phone: the page's toggles give way to the rooms. */
 @media (max-width: 40rem) { .corridor { gap: var(--ma-r2); padding: 0 var(--ma-r3); } .corridor nav { column-gap: var(--ma-r2); } .corridor > span { display: none; } }
 
+/* Parts demonstrates a fixed bottom nav: leave its two possible rows and the focus-ring gap
+   inside the viewport when the browser scrolls a focused control into view. */
+@media (width < 56rem) {
+  html[data-ma-parts] { scroll-padding-bottom: calc(var(--ma-h) * var(--ma-control) * 2 + env(safe-area-inset-bottom) + 12px); }
+}
 body { min-height: 100vh; }
 main { padding: calc(var(--ma-lh) * 3) 0 calc(var(--ma-lh) * 4); }
 /* a label over a heading, in the interface's voice; mono only when it carries the machine's own values */

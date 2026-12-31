@@ -1,5 +1,5 @@
 import { expect } from '@open-wc/testing';
-import { setViewport } from '@web/test-runner-commands';
+import { setViewport, sendKeys, executeServerCommand } from '@web/test-runner-commands';
 import { checkPage } from '../src/core/checks.js';
 
 /* ma's own pages pass ma's page checks (contrast, rhythm, nothing past the window) at a phone width
@@ -41,6 +41,32 @@ describe('documentation navigation', function (this: { timeout(ms: number): void
       doc.defaultView!.frameElement!.remove();
       localStorage.removeItem('ma-docs-pair'); localStorage.removeItem('ma-docs-structure');
     }
+  });
+});
+
+describe('Parts demo keyboard focus', function (this: { timeout(ms: number): void }) {
+  this.timeout(60000);
+  for (const width of [195, 320, 390, 1280]) it(`keeps focused controls above the bottom navigation at ${width}px`, async () => {
+    const height = width === 195 ? 422 : 800;
+    await setViewport({ width, height });
+    const doc = await load('/docs/parts.html', width);
+    const frame = doc.defaultView!.frameElement as HTMLIFrameElement;
+    frame.style.height = `${height}px`; frame.contentWindow!.focus();
+    const nav = doc.querySelector('nav.ma-nav')!;
+    const found: string[] = []; let reachedSearch = false;
+    try {
+      for (let i = 0; i < 40; i++) {
+        await sendKeys({ press: 'Tab' });
+        const el = doc.activeElement as HTMLElement;
+        if (el?.id === 'find-q') reachedSearch = true;
+        if (!el || el === doc.body || nav.contains(el) || !el.matches(':focus-visible')) continue;
+        const box = el.getBoundingClientRect(), bar = nav.getBoundingClientRect();
+        if (getComputedStyle(nav).position === 'fixed' && box.bottom > bar.top - 10 && box.top < bar.bottom)
+          found.push(`${el.tagName} ${el.id || el.textContent?.trim().slice(0, 25)}: ${box.bottom} > ${bar.top}`);
+      }
+      expect(reachedSearch, 'Tab reaches the search input').to.be.true;
+      expect(found).to.deep.equal([]);
+    } finally { frame.remove(); await executeServerCommand('switch-tab'); await setViewport({ width: 800, height: 600 }); }
   });
 });
 
