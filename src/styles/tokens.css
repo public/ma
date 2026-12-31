@@ -185,7 +185,7 @@
   :root, .ma-light {
     --ma-bg: #fafaf7; --ma-fg: #1d1b36; --ma-fg-2: #5a566b; --ma-rule: #dedde3; --ma-raised: #f0efea;
     --ma-act-bg: var(--ma-fg); --ma-act-fg: var(--ma-bg); --ma-act-hover: var(--ma-a-text);
-    --ma-a-text: var(--ma-a-ink); --ma-b-text: var(--ma-b-ink); --ma-live-text: var(--ma-live-ink); --ma-focus: var(--ma-a);
+    --ma-a-text: var(--ma-a-ink); --ma-b-text: var(--ma-b-ink); --ma-live-text: var(--ma-live-ink); --ma-focus: color-mix(in srgb, var(--ma-a) 80%, black);
     --ma-mix-layers: block; --ma-mix-src: transparent;   /* colour layers show on light */
     --ma-mark-blend: multiply; --ma-mark-opacity: 1;      /* the hand-drawn stroke: inked into a light page */
     --ma-disabled-bg: var(--ma-raised); --ma-disabled-fg: var(--ma-fg-2); --ma-disabled-edge: var(--ma-fg-2);   /* a control you can't use yet: 3:1 edge, 4.5:1 label */

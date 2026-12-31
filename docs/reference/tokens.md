@@ -101,7 +101,7 @@ current surface (see [Surfaces](#surfaces)).
 
 | Token | Default | Pair `b` | Controls |
 |---|---|---|---|
-| `--ma-a` | `#ff48b0` | `#ff6c2f` | Colour A: problems, refusals, the focus ring on light. |
+| `--ma-a` | `#ff48b0` | `#ff6c2f` | Colour A: problems and refusals. |
 | `--ma-a-ink` | `#c2006f` | `#a8380a` | Colour A for text and marks on light. |
 | `--ma-a-light` | `#ff7cc8` | `#ff9a66` | Colour A for text and marks on dark. |
 | `--ma-b` | `#0078bf` | `#00838a` | Colour B: information, links, passed. |
@@ -139,7 +139,7 @@ or `ma-dark` forces one, on the page or on any part of it; `base.css` also sets 
 | `--ma-a-text` | `var(--ma-a-ink)` | `var(--ma-a-light)` | Colour A for text and marks on the current surface. |
 | `--ma-b-text` | `var(--ma-b-ink)` | `var(--ma-b-light)` | Colour B for text and marks on the current surface. |
 | `--ma-live-text` | `var(--ma-live-ink)` | `var(--ma-live)` | Live for text and marks on the current surface. |
-| `--ma-focus` | `var(--ma-a)` | `var(--ma-a-light)` | Focus ring colour. |
+| `--ma-focus` | `color-mix(in srgb, var(--ma-a) 80%, black)` | `var(--ma-a-light)` | Focus ring colour. |
 | `--ma-disabled-bg` | `var(--ma-raised)` | `var(--ma-raised)` | Fill of a disabled button and filter. |
 | `--ma-disabled-fg` | `var(--ma-fg-2)` | `var(--ma-fg-2)` | Words of a disabled control: at least 4.5:1 on `--ma-disabled-bg` and on the page. |
 | `--ma-disabled-edge` | `var(--ma-fg-2)` | `var(--ma-fg-2)` | Outline of a disabled button, filter, checkbox or radio (at least 3:1 on the page), and the fill of a checked one. |
@@ -156,7 +156,9 @@ or `ma-dark` forces one, on the page or on any part of it; `base.css` also sets 
 | `--ma-mark-opacity` | `1` | `.38` | Strength of `<ma-mark>`'s band: it mixes its colour toward `--ma-bg` by the rest. (`<ma-row mark>` draws on the rule, with no text over it, at full strength.) |
 
 Each surface block also sets `color-scheme` (`light` or `dark`), so the browser's own controls and
-scrollbars match.
+scrollbars match. An app may override `--ma-focus` on a surface; when changing accents or surfaces,
+check the ring against the actual adjacent surfaces in that theme (at least 3:1), and keep keyboard
+focus visible.
 
 ```html
 <aside class="ma-dark">…</aside>
