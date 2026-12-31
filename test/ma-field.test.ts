@@ -1,6 +1,7 @@
 import { fixture, html, expect, oneEvent } from '@open-wc/testing';
 import '../src/elements/ma-field.js';
 import '../src/elements/ma-button.js';
+import { sendKeys, setViewport } from '@web/test-runner-commands';
 import { onRhythm } from './rhythm.js';
 import type { MaField } from '../src/components/ma-field.js';
 
@@ -11,6 +12,60 @@ const type = async (field: MaField, text: string) => {
 };
 
 describe('ma-field', () => {
+  it('fits its form column at 195 CSS px, including focused and refused states', async () => {
+    await setViewport({ width: 195, height: 800 });
+    const sheet = document.createElement('link'); sheet.rel = 'stylesheet'; sheet.href = '/src/ma.css';
+    await new Promise<void>(done => { sheet.onload = () => done(); document.head.append(sheet); });
+    try {
+      const page = await fixture<HTMLElement>(html`<main class="ma-grid"><form class="ma-form">
+        <ma-field name="branch" label="Branch" required></ma-field>
+        <label for="target">Target</label><select id="target"><option>Staging</option></select>
+        <label for="requester">Requested by</label><input id="requester">
+        <div class="ma-form-actions"><button>Start run</button></div>
+      </form></main>`);
+      const field = page.querySelector('ma-field')!, input = field.shadowRoot!.querySelector('input')!;
+      await field.updateComplete;
+      const check = () => {
+        expect(input.getBoundingClientRect().width).to.be.at.most(field.getBoundingClientRect().width + .1);
+        expect(document.documentElement.scrollWidth).to.be.at.most(document.documentElement.clientWidth);
+      };
+      check();
+      const start = document.createElement('button'); page.prepend(start); start.focus();
+      await sendKeys({ press: 'Tab' });
+      expect(input.matches(':focus-visible')).to.be.true;
+      expect(getComputedStyle(input).outlineStyle).not.to.equal('none');
+      check();
+      field.refuse('Choose a different branch'); await field.updateComplete;
+      expect(input.getAttribute('aria-invalid')).to.equal('true');
+      expect(input.matches(':focus-visible')).to.be.true;
+      check(); start.remove();
+      const narrow = await fixture<HTMLElement>(html`<div style="width:128px"><ma-field label="Branch"></ma-field></div>`);
+      const small = narrow.querySelector('ma-field')!; await small.updateComplete;
+      expect(small.shadowRoot!.querySelector('input')!.getBoundingClientRect().width).to.be.at.most(128);
+    } finally { sheet.remove(); await setViewport({ width: 800, height: 600 }); }
+  });
+  it('keeps its input within a narrow column even with a long unbroken label', async () => {
+    const box = await fixture<HTMLElement>(html`<div style="width:128px"><ma-field label="Zweigbezeichnungsreferenzname"></ma-field></div>`);
+    const field = box.querySelector('ma-field')!; await field.updateComplete;
+    expect(field.shadowRoot!.querySelector('input')!.getBoundingClientRect().width).to.be.at.most(128);
+  });
+  it('keeps its intrinsic width beside long text in a wide flex row', async () => {
+    const box = await fixture<HTMLElement>(html`<div style="display:flex;width:700px">
+      <p style="flex:1 1 600px;min-width:0">A long paragraph beside a branch field</p>
+      <ma-field label="Branch" value="release/next"></ma-field>
+    </div>`);
+    const field = box.querySelector('ma-field')!; await field.updateComplete;
+    const measured = field.shadowRoot!.querySelector('input')!.getBoundingClientRect().width;
+    const alone = await fixture<MaField>(html`<ma-field label="Branch" value="release/next" style="width:min-content"></ma-field>`);
+    await alone.updateComplete;
+    expect(measured).to.be.at.least(alone.shadowRoot!.querySelector('input')!.getBoundingClientRect().width - .5);
+    expect(measured, 'ordinary field must retain intrinsic width').to.be.at.least(200);
+    const table = await fixture<HTMLElement>(html`<table style="width:300px"><tr>
+      <td style="width:100%">A long paragraph beside a branch field</td><td><ma-field label="Branch"></ma-field></td>
+    </tr></table>`);
+    const cellField = table.querySelector('ma-field')!; await cellField.updateComplete;
+    expect(cellField.shadowRoot!.querySelector('input')!.getBoundingClientRect().width, 'table field keeps intrinsic width').to.be.at.least(200);
+  });
   it('is exactly seven half-baselines, with or without a message', async () => {
     const el = await fixture<MaField>(html`<ma-field label="Branch"></ma-field>`);
     expect(Math.round(onRhythm(el).units)).to.equal(7);

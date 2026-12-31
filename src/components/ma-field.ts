@@ -48,7 +48,7 @@ export class MaField extends LitElement {
   };
   static styles = [base, css`
     :host { display: block; }
-    label { display: grid; font: var(--ma-weight-medium) var(--ma-size-micro) / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); letter-spacing: .02em; }
+    label { display: grid; grid-template-columns: 100%; font: var(--ma-weight-medium) var(--ma-size-micro) / var(--ma-lh) var(--ma-sans); color: var(--ma-fg-2); letter-spacing: .02em; }
     input {
       height: calc(var(--ma-h) * var(--ma-control)); margin: 0; padding: 0 var(--ma-r3); border: 0; outline: 0;
       background: var(--ma-raised); color: var(--ma-fg); box-shadow: inset 0 0 0 1px var(--ma-rule);
