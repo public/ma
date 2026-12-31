@@ -209,7 +209,11 @@ same way: `--ma-disabled-bg`, a 1.5px `--ma-disabled-edge` inset outline, label 
 page and the label at least 4.5:1 on the fill, on light and dark. A disabled `.ma-link` keeps no
 fill or outline, only the `--ma-disabled-fg` label.
 
-No button variant takes colour A.
+At rest, no button variant takes colour A, including for actions that refuse or remove something.
+
+With the default tokens, a filled button's hover background is `--ma-a-text` in light themes and
+`--ma-live` in dark themes. A native button's keyboard focus ring is `--ma-focus` in both; a
+link styled as a button keeps its browser focus ring. These colours show interaction, not a problem. Explain a refusal in text, as [`ma-field`](components.md#ma-field) does.
 
 ```html
 <button>Rerun</button>

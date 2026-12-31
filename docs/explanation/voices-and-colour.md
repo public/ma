@@ -36,23 +36,27 @@ number matters; a number in the machine voice is there to be read when wanted.
 
 ## Colour by role
 
-ma has three colour roles, and each means one thing wherever it appears:
+ma has three semantic colour roles for information and state:
 
 - **Colour A** (`--ma-a`): needs you, or a problem.
 - **Colour B** (`--ma-b`): information, or something settled.
 - **Live** (`--ma-live`): running, still happening, or wider than was asked for.
 
 The values are tokens. ma ships two example pairs to show the roles are swappable, and an app can
-use any colours it likes; what a reviewer checks is that each colour is used for its role. A colour
-A button for an ordinary action, or colour B on something that needs attention, is a fault whatever
-the palette.
+use any colours it likes; what a reviewer checks is that semantic colour is used for its role. Colour
+B on something that needs attention is a fault whatever the palette. No button variant takes colour A
+at rest, even for an action that removes or refuses something.
 
 Restricting colour to roles is a trade-off. It rules out colour as branding inside the interface
 and rules out colour-coding categories (one colour per team, per service). In return, colour
 becomes a signal: when colour A appears, something needs the person. If colour were also used for
 decoration or categories, they would have to read every coloured thing to find out whether it
-mattered. Note that refusing or removing is an ordinary choice in ma, not a problem: no button
-takes colour A just because it deletes something.
+mattered. Refusing or removing is an ordinary choice in ma, not a problem: a button does not take
+a persistent colour A treatment just because it deletes something. Transient interaction feedback is
+a separate use: with the default tokens a filled button hovers in `--ma-a-text` on light and
+`--ma-live` on dark; a native button or `ma-button` uses `--ma-focus` for its keyboard ring. Neither
+means the action itself is a problem. A refusal still needs words explaining it, not colour alone; a refused `ma-field`, for
+example, shows a message alongside its outline.
 
 Each role has a text form (`--ma-a-text`, `--ma-b-text`, `--ma-live-text`) that follows the
 theme, because a colour that works as a fill on a light page is often too light, or too dark, to
