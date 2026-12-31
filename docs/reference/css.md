@@ -839,6 +839,36 @@ label, above its control, in the field columns.
 </form>
 ```
 
+A `fieldset` is placed in the field columns, but `.ma-form` does not style its border, legend or
+arrangement of choices. Browser defaults can put the form off the half-baseline rhythm. For example,
+this app-owned style groups two native radios without changing their shared name or removing their
+legend. The options wrap when there is less room; each label remains a full control-height target:
+
+```html
+<fieldset class="digest">
+  <legend>Digest</legend>
+  <div class="digest-options">
+    <label><input type="radio" name="digest" value="daily" checked> Daily</label>
+    <label><input type="radio" name="digest" value="weekly"> Weekly</label>
+  </div>
+</fieldset>
+```
+
+```css
+.digest { border: 0; padding: 0; margin-inline: 0; min-width: 0; }
+.digest legend {
+  padding: 0;
+  font: var(--ma-weight-medium) var(--ma-size-micro) / var(--ma-lh) var(--ma-sans);
+  color: var(--ma-fg-2);
+}
+.digest-options { display: flex; flex-wrap: wrap; gap: var(--ma-h) var(--ma-r3); }
+```
+
+Put the fieldset directly in the `.ma-form` and keep the native `legend` and shared radio `name`:
+Tab enters the group and arrow keys select an option. This is app CSS, not another ma component or
+a reset for every fieldset. Test the actual choices and available width, especially when text or
+control size changes; the form's grid placement alone does not guarantee the group's rhythm.
+
 ## Rooms
 
 `rooms.css` turns on cross-document view transitions (`@view-transition { navigation: auto; }`).
