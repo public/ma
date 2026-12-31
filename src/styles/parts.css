@@ -485,6 +485,9 @@
   :where(ma-row) > :where(span, div)[slot="end"]:has(> :is(button:not(.ma-id), .ma-btn, ma-button) ~ :is(button:not(.ma-id), .ma-btn, ma-button)) {
     display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ma-h) var(--ma-r1); max-width: 100%; vertical-align: top;
   }
+  /* Like direct action pairs, a wrapped pair needs clearance for the ring and content below it
+     when the end shares the name's line. A split end already reserves that space. */
+  :where(ma-row:is([state="failed"], [conflict], [progress-kind="held"], [progress-kind="estimate"]):not([data-end-split])) > :where(span, div)[slot="end"]:has(> :is(button:not(.ma-id), .ma-btn, ma-button) ~ :is(button:not(.ma-id), .ma-btn, ma-button)) { margin-block-end: var(--ma-h); }
   /* one wrapped under the name has no line to hang from: it stands its own height */
   :where(ma-row[data-end-split]) > :where(button:not(.ma-id), .ma-btn, ma-button):where([slot="end"]) { margin-block-end: 0px; }
   /* a small gap after every id keeps " copied" off it, in every place and for ids that don't opt in */

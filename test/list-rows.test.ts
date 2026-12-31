@@ -1,6 +1,8 @@
 import { expect, fixture, html, nextFrame } from '@open-wc/testing';
 import { setViewport } from '@web/test-runner-commands';
+import { nothing } from 'lit';
 import '../src/elements/ma-row.js';
+import '../src/elements/ma-button.js';
 import { onRhythm, halfBaselinePx } from './rhythm.js';
 
 /* The list row's parts keep clear gaps from the header and from each other, a wrapped end is
@@ -227,6 +229,71 @@ describe('list rows, headers and stacked end controls', () => {
       expect(buttons[1]!.top - buttons[0]!.bottom, 'controls keep a gap').to.be.at.least(h - .5);
       expect(sub.top - Math.max(...buttons.map(b => b.bottom)), 'reason line stays clear').to.be.at.least(h - .75);
       expect(onRhythm(row).ok, `row rhythm ${onRhythm(row).units}`).to.be.true;
+    } finally { style.remove(); }
+  });
+
+  it('keeps wrapped and direct action pairs equally clear of following content', async () => {
+    const style = document.createElement('style');
+    document.head.append(style);
+    try {
+      for (const width of [195, 320, 390, 640, 1280]) for (const size of [3, 4]) {
+        await setViewport({ width, height: 1600 });
+        style.textContent = `:root { --ma-control: ${size}; }`;
+        const g = await fixture<HTMLElement>(html`<main class="ma-grid"><div class="ma-sub" style="grid-column: 2 / -2">
+          ${['failed', 'running', 'needs-you'].flatMap(state => [false, true].map(wrapped => html`
+            <ma-row state=${state} conflict=${state === 'running' ? 'waiting for runner' : nothing} progress-kind=${state === 'needs-you' ? 'held' : nothing} progress="1" total="3">
+              <span slot="id">#1</span>deploy<span slot="sub">${state === 'failed' ? 'exit 1' : 'eu-west'}</span>
+              ${wrapped ? html`<span slot="end"><button class="ma-btn ma-quiet">Deny</button> <button class="ma-btn ma-quiet">Approve</button></span>` : html`<button slot="end" class="ma-btn ma-quiet">Deny</button><button slot="end" class="ma-btn ma-quiet">Approve</button>`}
+            </ma-row>`))}
+        </div></main>`);
+        await settle();
+        const rows = [...g.querySelectorAll('ma-row')];
+        await Promise.all(rows.map(row => row.updateComplete));
+        await nextFrame(); await nextFrame();
+        const h = halfBaselinePx();
+        for (let i = 0; i < rows.length; i += 2) {
+          const [direct, wrapped] = [rows[i]!, rows[i + 1]!];
+          for (const row of [direct, wrapped]) {
+            const buttons = [...row.querySelectorAll('button')].map(box);
+            const next = ['.sub', '.word', '.why'].map(s => row.shadowRoot!.querySelector(s)).filter((e): e is Element => !!e).map(box);
+            const gap = Math.min(...next.map(r => r.top)) - Math.max(...buttons.map(r => r.bottom));
+            expect(gap, `${row.state} ${width}px control ${size}, ${row === wrapped ? 'wrapped' : 'direct'} clearance`).to.be.at.least(h - .75);
+            expectApart(buttons[0]!, buttons[1]!, `${row.state} ${width}px control ${size}`, h);
+            expect(onRhythm(row).ok, `${row.state} ${width}px control ${size} rhythm`).to.be.true;
+          }
+          expect(box(wrapped).height, `${direct.state} ${width}px control ${size}: wrapped and direct density`).to.be.closeTo(box(direct).height, .75);
+        }
+        g.remove();
+      }
+    } finally { style.remove(); }
+  });
+
+  it('clears an estimate word below div-wrapped ma-button actions and keeps focus', async () => {
+    const style = document.createElement('style');
+    style.textContent = ':root { --ma-control: 4; }';
+    document.head.append(style);
+    try {
+      for (const width of [320, 640, 1280]) {
+        await setViewport({ width, height: 1200 });
+        const g = await fixture<HTMLElement>(html`<main class="ma-grid"><div class="ma-sub" style="grid-column: 2 / -2">
+          <ma-row state="running" progress-kind="estimate" progress="12" total="10"><span slot="id">#1</span>deploy<span slot="sub">eu</span><div slot="end"><ma-button variant="quiet">Deny</ma-button> <ma-button variant="quiet">Approve</ma-button></div></ma-row>
+          <ma-row state="running" progress-kind="estimate" progress="12" total="10"><span slot="id">#1</span>deploy<span slot="sub">eu</span><ma-button slot="end" variant="quiet">Deny</ma-button><ma-button slot="end" variant="quiet">Approve</ma-button></ma-row>
+        </div></main>`);
+        await settle();
+        const [wrapped, direct] = [...g.querySelectorAll('ma-row')];
+        await Promise.all([wrapped!.updateComplete, direct!.updateComplete]);
+        const actions = [...wrapped!.querySelectorAll('ma-button')];
+        await Promise.all(actions.map(action => action.updateComplete));
+        await nextFrame(); await nextFrame();
+        actions[1]!.focus();
+        await nextFrame();
+        const lowest = Math.max(...actions.map(action => box(action).bottom));
+        const word = box(wrapped!.shadowRoot!.querySelector('.word')!);
+        expect(word.top - lowest, `${width}px overrun clears actions`).to.be.at.least(halfBaselinePx() - .75);
+        expect(box(wrapped!).height, `${width}px div matches direct action density`).to.be.closeTo(box(direct!).height, .75);
+        expect(actions[1]!.shadowRoot!.activeElement, `${width}px focus remains in Approve`).to.equal(actions[1]!.shadowRoot!.querySelector('button'));
+        g.remove();
+      }
     } finally { style.remove(); }
   });
 
