@@ -19,14 +19,14 @@
     transition: background var(--ma-t2) var(--ma-glide), color var(--ma-t2), transform var(--ma-t1) var(--ma-glide);
   }
   @supports not (corner-shape: squircle) { :where(button, .ma-btn) { border-radius: var(--ma-r1); } }
-  :where(button, .ma-btn):hover:not(:disabled) { background: var(--ma-act-hover); }
+  :where(button, .ma-btn):hover:not(:disabled, :where(.ma-btn[aria-disabled="true"])) { background: var(--ma-act-hover); }
   :where(button, .ma-btn):active:not(:disabled) { transform: scale(.97); }
   :where(.ma-quiet) { background: transparent; color: var(--ma-fg); box-shadow: inset 0 0 0 1.5px var(--ma-fg); }
-  :where(.ma-quiet):hover:not(:disabled) { background: color-mix(in srgb, var(--ma-b) 14%, transparent); }
+  :where(.ma-quiet):hover:not(:disabled, :where(.ma-btn[aria-disabled="true"])) { background: color-mix(in srgb, var(--ma-b) 14%, transparent); }
   :where(.ma-link) { background: none; color: var(--ma-b-text); padding: 0; height: auto; text-decoration: underline; text-underline-offset: .2em; font-weight: var(--ma-weight-medium); }
   /* a link takes no fill under the pointer or press: it beats the button's hover and press above, as
      their pseudo-classes outweigh the bare :where() */
-  :where(.ma-link):hover:not(:disabled) { background: none; }
+  :where(.ma-link):hover:not(:disabled, :where(.ma-btn[aria-disabled="true"])) { background: none; }
   :where(.ma-link):active:not(:disabled) { transform: none; }
   /* a disabled button, filled or quiet: a raised fill inside a --ma-disabled-edge outline (3:1 on the
      page), its label in --ma-disabled-fg (4.5:1 on the fill). It does not take hover or press. */

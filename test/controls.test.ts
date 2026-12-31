@@ -1,4 +1,5 @@
 import { fixture, html, expect } from '@open-wc/testing';
+import { sendMouse, resetMouse, sendKeys, executeServerCommand } from '@web/test-runner-commands';
 import { onRhythm, halfBaselinePx } from './rhythm.js';
 
 const units = (el: Element) => Math.round(onRhythm(el).units);
@@ -38,6 +39,39 @@ describe('native controls on the baseline', () => {
     const i = form.querySelector('input')!;
     expect(getComputedStyle(i).boxShadow).to.match(/1\.5px/);
     expect(i.checkValidity()).to.be.false;
+  });
+  for (const theme of ['light', 'dark']) for (const pair of ['a', 'b']) for (const variant of ['', 'ma-quiet', 'ma-link']) {
+    it(`disabled link ${variant || 'filled'} keeps its resting fill on hover in ${theme} ${pair}`, async () => {
+      document.documentElement.dataset.maPair = pair;
+      const f = await fixture(html`<div class=${'ma-' + theme}><a href="#" class=${'ma-btn ' + variant} aria-disabled="true">Disabled</a></div>`);
+      const a = f.querySelector('a')!;
+      try {
+        await resetMouse(); const rest = getComputedStyle(a).backgroundColor;
+        const r = a.getBoundingClientRect(); await sendMouse({ type: 'move', position: [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)] });
+        document.getAnimations().forEach(anim => anim.finish());
+        expect(a.matches(':hover')).to.be.true;
+        expect(getComputedStyle(a).backgroundColor).to.equal(rest);
+        await sendKeys({ press: 'Tab' }); a.focus(); expect(document.activeElement === a).to.be.true;
+        await executeServerCommand('forced-colors', 'active');
+        expect(getComputedStyle(a).outlineStyle).not.to.equal('none');
+      } finally {
+        await executeServerCommand('forced-colors', 'none'); await resetMouse(); delete document.documentElement.dataset.maPair;
+      }
+    });
+  }
+  it('enabled link still changes on hover while a native disabled button does not', async () => {
+    const f = await fixture(html`<div><a href="#" class="ma-btn">Enabled</a><button disabled>Disabled</button></div>`);
+    const a = f.querySelector('a')!, b = f.querySelector('button')!;
+    const hover = async (el: Element) => {
+      const r = el.getBoundingClientRect(); await sendMouse({ type: 'move', position: [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)] });
+      document.getAnimations().forEach(anim => anim.finish());
+      return getComputedStyle(el).backgroundColor;
+    };
+    try {
+      await resetMouse(); const linkRest = getComputedStyle(a).backgroundColor, buttonRest = getComputedStyle(b).backgroundColor;
+      expect(await hover(a)).not.to.equal(linkRest);
+      expect(await hover(b)).to.equal(buttonRest);
+    } finally { await resetMouse(); }
   });
   it('an app rule wins over ma without !important (layers, zero specificity)', async () => {
     const st = document.createElement('style'); st.textContent = 'button.app { background: rgb(1, 2, 3); }'; document.head.append(st);
