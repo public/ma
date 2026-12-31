@@ -32,10 +32,13 @@ import 'ma/elements/ma-field.js';
 const form = document.querySelector('#run-form');
 const branch = form.querySelector('ma-field');
 const result = form.querySelector('.run-result');
-let pending = false, editedWhilePending = false, refusedBranch = null;
+let pending = false, interactedWhilePending = false, refusedBranch = null;
+// Do not move focus after the user has started doing something else, even if focus returns.
+for (const event of ['pointerdown', 'keydown', 'focusin', 'input']) {
+  document.addEventListener(event, () => { if (pending) interactedWhilePending = true; }, true);
+}
 form.addEventListener('input', () => {
-  if (pending) editedWhilePending = true;
-  else result.textContent = '';
+  if (!pending) result.textContent = '';
 });
 branch.addEventListener('input', () => { refusedBranch = null; });
 
@@ -48,7 +51,7 @@ form.addEventListener('submit', async event => {
   event.preventDefault();
   if (pending || branch.value === refusedBranch) return;
   pending = true;
-  editedWhilePending = false;
+  interactedWhilePending = false;
   const sent = branch.value, focused = document.activeElement;
   result.textContent = 'Requesting run…';
   try {
@@ -57,7 +60,7 @@ form.addEventListener('submit', async event => {
       if (branch.value === sent) {
         refusedBranch = sent;
         branch.refuse('Choose a different branch');
-        if (!editedWhilePending && document.activeElement === focused) branch.focus();
+        if (!interactedWhilePending && document.activeElement === focused) branch.focus();
         result.textContent = '';
       } else result.textContent = `Branch ${sent} was refused`;
       return;
@@ -76,8 +79,10 @@ choose a target and fill **Requested by**: the simulated server refuses the bran
 field clears the visible refusal; another valid branch reaches **Run requested**. `refuse()` shows
 a message but **does not change validity**: the app must stop the refused operation, and the real
 server must validate each request. This example also stops repeat submission of the refused branch
-until it is edited. It reports the outcome for the submitted branch even if the form changed while
-waiting; after a network failure, check whether the run started before retrying. Adapt the refusal
+until it is edited. If nothing has been touched while the request is pending, the refused field
+receives focus; otherwise the example leaves the user's current focus and caret alone. The field's
+live message still explains the refusal. It reports the outcome for the submitted branch even if
+the form changed while waiting; after a network failure, check whether the run started before retrying. Adapt the refusal
 policy to what your server actually refuses. For native validation, focus can land on a later invalid native control;
 [the field reference](../reference/components.md#ma-field) describes that behaviour.
 
