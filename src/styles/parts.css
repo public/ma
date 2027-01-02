@@ -331,6 +331,24 @@
     padding-block: var(--ma-h); box-shadow: inset 0 1px var(--ma-rule); min-width: 0;
   }
   :where(.ma-list-id) { grid-column: var(--ma-list-id); min-width: 0; margin-inline-end: var(--ma-list-id-reach, calc(var(--ma-g, 0px) * -.75)); overflow: hidden; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; word-break: break-all; text-wrap: pretty; font: var(--ma-weight) var(--ma-size-small) / var(--ma-lh) var(--ma-mono); color: var(--ma-fg-2); }
+  /* a collapsed id button's ring gets 6px past the cell on the block and start sides, and past
+     its end only as far as the remaining gutter to the next column, so it never covers the end
+     cell or grows the cell's box (no sideways scroll); a button wider than the cell takes the cell's
+     width so its own clip and ring end there and the label stays cut at the same edge. The wrapper
+     opens its overflow and bounds the paint with clip-path so the ring does not depend on
+     overflow-clip-margin; clip-path uses physical sides, so the RTL rule swaps start and end. An open
+     id and a button that is itself the cell already show their own ring. */
+  :where(.ma-list-id:not(button):has(> button.ma-id:not([data-full][aria-expanded="true"]):focus)) {
+    overflow: visible;
+    clip-path: inset(-6px calc(var(--ma-list-id-reach, calc(var(--ma-g, 0px) * -.75)) * -1 - var(--ma-g, 0px)) -6px -6px);
+    scroll-padding: 6px;
+  }
+  :where(.ma-list-id:not(button):has(> button.ma-id:not([data-full][aria-expanded="true"]):focus):dir(rtl)) {
+    clip-path: inset(-6px -6px -6px calc(var(--ma-list-id-reach, calc(var(--ma-g, 0px) * -.75)) * -1 - var(--ma-g, 0px)));
+  }
+  :where(.ma-list-id:not(button):has(> button.ma-id:not([data-full][aria-expanded="true"]):focus) > button.ma-id:not([data-full][aria-expanded="true"])) {
+    display: inline-block; max-width: 100%; overflow: hidden;
+  }
   /* an id opened in a list row takes a line of its own across the row, in place of its column */
   :where(.ma-list-id:has(> button.ma-id[data-full][aria-expanded="true"])),
   :where(button.ma-list-id.ma-id[data-full][aria-expanded="true"]) {

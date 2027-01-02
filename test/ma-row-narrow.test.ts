@@ -1,5 +1,5 @@
 import { fixture, html, expect, nextFrame } from '@open-wc/testing';
-import { setViewport, sendMouse, resetMouse, executeServerCommand } from '@web/test-runner-commands';
+import { setViewport, sendMouse, resetMouse, executeServerCommand, sendKeys } from '@web/test-runner-commands';
 import { pixelsIn, differ } from './pixels.js';
 import { checkPage } from '../src/core/checks.js';
 import '../src/elements/ma-row.js';
@@ -13,14 +13,14 @@ const frames = async () => { await nextFrame(); await nextFrame(); await nextFra
 const part = (row: Element, name: string) => row.shadowRoot!.querySelector<HTMLElement>(`[part=${name}]`)!;
 /* focus b and count changed pixels in the middle of each edge just outside its box: a ring cut
    at top and bottom leaves the two vertical sides, so counting anywhere on a side would miss it */
-async function ringAround(b: HTMLElement) {
+async function ringAround(b: HTMLElement, focus?: () => Promise<void>) {
   (document.activeElement as HTMLElement | null)?.blur();
   await frames();
   const r = b.getBoundingClientRect();
   const x = Math.max(0, Math.floor(r.left - 8)), y = Math.max(0, Math.floor(r.top - 8));
   const w = Math.min(window.innerWidth - x, Math.ceil(r.width) + 16), h = Math.ceil(r.height) + 16;
   const before = await pixelsIn(x, y, w, h);
-  b.focus({ focusVisible: true } as FocusOptions);
+  if (focus) await focus(); else b.focus({ focusVisible: true } as FocusOptions);
   await frames();
   expect(b.matches(':focus-visible'), 'focus is keyboard-visible').to.be.true;
   const after = await pixelsIn(x, y, w, h);
@@ -367,6 +367,236 @@ describe('ma-row on a narrow screen', () => {
       expect(sides.bottom, 'bottom').to.be.above(0);
     }
   });
+
+  /* ma-af9d: a collapsed list id's button is clipped at left, top and bottom by the cell's overflow
+     hidden; Tab and Shift+Tab into it must show the whole ring without moving the row or widening the
+     page, leave the unfocused cell clipping as it was, and leave open and direct forms alone */
+  for (const width of [195, 320, 390, 1280]) {
+    it(`shows a collapsed list id button's whole focus ring by Tab and Shift+Tab at ${width}`, async () => {
+      await setViewport({ width, height: 1000 });
+      const full = 'b-9fx1c02e77a4';
+      const open = html`<button type="button" class="ma-id" data-full=${full} aria-expanded="false" title=${full}><span>b-9fx1</span></button>`;
+      const g = await fixture<HTMLElement>(html`<main class="ma-grid">
+        <button id="before" type="button">before</button>
+        <ul class="ma-list" id="list">
+          <li id="row"><span class="ma-list-id" id="cell">${open}</span><span class="ma-list-name">Nightly build</span><span class="ma-list-end"><span class="ma-chip" data-shape="circle">Passed</span></span><span class="ma-list-sub"><span>main</span><span>3 min</span></span></li>
+          <li id="long"><span class="ma-list-id" id="long-id">b-9fx1c02e77a4</span><span class="ma-list-name">Long id row</span><span class="ma-list-end"><span>ok</span></span></li>
+          <li id="after"><span class="ma-list-id">k-41aa</span><span class="ma-list-name">next row</span><span class="ma-list-end"><span>ok</span></span></li>
+        </ul>
+        <button id="after-button" type="button">after</button>
+      </main>`);
+      await frames();
+      const button = g.querySelector<HTMLButtonElement>('#cell button')!;
+      const cell = g.querySelector<HTMLElement>('#cell')!;
+      const longId = g.querySelector<HTMLElement>('#long-id')!;
+      expect(cell.matches(':focus-within'), 'cell starts unfocused').to.be.false;
+      expect(getComputedStyle(cell).padding, 'unfocused cell has no focus room').to.equal('0px');
+      expect(getComputedStyle(cell).overflowX, 'unfocused cell clips').to.equal('hidden');
+      expect(getComputedStyle(longId).overflowX, 'unfocused long id clips').to.equal('hidden');
+      expect(longId.scrollWidth, 'unfocused long id stays inside its cell').to.be.at.most(longId.clientWidth + 1);
+      const before = {
+        button: button.getBoundingClientRect(), row: g.querySelector('#row')!.getBoundingClientRect(),
+        name: g.querySelector('#row .ma-list-name')!.getBoundingClientRect(),
+        long: longId.getBoundingClientRect(), after: g.querySelector('#after')!.getBoundingClientRect(),
+        scroll: document.documentElement.scrollWidth,
+      };
+      for (const dir of ['forward', 'reverse'] as const) {
+        const sides = await ringAround(button, async () => {
+          if (dir === 'forward') {
+            g.querySelector<HTMLElement>('#before')!.focus();
+            await frames();
+            await sendKeys({ press: 'Tab' });
+          } else {
+            g.querySelector<HTMLElement>('#after-button')!.focus();
+            await frames();
+            await sendKeys({ down: 'Shift' });
+            await sendKeys({ press: 'Tab' });
+            await sendKeys({ up: 'Shift' });
+          }
+        });
+        expect(document.activeElement, `${dir}: focus reached the collapsed id`).to.equal(button);
+        for (const side of ['left', 'right', 'top', 'bottom'] as const) expect(sides[side], `${dir}: ${side} ring`).to.be.above(0);
+        expect(g.querySelector('#row')!.getBoundingClientRect().height, 'row height').to.be.closeTo(before.row.height, .5);
+        expect(g.querySelector('#row')!.getBoundingClientRect().top, 'row top').to.be.closeTo(before.row.top, .5);
+        expect(button.getBoundingClientRect().left, 'button left').to.be.closeTo(before.button.left, .5);
+        expect(button.getBoundingClientRect().top, 'button top').to.be.closeTo(before.button.top, .5);
+        expect(g.querySelector('#row .ma-list-name')!.getBoundingClientRect().left, 'name left').to.be.closeTo(before.name.left, .5);
+        expect(g.querySelector('#row .ma-list-name')!.getBoundingClientRect().top, 'name top').to.be.closeTo(before.name.top, .5);
+        expect(longId.getBoundingClientRect().top, 'long row stays').to.be.closeTo(before.long.top, .5);
+        expect(g.querySelector('#after')!.getBoundingClientRect().top, 'adjacent row stays').to.be.closeTo(before.after.top, .5);
+        expect(overlaps(button.getBoundingClientRect(), g.querySelector('#row .ma-list-name')!.getBoundingClientRect()), 'button clear of name').to.be.false;
+        expect(overlaps(button.getBoundingClientRect(), g.querySelector('#row .ma-list-end')!.getBoundingClientRect()), 'button clear of end').to.be.false;
+        expect(overlaps(button.getBoundingClientRect(), g.querySelector('#after')!.getBoundingClientRect()), 'button clear of the next row').to.be.false;
+        expect(document.documentElement.scrollWidth, 'no new sideways scroll').to.equal(before.scroll);
+        expect(document.documentElement.scrollWidth).to.be.at.most(width);
+      }
+      // Open and direct-button forms keep their own layout and focus room.
+      const openFull = html`<button type="button" class="ma-id" data-full=${full} aria-expanded="true" title=${full}><span>b-9fx1</span></button>`;
+      const direct = html`<button type="button" class="ma-list-id ma-id" data-full=${full} aria-expanded="false" title=${full}><span>b-9fx1</span></button>`;
+      const other = await fixture<HTMLElement>(html`<main class="ma-grid"><section class="ma-sub" style="grid-column: 2 / -2"><ul class="ma-list">
+        <li id="open-row"><span class="ma-list-id">${openFull}</span><span class="ma-list-name">Open</span><span class="ma-list-end"><span>ok</span></span></li>
+        <li id="direct-row">${direct}<span class="ma-list-name">Direct</span><span class="ma-list-end"><span>ok</span></span></li>
+      </ul></section></main>`);
+      await frames();
+      for (const id of ['#open-row', '#direct-row'] as const) {
+        const row = other.querySelector<HTMLElement>(id)!;
+        const b = row.querySelector<HTMLButtonElement>('button.ma-id')!;
+        const holder = id === '#open-row' ? b.parentElement! : b;
+        const style = getComputedStyle(holder);
+        expect(style.padding, `${id} unfocused padding`).to.equal('0px');
+        const beforeFocus = { row: row.getBoundingClientRect(), button: b.getBoundingClientRect(), grid: style.gridColumn, overflow: style.overflow };
+        b.focus({ focusVisible: true } as FocusOptions);
+        await frames();
+        expect(b.matches(':focus-visible'), `${id} focus visible`).to.be.true;
+        expect(getComputedStyle(holder).padding, `${id} focus adds no focus room`).to.equal('0px');
+        expect(getComputedStyle(holder).gridColumn, `${id} grid column stays`).to.equal(beforeFocus.grid);
+        expect(getComputedStyle(holder).overflow, `${id} overflow stays`).to.equal(beforeFocus.overflow);
+        expect(row.getBoundingClientRect().height, `${id} row height stays`).to.be.closeTo(beforeFocus.row.height, .5);
+        expect(b.getBoundingClientRect().left, `${id} button left stays`).to.be.closeTo(beforeFocus.button.left, .5);
+      }
+      expect(document.documentElement.scrollWidth).to.be.at.most(width);
+    });
+  }
+
+  /* a realistic long closed id (a 10-character prefix) overflows the narrow id column at 1280;
+     focusing it clamps the button to the cell for the ring without unclipping the label or moving
+     the row */
+  it('keeps the ring whole for a realistic long collapsed id at 1280 while it stays clipped unfocused', async () => {
+    await setViewport({ width: 1280, height: 900 });
+    const full = 'b-9fx1c02e77a4';
+    const label = 'b-9fx1c02e';
+    const g = await fixture<HTMLElement>(html`<main class="ma-grid">
+      <button id="before" type="button">before</button>
+      <ul class="ma-list">
+        <li id="row"><span class="ma-list-id" id="cell"><button type="button" class="ma-id" data-full=${full} aria-expanded="false" title=${full}><span>${label}</span></button></span><span class="ma-list-name">Build</span><span class="ma-list-end"><span class="ma-chip" data-shape="circle">Passed</span></span></li>
+        <li id="after"><span class="ma-list-id">k-41aa</span><span class="ma-list-name">next row</span><span class="ma-list-end"><span>ok</span></span></li>
+      </ul>
+      <button id="after-button" type="button">after</button>
+    </main>`);
+    await frames();
+    const cell = g.querySelector<HTMLElement>('#cell')!;
+    const button = cell.querySelector<HTMLButtonElement>('button')!;
+    const unfocused = {
+      button: button.getBoundingClientRect(), cell: cell.getBoundingClientRect(),
+      row: g.querySelector('#row')!.getBoundingClientRect(), name: g.querySelector('#row .ma-list-name')!.getBoundingClientRect(),
+      end: g.querySelector('#row .ma-list-end')!.getBoundingClientRect(), after: g.querySelector('#after')!.getBoundingClientRect(),
+      scroll: document.documentElement.scrollWidth,
+    };
+    expect(getComputedStyle(cell).overflowX, 'unfocused cell clips').to.equal('hidden');
+    expect(button.getBoundingClientRect().right, 'unfocused label runs past the cell before clipping').to.be.above(unfocused.cell.right + .5);
+    expect(cell.scrollWidth, 'unfocused cell has clipped overflow').to.be.above(cell.clientWidth);
+    const sides = await ringAround(button, async () => {
+      g.querySelector<HTMLElement>('#before')!.focus();
+      await frames();
+      await sendKeys({ press: 'Tab' });
+    });
+    for (const side of ['left', 'right', 'top', 'bottom'] as const) expect(sides[side], `${side} ring`).to.be.above(0);
+    expect(button.getBoundingClientRect().width, 'focused button takes the cell width').to.be.at.most(unfocused.cell.width + .5);
+    expect(button.getBoundingClientRect().left, 'button left stays').to.be.closeTo(unfocused.button.left, .5);
+    expect(button.getBoundingClientRect().height, 'button height stays').to.be.closeTo(unfocused.button.height, .5);
+    expect(button.scrollWidth, 'label still clipped inside the focused button').to.be.above(button.clientWidth);
+    expect(g.querySelector('#row')!.getBoundingClientRect().height, 'row height stays').to.be.closeTo(unfocused.row.height, .5);
+    expect(g.querySelector('#row .ma-list-name')!.getBoundingClientRect().left, 'name left stays').to.be.closeTo(unfocused.name.left, .5);
+    expect(g.querySelector('#row .ma-list-end')!.getBoundingClientRect().left, 'end left stays').to.be.closeTo(unfocused.end.left, .5);
+    expect(g.querySelector('#after')!.getBoundingClientRect().top, 'next row stays').to.be.closeTo(unfocused.after.top, .5);
+    expect(overlaps(button.getBoundingClientRect(), g.querySelector('#row .ma-list-name')!.getBoundingClientRect()), 'button clear of name').to.be.false;
+    expect(overlaps(button.getBoundingClientRect(), g.querySelector('#row .ma-list-end')!.getBoundingClientRect()), 'button clear of end').to.be.false;
+    expect(document.documentElement.scrollWidth, 'no new scroll').to.equal(unfocused.scroll);
+  });
+
+  /* RTL moves the cell's end to the physical left, so the focused clip-path must swap start and
+     end; a documented 6-character collapsed id keeps its ring whole in both Tab directions */
+  for (const width of [195, 320, 390, 1280]) {
+    it(`shows a collapsed list id button's whole focus ring in RTL by Tab and Shift+Tab at ${width}`, async () => {
+      await setViewport({ width, height: 1000 });
+      const full = 'b-9fx1c02e77a4';
+      const open = html`<button type="button" class="ma-id" data-full=${full} aria-expanded="false" title=${full}><span>b-9fx1</span></button>`;
+      const g = await fixture<HTMLElement>(html`<main class="ma-grid" dir="rtl">
+        <button id="before" type="button">before</button>
+        <ul class="ma-list" id="list">
+          <li id="row"><span class="ma-list-id" id="cell">${open}</span><span class="ma-list-name">Nightly build</span><span class="ma-list-end"><span class="ma-chip" data-shape="circle">Passed</span></span><span class="ma-list-sub"><span>main</span><span>3 min</span></span></li>
+          <li id="long"><span class="ma-list-id" id="long-id">b-9fx1c02e77a4</span><span class="ma-list-name">Long id row</span><span class="ma-list-end"><span>ok</span></span></li>
+          <li id="after"><span class="ma-list-id">k-41aa</span><span class="ma-list-name">next row</span><span class="ma-list-end"><span>ok</span></span></li>
+        </ul>
+        <button id="after-button" type="button">after</button>
+      </main>`);
+      await frames();
+      const button = g.querySelector<HTMLButtonElement>('#cell button')!;
+      const cell = g.querySelector<HTMLElement>('#cell')!;
+      const longId = g.querySelector<HTMLElement>('#long-id')!;
+      expect(cell.matches(':focus-within'), 'cell starts unfocused').to.be.false;
+      expect(getComputedStyle(cell).padding, 'unfocused cell has no focus room').to.equal('0px');
+      expect(getComputedStyle(cell).overflowX, 'unfocused cell clips').to.equal('hidden');
+      expect(getComputedStyle(longId).overflowX, 'unfocused long id clips').to.equal('hidden');
+      const before = {
+        button: button.getBoundingClientRect(), row: g.querySelector('#row')!.getBoundingClientRect(),
+        name: g.querySelector('#row .ma-list-name')!.getBoundingClientRect(),
+        long: longId.getBoundingClientRect(), after: g.querySelector('#after')!.getBoundingClientRect(),
+        scroll: document.documentElement.scrollWidth,
+      };
+      for (const dir of ['forward', 'reverse'] as const) {
+        const sides = await ringAround(button, async () => {
+          if (dir === 'forward') {
+            g.querySelector<HTMLElement>('#before')!.focus();
+            await frames();
+            await sendKeys({ press: 'Tab' });
+          } else {
+            g.querySelector<HTMLElement>('#after-button')!.focus();
+            await frames();
+            await sendKeys({ down: 'Shift' });
+            await sendKeys({ press: 'Tab' });
+            await sendKeys({ up: 'Shift' });
+          }
+        });
+        expect(document.activeElement, `${dir}: focus reached the collapsed id`).to.equal(button);
+        for (const side of ['left', 'right', 'top', 'bottom'] as const) expect(sides[side], `${dir}: ${side} ring`).to.be.above(0);
+        expect(g.querySelector('#row')!.getBoundingClientRect().height, 'row height').to.be.closeTo(before.row.height, .5);
+        expect(g.querySelector('#row')!.getBoundingClientRect().top, 'row top').to.be.closeTo(before.row.top, .5);
+        expect(button.getBoundingClientRect().left, 'button left').to.be.closeTo(before.button.left, .5);
+        expect(button.getBoundingClientRect().top, 'button top').to.be.closeTo(before.button.top, .5);
+        expect(g.querySelector('#row .ma-list-name')!.getBoundingClientRect().left, 'name left').to.be.closeTo(before.name.left, .5);
+        expect(g.querySelector('#row .ma-list-name')!.getBoundingClientRect().top, 'name top').to.be.closeTo(before.name.top, .5);
+        expect(longId.getBoundingClientRect().top, 'long row stays').to.be.closeTo(before.long.top, .5);
+        expect(g.querySelector('#after')!.getBoundingClientRect().top, 'adjacent row stays').to.be.closeTo(before.after.top, .5);
+        expect(overlaps(button.getBoundingClientRect(), g.querySelector('#row .ma-list-name')!.getBoundingClientRect()), 'button clear of name').to.be.false;
+        expect(overlaps(button.getBoundingClientRect(), g.querySelector('#row .ma-list-end')!.getBoundingClientRect()), 'button clear of end').to.be.false;
+        expect(overlaps(button.getBoundingClientRect(), g.querySelector('#after')!.getBoundingClientRect()), 'button clear of the next row').to.be.false;
+        expect(document.documentElement.scrollWidth, 'no new sideways scroll').to.equal(before.scroll);
+        expect(document.documentElement.scrollWidth).to.be.at.most(width);
+      }
+    });
+  }
+
+  /* the ring must not depend on overflow-clip-margin (not in Safari): forcing it to zero leaves
+     the wrapper's visible overflow and clip-path to paint all four sides in LTR and RTL */
+  for (const dir of ['ltr', 'rtl'] as const) {
+    it(`shows a collapsed list id button's ring without overflow-clip-margin in ${dir} at 320`, async () => {
+      await setViewport({ width: 320, height: 900 });
+      const style = document.createElement('style');
+      style.textContent = ':where(.ma-list-id) { overflow-clip-margin: 0 !important; }';
+      document.head.append(style);
+      try {
+        const full = 'b-9fx1c02e77a4';
+        const g = await fixture<HTMLElement>(html`<main class="ma-grid" dir=${dir}>
+          <button id="before" type="button">before</button>
+          <ul class="ma-list"><li><span class="ma-list-id" id="cell"><button type="button" class="ma-id" data-full=${full} aria-expanded="false" title=${full}><span>b-9fx1</span></button></span><span class="ma-list-name">Nightly build</span><span class="ma-list-end"><span class="ma-chip" data-shape="circle">Passed</span></span></li></ul>
+          <button id="after-button" type="button">after</button>
+        </main>`);
+        await frames();
+        const cell = g.querySelector<HTMLElement>('#cell')!;
+        const button = cell.querySelector<HTMLButtonElement>('button')!;
+        const sides = await ringAround(button, async () => {
+          g.querySelector<HTMLElement>('#before')!.focus();
+          await frames();
+          await sendKeys({ press: 'Tab' });
+        });
+        expect(cell.matches(':focus-within'), 'wrapper is focused').to.be.true;
+        expect(getComputedStyle(cell).overflowY, 'focused wrapper opens overflow').to.equal('visible');
+        for (const side of ['left', 'right', 'top', 'bottom'] as const) expect(sides[side], `${side} ring`).to.be.above(0);
+        expect(document.documentElement.scrollWidth).to.be.at.most(320);
+      } finally { style.remove(); }
+    });
+  }
 
   /* reviewer round-4 must-fix 1 and 2: an open id (in id, with or without Retry) and a closed or
      open id button in name show their rings all round, in both themes, without moving their rows */
