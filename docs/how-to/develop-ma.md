@@ -142,6 +142,111 @@ This one opens every page of the built site's docs in Chromium (`CHROME_PATH`) 3
 305px wide, what a classic scrollbar leaves of a 320px window. It fails on a page that scrolls sideways and on a
 corridor that cuts off a link.
 
+## Nightly browser checks
+
+Once a night, the schedule-only workflow `.mf/workflows/bombadil-nightly.yml` runs
+[Bombadil](https://github.com/antithesishq/bombadil) over the built docs site: every docs page
+that renders a `<ma-…>` element, checking the browser and the properties in
+`tools/bombadil/spec.ts`. It is not part of ordinary CI; Bombadil has its own package and offline
+cache under `tools/bombadil/`.
+
+The runner is `tools/bombadil/run.mjs`. Each page explores for up to 120 seconds and stops on the
+first finding, so a violation's trace can be replayed reliably; a page with no finding uses the
+full 120 seconds. An early non-repeat may leave later states unvisited. A night is three
+independent jobs of four pages each (at most 45 minutes of job time; the jobs may run side by
+side), and each job keeps all work (including teardown) inside a 13-minute deadline, reserving the
+last 15 seconds for its durable report so its report and traces upload before the 15-minute cap.
+Pages and settings come from the UTC date: light or dark, 390 × 844 or 1440 × 900, and fine or
+coarse pointer, eight combinations that rotate over eight nights. During exploration and replay
+the runner's test server applies the planned light/dark theme to the page's outer theme scope
+(explicit nested light/dark surfaces keep their authored theme, and the built site is unchanged).
+Repeat a night with `node tools/bombadil/run.mjs --date YYYY-MM-DD --share N/3`.
+
+Bombadil's browser defaults plus the properties in `tools/bombadil/spec.ts` run on every page:
+console errors, uncaught exceptions, unhandled promise rejections, HTTP error responses, CSP
+violations, content past the window, a control covered by something painted over it, keyboard
+focus kept on Enter/Escape/Space, and Escape closing a modal dialog.
+
+### Read the report
+
+The job summary is the report; `report-share-<n>.json` in the run's artifacts has the same data:
+the **Night plan** table, the **This share** table (result, captured states, time) and
+**Violations** (page, property, settings, original trace and replay command).
+
+| result | meaning | job |
+|---|---|---|
+| `clean` | the page ran its full budget, captured states and violated nothing | passes |
+| `seen once, not repeated` | the original run violated a property and no replay completed with that same violation; the replay attempts are listed, including a `diverged` outcome | passes, with a warning |
+| `seen, not replayed: no time left` | the original run completed with a violation, but no replay completed before the work deadline (including when a later replay or teardown hit the work budget); its trace is kept | passes, with a warning |
+| `not checked: no time left` | the page could not start or finish its check inside the work deadline (including startup, reading the trace and teardown); it is never counted as clean | passes, with a warning |
+| `REPEATED VIOLATION` | a replay itself completed with the same property violated; its replay trace is kept | fails |
+| `TOOL FAILURE` | a crash, a signal (no exit code is not a pass), exit 1, a missing trace, a trace with no states, a failed replay or a watchdog timeout | fails |
+
+A violation gets up to 3 replays, started only if the recorded trace plus overhead fits before
+the 13-minute deadline and before 12 minutes from the job's start. Only a replay that itself
+completes with the same property counts as repeated. A divergent replay never counts as repeating
+or as clean; its `diverged` outcome stays visible in the report. A violation with no time left is
+listed as `seen, not replayed: no time left`, not `seen once, not repeated`, and keeps its trace.
+A job stays green when it only has seen-once or no-time entries.
+
+### Replay a trace
+
+Download the trace named in the violation to `trace.bin` in the checkout, build the docs site,
+and replay it with the page and settings from the report:
+
+```sh
+node scripts/site.mjs --no-storybook
+node tools/bombadil/run.mjs --replay trace.bin \
+  --page runs --theme dark --width 1440 --height 900 --pointer coarse
+```
+
+Install Bombadil first if needed: `(cd tools/bombadil && npm ci --ignore-scripts)`. Set
+`CHROME_PATH` if Chromium is not at `/usr/bin/chromium`. The runner serves the built site on the
+same fixed port as the original run (`127.0.0.1:43179`), applies the same planned page theme, and
+starts Chromium with the same settings, so recorded URLs and media features match. It exits 2
+when the replay itself completes with the violation, 0 when the replay finishes without it, and
+1 when reproduction diverges or the replay fails; it prints the outcome and any violated property
+names. You can also run a whole share locally with
+`node tools/bombadil/run.mjs --share 1/3 --seconds 10` (without `--job-start`, the 12- and
+13-minute clocks start when the runner starts).
+
+The runner's fast fake-clock and real-timer deadline tests, process-supervision tests and
+theme-transform tests run directly with Node and need no build or browser:
+`node --test tools/bombadil/*.test.mjs`. On POSIX, Bombadil runs in its own process group so a
+timeout stops both the CLI wrapper and the native process it spawns; on Windows only the direct
+child is signalled (nightly CI is POSIX).
+
+### Add a property
+
+Properties live in `tools/bombadil/spec.ts`. Export a formula with a name that says what contract
+it checks; Bombadil reports violations by export name. Keep helpers unexported, and do not export
+an action twice (the browser defaults already export `defaultActions`; this spec adds `keys` and
+`anySize`). Use `extract` to read observable state and temporal operators from
+`@antithesishq/bombadil`:
+
+```ts
+import { always } from '@antithesishq/bombadil';
+import { extract } from '@antithesishq/bombadil/browser';
+
+const brokenImages = extract((state) =>
+  [...state.document.images].filter((img) => !img.complete || img.naturalWidth === 0).length);
+// Contract: every image the page shows loaded (a broken image shows a broken icon).
+export const imagesLoad = always(() => brokenImages.current === 0);
+```
+
+Read the installed API in `tools/bombadil/node_modules/@antithesishq/bombadil/dist/` for the
+exact generators and operators: `always`, `next`, `eventually`, `now`, `.implies`, `.and`, `.or`,
+`.not` and `.within(…)` are available. Extractors must only observe; they must not click, type or
+mutate the page. Ground each property in a contract the page or ma documents, and make sure the
+actions can reach the state that violates it. Before trusting a new property, check it against a
+throwaway page that breaks it, and type-check the spec after building `dist/`:
+
+```sh
+npm run build
+./node_modules/.bin/tsc --noEmit --ignoreConfig --target es2022 --module nodenext \
+  --moduleResolution nodenext --lib es2022,dom --skipLibCheck tools/bombadil/spec.ts
+```
+
 ## How the site goes live
 
 A push to main runs `.github/workflows/pages.yml` on GitHub, which builds the site, checks it and

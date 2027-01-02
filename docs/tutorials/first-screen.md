@@ -334,8 +334,8 @@ of its own. Next:
 - [Configure the tokens](../how-to/configure-tokens.md) to give it your own fonts, colours and scale.
 - [Lay out a page](../how-to/lay-out-a-page.md) for the grid, subgrids and the two left edges.
 - [Review a screen](../how-to/review-a-screen.md) before you show it to anyone.
-- [The foundation](../explanation/foundation.md) explains why everything sits on one grid and
-  one baseline, and [voices and colour](../explanation/voices-and-colour.md) why the shapes, faces
-  and colours are what they are.
+- [The foundation](../explanation/foundation.md) explains the columns and the baseline grid the
+  page's spacing is built on, and [voices and colour](../explanation/voices-and-colour.md) why the
+  shapes, faces and colours are what they are.
 - [Components](../reference/components.md) lists every attribute, slot and token of the elements
   you used.

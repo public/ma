@@ -1,0 +1,84 @@
+# Bombadil property-based checks on the docs site, once a night on main's head.
+# Schedule only: never a branch, merge or queue, and it never turns main red (each job is
+# continue-on-error). Not part of ordinary CI: Bombadil has its own package and lock under
+# tools/bombadil/ and is installed only here, from the offline cache.
+#
+# Time limit: three independent jobs of four pages each, each with the web image's 15-minute cap,
+# so at most 45 minutes of job time in all (they may run side by side). A page explores for up to
+# 120 seconds and stops on the first finding, so its violating trace can be replayed; a page with
+# no finding uses the full 120 seconds, so a clean share is about 8 minutes of exploration plus
+# setup. An early non-repeat may leave later states unvisited. Every job notes its start time
+# before setup; the runner stops starting replays 12 minutes from that start and keeps its work
+# inside a 13-minute deadline (including teardown), reserving the last 15 seconds for the durable
+# report and leaving two minutes to upload the report and traces before the 15-minute cap. A page
+# that cannot start or finish its check inside that work budget is reported as
+# "not checked: no time left", never clean. A violation gets up to 3 replays, and only a replay
+# that itself completes with the same property counts as repeated (failing the share, with its
+# replay trace kept); a divergent replay stays visible as diverged, not clean. One with no time
+# left to replay is reported as "seen, not replayed: no time left" with its trace and keeps the
+# job green. The runner picks the night's 12 docs pages and settings (light/dark, 390/1440 wide,
+# fine/coarse pointer) from the UTC date, so a night can be run again exactly with
+# `node tools/bombadil/run.mjs --date YYYY-MM-DD --share N/3`. During exploration and replay the
+# test server applies the planned light/dark theme to the page's outer theme scope; explicit
+# nested light/dark surfaces keep their authored theme and the built site is unchanged.
+on:
+  schedule:
+    - cron: "20 1 * * *"
+jobs:
+  share-1:
+    runs-on: web
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - name: Note the job's start time
+        run: |
+          mkdir -p "$MF_OUT"
+          date +%s > "$MF_OUT/bombadil-job-start"
+      - name: Install from the offline cache
+        run: npm ci --offline --ignore-scripts
+      - name: Build dist/
+        run: npm run build
+      - name: Build the docs site without the Storybook
+        run: node scripts/site.mjs --no-storybook
+      - name: Install Bombadil from its own offline cache
+        run: (cd tools/bombadil && npm ci --offline --ignore-scripts)
+      - name: Bombadil share 1 of 3
+        run: node tools/bombadil/run.mjs --share 1/3 --job-start "$(cat "$MF_OUT/bombadil-job-start")"
+  share-2:
+    runs-on: web
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - name: Note the job's start time
+        run: |
+          mkdir -p "$MF_OUT"
+          date +%s > "$MF_OUT/bombadil-job-start"
+      - name: Install from the offline cache
+        run: npm ci --offline --ignore-scripts
+      - name: Build dist/
+        run: npm run build
+      - name: Build the docs site without the Storybook
+        run: node scripts/site.mjs --no-storybook
+      - name: Install Bombadil from its own offline cache
+        run: (cd tools/bombadil && npm ci --offline --ignore-scripts)
+      - name: Bombadil share 2 of 3
+        run: node tools/bombadil/run.mjs --share 2/3 --job-start "$(cat "$MF_OUT/bombadil-job-start")"
+  share-3:
+    runs-on: web
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - name: Note the job's start time
+        run: |
+          mkdir -p "$MF_OUT"
+          date +%s > "$MF_OUT/bombadil-job-start"
+      - name: Install from the offline cache
+        run: npm ci --offline --ignore-scripts
+      - name: Build dist/
+        run: npm run build
+      - name: Build the docs site without the Storybook
+        run: node scripts/site.mjs --no-storybook
+      - name: Install Bombadil from its own offline cache
+        run: (cd tools/bombadil && npm ci --offline --ignore-scripts)
+      - name: Bombadil share 3 of 3
+        run: node tools/bombadil/run.mjs --share 3/3 --job-start "$(cat "$MF_OUT/bombadil-job-start")"
