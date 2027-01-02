@@ -3,7 +3,7 @@ import '../src/elements/ma-mix.js';
 import '../src/elements/ma-mark.js';
 import { Dwell } from '../src/core/dwell.js';
 import type { Timers } from '../src/core/dwell.js';
-import type { MaMix } from '../src/components/ma-mix.js';
+import { MaMix } from '../src/components/ma-mix.js';
 import { doorFor, lend, directionFrom, transition } from '../src/core/rooms.js';
 
 /* fake timers for the dwell state machine */
@@ -15,6 +15,17 @@ function clock(): Timers & { advance(ms: number): void } {
     advance(ms: number) { now += ms; for (const [i, [at, f]] of [...q]) if (at <= now) { q.delete(i); f(); } },
   };
 }
+
+class DeferredMix extends MaMix {
+  updates = 0;
+  firstLayers: string[] = [];
+  override updated(changed: Map<string, unknown>) {
+    if (this.updates === 0) this.firstLayers = [...this.shadowRoot!.querySelectorAll('.layer.a[aria-hidden="true"]')].map(l => l.textContent ?? '');
+    super.updated(changed);
+    this.updates++;
+  }
+}
+customElements.define('test-deferred-mix', DeferredMix);
 
 describe('ma-mix', () => {
   it('prints two hidden-from-AT colour layers that follow the text', async () => {
@@ -36,6 +47,30 @@ describe('ma-mix', () => {
     const el = wrap.querySelector('ma-mix')!;
     expect(getComputedStyle(el.shadowRoot!.querySelector('.layer')!).display).to.equal('none');
     expect(getComputedStyle(el.shadowRoot!.querySelector('.src')!).color).to.not.equal('rgba(0, 0, 0, 0)');
+  });
+  it('hydrates the empty server frame first, then fills the layers and drops the plain fallback', async () => {
+    const el = document.createElement('test-deferred-mix') as DeferredMix;
+    el.textContent = 'Build less.';
+    el.setAttribute('data-ssr-plain', '');
+    el.attachShadow({ mode: 'open' }).innerHTML = '<span class="src"><slot></slot></span><span class="layer a"></span><span class="layer b"></span>';
+    document.body.append(el);
+    try {
+      await el.updateComplete;
+      await Promise.resolve();
+      await el.updateComplete;
+      expect(el.updates).to.equal(2);
+      expect(el.firstLayers).to.deep.equal(['']);
+      expect(el.shadowRoot!.querySelector('.layer.a[aria-hidden="true"]')!.textContent).to.equal('Build less.');
+      expect(el.hasAttribute('data-ssr-plain')).to.be.false;
+    } finally { el.remove(); }
+  });
+  it('shows plain source text before its colour layers are ready on light', async () => {
+    const wrap = await fixture(html`<div class="ma-light"><ma-mix>Runs</ma-mix></div>`);
+    const el = wrap.querySelector('ma-mix')!;
+    await el.updateComplete;
+    el.setAttribute('data-ssr-plain', '');
+    expect(getComputedStyle(el.shadowRoot!.querySelector('.layer')!).display).to.equal('none');
+    expect(getComputedStyle(el.shadowRoot!.querySelector('.src')!).color).not.to.equal('rgba(0, 0, 0, 0)');
   });
 });
 

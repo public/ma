@@ -5,7 +5,7 @@ import { render } from '@lit-labs/ssr';
 import { collectResultSync } from '@lit-labs/ssr/lib/render-result.js';
 import { html } from 'lit';
 
-for (const tag of ['headline', 'status', 'ref', 'row', 'band', 'term', 'field', 'moire']) {
+for (const tag of ['headline', 'status', 'ref', 'row', 'band', 'term', 'field', 'moire', 'mix']) {
   await import(`../../dist/elements/ma-${tag}.js`);
 }
 const output = template => collectResultSync(render(template));
@@ -47,6 +47,14 @@ test('row progress has a position without inline CSS', () => {
   const row = host(output(html`<ma-row state="running" progress="50"></ma-row>`), 'ma-row');
   assert.match(row, /data-ssr-p="0\.5"/);
   assert.doesNotMatch(row, /\sstyle=/);
+});
+
+test('ma-mix shows plain source text before hydration and leaves its layers empty', () => {
+  const mix = output(html`<ma-mix>Build less.</ma-mix>`);
+  assert.match(host(mix, 'ma-mix'), /data-ssr-plain/);
+  assert.match(mix, /<span class="src"><slot><\/slot><\/span>/);
+  assert.match(mix, /<span class="layer a" aria-hidden="true"><!--lit-part--><!--\/lit-part--><\/span>/);
+  assert.match(mix, /<span class="layer b" aria-hidden="true"><!--lit-part--><!--\/lit-part--><\/span>/);
 });
 
 test('moire is hidden from assistive technology', () => {
