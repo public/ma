@@ -309,7 +309,10 @@ Save. Over the page you now see:
 
 Check what sits on them:
 
-- The headline, the field's label and the rows' text sit on baselines.
+- The headline and rows use heights and spacing based on the baseline. The lines are a spacing
+  guide, not a promise that each text baseline falls exactly on an overlay line: font metrics and
+  line-height affect its position. The visible bottom of a letter does not always show its
+  typographic baseline: some letters go below it.
 - The headline starts at the first column: the section edge.
 - The field, the button and the run names start at the same later column: the reading edge.
   (In a window narrower than about 900 px, the field and the button start at the section edge
