@@ -101,6 +101,83 @@ describe('Parts demo keyboard focus', function (this: { timeout(ms: number): voi
   });
 });
 
+describe('Parts bottom nav clearance follows wrapped rows', function (this: { timeout(ms: number): void }) {
+  this.timeout(30000);
+  for (const [width, height, unit, control] of [[195, 422, 24, 3], [320, 800, 32, 4]] as const) {
+    it(`clears the fixed nav and updates across resized rows (${width}x${height}, ${unit}px font)`, async () => {
+      await setViewport({ width, height });
+      let frame: HTMLIFrameElement | undefined;
+      try {
+        await executeServerCommand('reading-mode', { fontSize: unit, coarse: control === 4 });
+        const doc = await load('/docs/parts.html', width);
+        frame = doc.defaultView!.frameElement as HTMLIFrameElement;
+        frame.style.height = `${height}px`;
+        const root = doc.documentElement, win = doc.defaultView!;
+        await new Promise(r => setTimeout(r, 150));
+        const nav = doc.querySelector('nav.ma-nav')!;
+        const navHeight = () => nav.getBoundingClientRect().height;
+        const padBottom = () => parseFloat(win.getComputedStyle(root).scrollPaddingBottom);
+        const navRows = () => new Set([...nav.querySelectorAll('a')].map(a => Math.round(a.getBoundingClientRect().top))).size;
+        const before = { rows: navRows(), height: navHeight(), pad: padBottom() };
+        const found: string[] = []; let reachedSearch = false;
+        expect(win.getComputedStyle(root).fontSize, 'reader font size is in effect').to.equal(`${unit}px`);
+        expect(win.matchMedia('(pointer: coarse)').matches, 'pointer mode is in effect').to.equal(control === 4);
+        expect(win.matchMedia('(width < 18em)').matches, 'enlarged text is in the static-corridor mode').to.be.true;
+        expect(before.rows, 'enlarged text wraps the nav past two rows').to.be.greaterThan(2);
+        expect(before.pad, 'bottom clearance covers the wrapped nav height plus ring room').to.be.at.least(before.height + 10);
+        frame.contentWindow!.focus();
+        for (let i = 0; i < 60; i++) {
+          await sendKeys({ press: 'Tab' });
+          const el = doc.activeElement as HTMLElement;
+          if (el?.id === 'find-q') reachedSearch = true;
+          if (!el || el === doc.body || nav.contains(el) || !el.matches(':focus-visible')) continue;
+          const box = el.getBoundingClientRect(), cs = win.getComputedStyle(el), bar = nav.getBoundingClientRect();
+          const extent = (cs.outlineStyle === 'none' ? 0 : parseFloat(cs.outlineWidth) || 0) + (parseFloat(cs.outlineOffset) || 0);
+          if (box.bottom + extent > bar.top + 0.5)
+            found.push(`${el.tagName} ${el.id || el.textContent?.trim().slice(0, 25)}: ring ${(box.bottom + extent).toFixed(1)} > nav ${bar.top.toFixed(1)}`);
+        }
+        expect(reachedSearch, 'Tab reaches the search input').to.be.true;
+        expect(found, 'controls and rings clear the fixed nav').to.deep.equal([]);
+        frame.style.width = '390px';
+        await new Promise(r => setTimeout(r, 150));
+        expect(navRows(), 'resize changes the nav row count').to.be.lessThan(before.rows);
+        expect(navHeight(), 'resize changes the nav height').to.be.lessThan(before.height);
+        expect(padBottom(), 'clearance follows the resized nav').to.be.at.least(navHeight() + 10);
+        expect(padBottom(), 'clearance drops with fewer rows').to.be.lessThan(before.pad);
+        frame.style.width = `${width}px`;
+        await new Promise(r => setTimeout(r, 150));
+        expect(navRows(), 'resize back restores the nav rows').to.equal(before.rows);
+        expect(padBottom(), 'resize back restores the clearance').to.be.closeTo(before.pad, 0.5);
+      } finally {
+        frame?.remove();
+        try {
+          await executeServerCommand('reading-mode', { fontSize: 16, coarse: false });
+        } finally {
+          await executeServerCommand('switch-tab');
+          await setViewport({ width: 800, height: 600 });
+        }
+      }
+    });
+  }
+  it('keeps ordinary bottom clearance and clears measured padding when the nav is static', async () => {
+    await setViewport({ width: 390, height: 844 });
+    const doc = await load('/docs/parts.html', 390);
+    const frame = doc.defaultView!.frameElement as HTMLIFrameElement;
+    frame.style.height = '844px';
+    const root = doc.documentElement, win = doc.defaultView!;
+    try {
+      expect(win.getComputedStyle(root).scrollPaddingBottom).to.equal('89.664px');
+      frame.style.width = '195px'; frame.style.height = '422px';
+      await new Promise(r => setTimeout(r, 150));
+      expect(win.getComputedStyle(root).scrollPaddingBottom).to.equal('89.664px');
+      frame.style.width = '1280px'; frame.style.height = '800px';
+      await new Promise(r => setTimeout(r, 150));
+      expect(win.getComputedStyle(doc.querySelector('nav.ma-nav')!).position).to.equal('static');
+      expect(root.style.getPropertyValue('--ma-parts-nav-measured')).to.equal('');
+    } finally { frame.remove(); await setViewport({ width: 800, height: 600 }); }
+  });
+});
+
 describe('documentation examples fit a 195 CSS px window', function (this: { timeout(ms: number): void }) {
   this.timeout(30000);
   for (const [page, selector, text] of [

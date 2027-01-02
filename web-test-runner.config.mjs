@@ -4,6 +4,9 @@ import { esbuildPlugin } from '@web/dev-server-esbuild';
 /* emulated forced colours stay on the page's own CDP session until reset, so the test runner
    command can return while the emulation is still in force */
 const forcedColourClients = new WeakMap();
+/* the reader's default text size and pointer also stay on the page's CDP session: Chromium's
+   em/rem media queries and (pointer: coarse) follow these, unlike a root style override */
+const readingModeClients = new WeakMap();
 
 /* Tests load the global stylesheet first, as a page would. CHROME_PATH picks the browser. */
 export default {
@@ -26,6 +29,18 @@ export default {
         await page.bringToFront();
         return inactive;
       } finally { await other.close(); }
+    } },
+    /* the reader's default text size and coarse pointer through CDP, for enlarged-text layouts
+       whose em/rem breakpoints and pointer media queries must follow the same setting; set only the
+       standard font so Chromium's separate fixed/monospace default stays untouched */
+    { name: 'reading-mode', async executeCommand({ command, payload, session }) {
+      if (command !== 'reading-mode') return undefined;
+      const page = session.browser.getPage(session.id);
+      let client = readingModeClients.get(page);
+      if (!client) { client = await page.createCDPSession(); readingModeClients.set(page, client); }
+      await client.send('Page.setFontSizes', { fontSizes: { standard: payload.fontSize } });
+      await client.send('Emulation.setTouchEmulationEnabled', payload.coarse ? { enabled: true, maxTouchPoints: 1 } : { enabled: false });
+      return true;
     } },
     /* emulated device safe-area insets (a phone on its side), for testing env(safe-area-inset-*) */
     { name: 'safe-area', async executeCommand({ command, payload, session }) {

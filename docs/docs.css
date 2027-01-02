@@ -32,12 +32,16 @@
 /* A phone: the page's toggles give way to the rooms. */
 @media (max-width: 40rem) { .corridor { gap: var(--ma-r2); padding: 0 var(--ma-r3); } .corridor nav { column-gap: var(--ma-r2); } .corridor > span { display: none; } }
 
-/* Parts demonstrates a fixed bottom nav: leave its two possible rows and the focus-ring gap inside
-   the viewport when the browser scrolls a focused control into view. When the top corridor scrolls
-   away instead of sticking, reserve the focus ring's room at the top too. */
-html[data-ma-parts] { scroll-padding-top: 6px; }
+/* Parts demonstrates a fixed bottom nav: leave its wrapped height and the focus-ring gap inside the
+   viewport when the browser scrolls a focused control into view. The two-row height is the fallback;
+   the page script raises the measured height when enlarged text wraps the nav onto more rows. When
+   the top corridor scrolls away instead of sticking, reserve the focus ring's room at the top too. */
+html[data-ma-parts] {
+  --ma-parts-nav-height: calc(var(--ma-h) * var(--ma-control) * 2 + env(safe-area-inset-bottom));
+  scroll-padding-top: 6px;
+}
 @media (width < 56rem) {
-  html[data-ma-parts] { scroll-padding-bottom: calc(var(--ma-h) * var(--ma-control) * 2 + env(safe-area-inset-bottom) + 12px); }
+  html[data-ma-parts] { scroll-padding-bottom: calc(max(var(--ma-parts-nav-height), var(--ma-parts-nav-measured, 0px)) + 12px); }
 }
 body { min-height: 100vh; }
 main { padding: calc(var(--ma-lh) * 3) 0 calc(var(--ma-lh) * 4); }
