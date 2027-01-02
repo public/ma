@@ -82,9 +82,23 @@ server must validate each request. This example also stops repeat submission of 
 until it is edited. If nothing has been touched while the request is pending, the refused field
 receives focus; otherwise the example leaves the user's current focus and caret alone. The field's
 live message still explains the refusal. It reports the outcome for the submitted branch even if
-the form changed while waiting; after a network failure, check whether the run started before retrying. Adapt the refusal
-policy to what your server actually refuses. For native validation, focus can land on a later invalid native control;
+the form changed while waiting; after a network failure, check whether the run started before retrying.
+For native validation, focus can land on a later invalid native control;
 [the field reference](../reference/components.md#ma-field) describes that behaviour.
+
+The repeat guard is this app's policy, not browser validity: it compares only the exact branch value.
+Changing **Target** or **Requested by** does not clear it, and a repeat submit with the same refused
+branch returns without sending a request or updating the result. The field's refusal remains visible,
+but if the person has moved elsewhere it can look as if **Start run** did nothing. In an app that
+keeps this policy, use the existing status region to explain the next step (for example, "Choose a
+different branch before requesting another run").
+
+If the server refuses a combination of inputs rather than the branch alone, compare the values sent
+for all inputs relevant to that refusal, including when a delayed response arrives. Consider reporting
+that combination's refusal in the status region instead of calling `branch.refuse()`: the field keeps
+its refusal message until the person types in it or resets the form. Clearing only the guard when a
+different input changes can otherwise leave a stale field refusal beside a later success. The server
+must still validate each new request.
 
 The native submit button is important when native text inputs and `ma-field` share a form: it gives
 Enter in either a native input or the field a native submit target. Labels and controls have matching
