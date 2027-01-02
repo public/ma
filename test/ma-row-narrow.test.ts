@@ -39,6 +39,38 @@ async function ringAround(b: HTMLElement, focus?: () => Promise<void>) {
   }
   return sides;
 }
+/* the edge pixels of an already focused control; its outline is turned off for the second picture
+   so the difference is the ring itself, sampled just outside the box (outline offset 1-3px) */
+async function ringOutsideFocused(b: HTMLElement) {
+  const r = b.getBoundingClientRect();
+  const x = Math.max(0, Math.floor(r.left - 8)), y = Math.max(0, Math.floor(r.top - 8));
+  const w = Math.min(window.innerWidth - x, Math.ceil(r.width) + 16), h = Math.ceil(r.height) + 16;
+  const before = await pixelsIn(x, y, w, h);
+  const style = document.createElement('style');
+  style.textContent = ':where(a):focus-visible { outline: none !important; }';
+  document.head.append(style);
+  try {
+    await frames();
+    const after = await pixelsIn(x, y, w, h);
+    const sides = { left: 0, right: 0, top: 0, bottom: 0 };
+    const midX1 = r.left + r.width * .25, midX2 = r.left + r.width * .75;
+    const midY1 = r.top + r.height * .25, midY2 = r.top + r.height * .75;
+    for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+      const i = (py * w + px) * 4;
+      const d = Math.abs(after[i]! - before[i]!) + Math.abs(after[i + 1]! - before[i + 1]!) + Math.abs(after[i + 2]! - before[i + 2]!);
+      if (d <= 30) continue;
+      const ax = x + px, ay = y + py;
+      if (ax < r.left && ax >= r.left - 8 && ay >= midY1 && ay <= midY2) sides.left++;
+      if (ax > r.right && ax <= r.right + 8 && ay >= midY1 && ay <= midY2) sides.right++;
+      if (ay < r.top && ay >= r.top - 8 && ax >= midX1 && ax <= midX2) sides.top++;
+      if (ay > r.bottom && ay <= r.bottom + 8 && ax >= midX1 && ax <= midX2) sides.bottom++;
+    }
+    return sides;
+  } finally {
+    style.remove();
+    await frames();
+  }
+}
 /* how many pixels differ from the region's dominant colour */
 function inkPixels(p: Uint8ClampedArray) {
   const counts = new Map<number, number>();
@@ -824,6 +856,245 @@ describe('ma-row on a narrow screen', () => {
         expect(ink, `${slot} link text paints`).to.be.above(10);
         expect(document.documentElement.scrollWidth).to.be.at.most(width);
       }
+    });
+  }
+
+  /* ma-r2gw: a long name scrolled to its link must not paint over id, and the link and its ring
+     must stay whole by Tab and Shift+Tab in both writing directions */
+  for (const dir of ['ltr', 'rtl'] as const) for (const width of [195, 320] as const) {
+    it(`keeps a scrolled name link clear of the id, with its ring whole, in ${dir} at ${width}`, async () => {
+      await setViewport({ width, height: 900 });
+      const g = await fixture<HTMLElement>(html`<div>
+        <button id="before" type="button">before</button>
+        <main class="ma-grid" dir=${dir}><div class="ma-sub" style="grid-column: 2 / -2">
+          <ma-row state="passed"><span slot="id">#4811</span>feat/invoice-currency-conversion-for-european-customers-and-more-words-to-overflow <a href="#x">open run</a><span slot="end">2s</span></ma-row>
+        </div></main>
+        <button id="after" type="button">after</button>
+      </div>`);
+      await frames();
+      const row = g.querySelector('ma-row')!, cell = part(row, 'name'), link = row.querySelector<HTMLElement>('a')!;
+      const before = {
+        row: row.getBoundingClientRect(), id: part(row, 'id').getBoundingClientRect(),
+        sub: part(row, 'sub').getBoundingClientRect(), end: part(row, 'end').getBoundingClientRect(),
+        name: cell.getBoundingClientRect(), scroll: document.documentElement.scrollWidth,
+      };
+      const ir = before.id, ix = Math.floor(ir.left), iy = Math.floor(ir.top);
+      const iw = Math.ceil(ir.right) - ix, ih = Math.ceil(ir.bottom) - iy;
+      for (const how of ['forward', 'reverse'] as const) {
+        (document.activeElement as HTMLElement | null)?.blur(); await frames();
+        const idBefore = await pixelsIn(ix, iy, iw, ih);
+        g.querySelector<HTMLElement>(how === 'forward' ? '#before' : '#after')!.focus(); await frames();
+        if (how === 'forward') await sendKeys({ press: 'Tab' });
+        else { await sendKeys({ down: 'Shift' }); await sendKeys({ press: 'Tab' }); await sendKeys({ up: 'Shift' }); }
+        await frames();
+        expect(document.activeElement, `${how}: link focused`).to.equal(link);
+        expect(link.matches(':focus-visible'), `${how}: focus visible`).to.be.true;
+        expect(differ(idBefore, await pixelsIn(ix, iy, iw, ih)), `${how}: name ink paints over the id`).to.be.at.most(10);
+        const c = cell.getBoundingClientRect(), l = link.getBoundingClientRect();
+        expect(l.left - c.left, `${how}: link left clear`).to.be.at.least(4.5);
+        expect(c.right - l.right, `${how}: link right clear`).to.be.at.least(4.5);
+        expect(l.top - c.top, `${how}: link top clear`).to.be.at.least(4.5);
+        expect(c.bottom - l.bottom, `${how}: link bottom clear`).to.be.at.least(4.5);
+        const sides = await ringOutsideFocused(link);
+        for (const side of ['left', 'right', 'top', 'bottom'] as const) expect(sides[side], `${how}: ${side} ring`).to.be.above(0);
+        expect(row.getBoundingClientRect().height, `${how}: row height`).to.be.closeTo(before.row.height, .5);
+        expect(row.getBoundingClientRect().top, `${how}: row top`).to.be.closeTo(before.row.top, .5);
+        for (const slot of ['id', 'sub', 'end'] as const) {
+          expect(part(row, slot).getBoundingClientRect().left, `${how}: ${slot} left`).to.be.closeTo(before[slot].left, .5);
+          expect(part(row, slot).getBoundingClientRect().right, `${how}: ${slot} right`).to.be.closeTo(before[slot].right, .5);
+        }
+        expect(document.documentElement.scrollWidth, `${how}: page scroll`).to.equal(before.scroll);
+      }
+      g.querySelector<HTMLElement>('#before')!.focus(); await frames();
+      expect(cell.scrollLeft, 'name resets after focus leaves').to.equal(0);
+      expect(cell.hasAttribute('data-scrolled'), 'focus state clears').to.be.false;
+      expect(cell.getBoundingClientRect().left, 'unfocused name left').to.be.closeTo(before.name.left, .5);
+      expect(cell.getBoundingClientRect().right, 'unfocused name right').to.be.closeTo(before.name.right, .5);
+    });
+  }
+
+  /* reviewer ma-r2gw: the focus room must stop at occupied end content, not print over a real end value */
+  for (const dir of ['ltr', 'rtl'] as const) for (const width of [195, 320] as const) {
+    it(`keeps a focused long name clear of a real end value in ${dir} at ${width}`, async () => {
+      await setViewport({ width, height: 900 });
+      const beforeText = 'feat/invoice-currency-conversion-for-european-customers-and-more-words-to-overflow';
+      const afterText = ' trailing words after the link that keep the name long enough to scroll too';
+      const g = await fixture<HTMLElement>(html`<div>
+        <button id="before" type="button">before</button>
+        <main class="ma-grid" dir=${dir}><div class="ma-sub" style="grid-column: 2 / -2">
+          <ma-row state="passed"><span slot="id">#4811</span>${beforeText} <a href="#x">open run</a>${afterText}<span slot="sub">production</span><span slot="end">25 minutes</span></ma-row>
+        </div></main>
+      </div>`);
+      await frames();
+      const row = g.querySelector('ma-row')!, cell = part(row, 'name'), link = row.querySelector<HTMLElement>('a')!;
+      const end = row.querySelector<HTMLElement>('[slot=end]')!;
+      const before = {
+        row: row.getBoundingClientRect(), id: part(row, 'id').getBoundingClientRect(),
+        sub: part(row, 'sub').getBoundingClientRect(), end: end.getBoundingClientRect(),
+        name: cell.getBoundingClientRect(), scroll: document.documentElement.scrollWidth,
+      };
+      const idR = before.id, ix = Math.floor(idR.left), iy = Math.floor(idR.top);
+      const iw = Math.ceil(idR.right) - ix, ih = Math.ceil(idR.bottom) - iy;
+      const endR = before.end, ex = Math.floor(endR.left), ey = Math.floor(endR.top);
+      const ew = Math.ceil(endR.right) - ex, eh = Math.ceil(endR.bottom) - ey;
+      const idBefore = await pixelsIn(ix, iy, iw, ih);
+      const endBefore = await pixelsIn(ex, ey, ew, eh);
+      g.querySelector<HTMLElement>('#before')!.focus(); await frames();
+      await sendKeys({ press: 'Tab' });
+      await frames();
+      expect(document.activeElement, 'link focused').to.equal(link);
+      expect(differ(idBefore, await pixelsIn(ix, iy, iw, ih)), 'name ink over the id').to.be.at.most(10);
+      expect(differ(endBefore, await pixelsIn(ex, ey, ew, eh)), 'name ink over the end value').to.be.at.most(10);
+      const c = cell.getBoundingClientRect(), er = end.getBoundingClientRect();
+      if (dir === 'ltr') expect(c.right, 'name clip stops before the end value').to.be.at.most(er.left + .5);
+      else expect(c.left, 'name clip stops before the end value').to.be.at.least(er.right - .5);
+      if (width === 320) {
+        const l = link.getBoundingClientRect();
+        expect(l.left - c.left, 'link left clear').to.be.at.least(4.5);
+        expect(c.right - l.right, 'link right clear').to.be.at.least(4.5);
+        const sides = await ringOutsideFocused(link);
+        for (const side of ['left', 'right', 'top', 'bottom'] as const) expect(sides[side], `${side} ring`).to.be.above(0);
+      }
+      expect(row.getBoundingClientRect().height, 'row height').to.be.closeTo(before.row.height, .5);
+      expect(row.getBoundingClientRect().top, 'row top').to.be.closeTo(before.row.top, .5);
+      for (const slot of ['id', 'sub'] as const) {
+        expect(part(row, slot).getBoundingClientRect().left, `${slot} left`).to.be.closeTo(before[slot].left, .5);
+        expect(part(row, slot).getBoundingClientRect().right, `${slot} right`).to.be.closeTo(before[slot].right, .5);
+      }
+      expect(end.getBoundingClientRect().left, 'end left').to.be.closeTo(before.end.left, .5);
+      expect(end.getBoundingClientRect().right, 'end right').to.be.closeTo(before.end.right, .5);
+      expect(document.documentElement.scrollWidth, 'page scroll').to.equal(before.scroll);
+      g.querySelector<HTMLElement>('#before')!.focus(); await frames();
+      expect(cell.scrollLeft, 'name resets after focus leaves').to.equal(0);
+      expect(cell.hasAttribute('data-scrolled'), 'focus state clears').to.be.false;
+      expect(cell.getBoundingClientRect().left, 'unfocused name left').to.be.closeTo(before.name.left, .5);
+      expect(cell.getBoundingClientRect().right, 'unfocused name right').to.be.closeTo(before.name.right, .5);
+    });
+  }
+
+  /* reviewer ma-r2gw: a same-line end control keeps the line split, row and sub geometry when the name focuses */
+  for (const dir of ['ltr', 'rtl'] as const) {
+    it(`keeps a same-line end control and the row split put when a long name link focuses in ${dir} at 320`, async () => {
+      await setViewport({ width: 320, height: 900 });
+      const beforeText = 'feat/invoice-currency-conversion-for-european-customers-and-more-words-to-overflow';
+      const afterText = ' trailing words after the link that keep the name long enough to scroll too';
+      const g = await fixture<HTMLElement>(html`<div>
+        <button id="before" type="button">before</button>
+        <main class="ma-grid" dir=${dir}><div class="ma-sub" style="grid-column: 2 / -2">
+          <ma-row id="row" state="passed"><span slot="id">#4811</span>${beforeText} <a href="#x">open run</a>${afterText}<span slot="sub">production</span><button slot="end" type="button" class="ma-btn ma-quiet">Cancel</button></ma-row>
+          <ma-row id="next" state="passed"><span slot="id">#4812</span>next row<span slot="sub">main</span><span slot="end">2s</span></ma-row>
+        </div></main>
+      </div>`);
+      await frames();
+      const row = g.querySelector<HTMLElement>('#row')!, next = g.querySelector<HTMLElement>('#next')!;
+      const cell = part(row, 'name'), link = row.querySelector<HTMLElement>('a')!;
+      const endButton = row.querySelector<HTMLButtonElement>('button[slot=end]')!;
+      const before = {
+        row: row.getBoundingClientRect(), nextTop: next.getBoundingClientRect().top,
+        id: part(row, 'id').getBoundingClientRect(), sub: part(row, 'sub').getBoundingClientRect(),
+        end: endButton.getBoundingClientRect(), name: cell.getBoundingClientRect(),
+        split: row.hasAttribute('data-end-split'), scroll: document.documentElement.scrollWidth,
+      };
+      expect(before.end.top, 'Cancel starts on the name line').to.be.below(before.name.bottom);
+      const endR = before.end, ex = Math.floor(endR.left), ey = Math.floor(endR.top);
+      const ew = Math.ceil(endR.right) - ex, eh = Math.ceil(endR.bottom) - ey;
+      const idR = before.id, ix = Math.floor(idR.left), iy = Math.floor(idR.top);
+      const iw = Math.ceil(idR.right) - ix, ih = Math.ceil(idR.bottom) - iy;
+      const idBefore = await pixelsIn(ix, iy, iw, ih);
+      const endBefore = await pixelsIn(ex, ey, ew, eh);
+      g.querySelector<HTMLElement>('#before')!.focus(); await frames();
+      await sendKeys({ press: 'Tab' });
+      await frames();
+      expect(document.activeElement, 'link focused').to.equal(link);
+      expect(differ(idBefore, await pixelsIn(ix, iy, iw, ih)), 'name ink over the id').to.be.at.most(10);
+      expect(differ(endBefore, await pixelsIn(ex, ey, ew, eh)), 'name ink over Cancel').to.be.at.most(10);
+      expect(row.hasAttribute('data-end-split'), 'line split stays put').to.equal(before.split);
+      expect(row.getBoundingClientRect().height, 'row height stays').to.be.closeTo(before.row.height, .5);
+      expect(row.getBoundingClientRect().top, 'row top stays').to.be.closeTo(before.row.top, .5);
+      expect(next.getBoundingClientRect().top, 'row below stays').to.be.closeTo(before.nextTop, .5);
+      expect(part(row, 'sub').getBoundingClientRect().left, 'sub left stays').to.be.closeTo(before.sub.left, .5);
+      expect(part(row, 'sub').getBoundingClientRect().right, 'sub right stays').to.be.closeTo(before.sub.right, .5);
+      expect(part(row, 'sub').getBoundingClientRect().top, 'sub top stays').to.be.closeTo(before.sub.top, .5);
+      expect(endButton.getBoundingClientRect().left, 'end left stays').to.be.closeTo(before.end.left, .5);
+      expect(endButton.getBoundingClientRect().top, 'end top stays').to.be.closeTo(before.end.top, .5);
+      const c = cell.getBoundingClientRect(), l = link.getBoundingClientRect(), er = endButton.getBoundingClientRect();
+      if (dir === 'ltr') expect(c.right, 'name clip stops before Cancel').to.be.at.most(er.left + .5);
+      else expect(c.left, 'name clip stops before Cancel').to.be.at.least(er.right - .5);
+      expect(l.left - c.left, 'link left clear').to.be.at.least(4.5);
+      expect(c.right - l.right, 'link right clear').to.be.at.least(4.5);
+      const sides = await ringOutsideFocused(link);
+      for (const side of ['left', 'right', 'top', 'bottom'] as const) expect(sides[side], `${side} ring`).to.be.above(0);
+      expect(document.documentElement.scrollWidth, 'page scroll').to.equal(before.scroll);
+      g.querySelector<HTMLElement>('#before')!.focus(); await frames();
+      expect(cell.scrollLeft, 'name resets after focus leaves').to.equal(0);
+      expect(row.getBoundingClientRect().height, 'row height stays after blur').to.be.closeTo(before.row.height, .5);
+      expect(next.getBoundingClientRect().top, 'row below stays after blur').to.be.closeTo(before.nextTop, .5);
+      expect(cell.getBoundingClientRect().left, 'unfocused name left').to.be.closeTo(before.name.left, .5);
+    });
+  }
+
+  /* reviewer ma-r2gw round 3: an already-focused name must refresh its end room when live end content grows */
+  for (const dir of ['ltr', 'rtl'] as const) for (const how of ['forward', 'reverse'] as const) {
+    it(`refreshes the name end room when a focused end value grows in ${dir} by ${how}`, async () => {
+      await setViewport({ width: 320, height: 900 });
+      const beforeText = 'feat/invoice-currency-conversion-for-european-customers-and-more-words-to-overflow';
+      const afterText = ' trailing words after the link that keep the name long enough to scroll too';
+      const g = await fixture<HTMLElement>(html`<div>
+        <button id="before" type="button">before</button>
+        <main class="ma-grid" dir=${dir}><div class="ma-sub" style="grid-column: 2 / -2">
+          <ma-row id="row" state="passed"><span slot="id">#4811</span>${beforeText} <a href="#x">open run</a>${afterText}<span slot="sub">production</span><span slot="end" id="end">2s</span></ma-row>
+          <ma-row id="next" state="passed"><span slot="id">#4812</span>next row<span slot="sub">main</span><span slot="end">2s</span></ma-row>
+        </div></main>
+        <button id="after" type="button">after</button>
+      </div>`);
+      await frames();
+      const row = g.querySelector<HTMLElement>('#row')!, next = g.querySelector<HTMLElement>('#next')!;
+      const cell = part(row, 'name'), link = row.querySelector<HTMLElement>('a')!;
+      const end = row.querySelector<HTMLElement>('#end')!;
+      const before = {
+        row: row.getBoundingClientRect(), nextTop: next.getBoundingClientRect().top,
+        id: part(row, 'id').getBoundingClientRect(), sub: part(row, 'sub').getBoundingClientRect(),
+        name: cell.getBoundingClientRect(), scroll: document.documentElement.scrollWidth,
+        split: row.hasAttribute('data-end-split'),
+      };
+      g.querySelector<HTMLElement>(how === 'forward' ? '#before' : '#after')!.focus(); await frames();
+      if (how === 'forward') await sendKeys({ press: 'Tab' });
+      else { await sendKeys({ down: 'Shift' }); await sendKeys({ press: 'Tab' }); await sendKeys({ up: 'Shift' }); }
+      await frames();
+      expect(document.activeElement, 'link focused before the end changes').to.equal(link);
+      expect(getComputedStyle(cell).getPropertyValue('--ma-name-end-room').trim(), 'initial end room').to.equal('24px');
+      end.textContent = '25 minutes';
+      for (let i = 0; i < 10; i++) await nextFrame();
+      expect(document.activeElement, 'focus stays on the link as the end grows').to.equal(link);
+      expect(link.matches(':focus-visible'), 'focus stays visible').to.be.true;
+      expect(parseFloat(getComputedStyle(cell).getPropertyValue('--ma-name-end-room')), 'end room refreshed').to.be.below(24);
+      const c = cell.getBoundingClientRect(), er = end.getBoundingClientRect(), l = link.getBoundingClientRect();
+      if (dir === 'ltr') expect(c.right, 'name clip stops before grown end').to.be.at.most(er.left + .5);
+      else expect(c.left, 'name clip stops before grown end').to.be.at.least(er.right - .5);
+      expect(l.left - c.left, 'link left clear').to.be.at.least(4.5);
+      expect(c.right - l.right, 'link right clear').to.be.at.least(4.5);
+      const sides = await ringOutsideFocused(link);
+      for (const side of ['left', 'right', 'top', 'bottom'] as const) expect(sides[side], `${side} ring`).to.be.above(0);
+      expect(row.hasAttribute('data-end-split'), 'line split stays put').to.equal(before.split);
+      expect(row.getBoundingClientRect().height, 'row height stays').to.be.closeTo(before.row.height, .5);
+      expect(next.getBoundingClientRect().top, 'row below stays').to.be.closeTo(before.nextTop, .5);
+      for (const slot of ['id', 'sub'] as const) {
+        expect(part(row, slot).getBoundingClientRect().left, `${slot} left stays`).to.be.closeTo(before[slot].left, .5);
+        expect(part(row, slot).getBoundingClientRect().right, `${slot} right stays`).to.be.closeTo(before[slot].right, .5);
+      }
+      expect(document.documentElement.scrollWidth, 'page scroll stays').to.equal(before.scroll);
+      const ex = Math.floor(er.left), ey = Math.floor(er.top);
+      const ew = Math.ceil(er.right) - ex, eh = Math.ceil(er.bottom) - ey;
+      const idR = before.id, ix = Math.floor(idR.left), iy = Math.floor(idR.top);
+      const iw = Math.ceil(idR.right) - ix, ih = Math.ceil(idR.bottom) - iy;
+      const endFocused = await pixelsIn(ex, ey, ew, eh), idFocused = await pixelsIn(ix, iy, iw, ih);
+      g.querySelector<HTMLElement>('#before')!.focus(); await frames();
+      expect(differ(endFocused, await pixelsIn(ex, ey, ew, eh)), 'grown end paints unchanged').to.be.at.most(10);
+      expect(differ(idFocused, await pixelsIn(ix, iy, iw, ih)), 'id paints unchanged').to.be.at.most(10);
+      expect(cell.scrollLeft, 'name resets after focus leaves').to.equal(0);
+      expect(cell.hasAttribute('data-scrolled'), 'focus state clears').to.be.false;
+      expect(getComputedStyle(cell).getPropertyValue('--ma-name-end-room').trim(), 'end room clears').to.equal('');
+      expect(cell.getBoundingClientRect().left, 'unfocused name left').to.be.closeTo(before.name.left, .5);
     });
   }
 

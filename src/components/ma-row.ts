@@ -97,10 +97,15 @@ export class MaRow extends LitElement {
        the content and a matching negative margin keeps the content where it was. 6px is the ring
        (2px outline + 3px offset) and a little air; name and sub need 12 sideways because a control
        there can reach past the line, and name needs the same half-baseline plus the ring above and
-       below because a button there stands out of the line */
+       below because a button there stands out of the line. Name also takes up to 24px at its inline
+       end so a control past the line and its ring fit; #nameSync bounds that room to the occupied
+       end content and, once scrolled, moves the inline-start room to the inline end so the line
+       cannot paint over the id or the end value. Each side's padding matches its negative margin,
+       so the content box and flex contribution stay where they were */
     .id:focus-within, .name:focus-within, .sub:focus-within { overflow: hidden; padding: 6px; margin: -6px; scroll-padding: 6px; text-overflow: clip; }
     .id:focus-within { margin-inline-end: calc(var(--ma-g, 0px) * -.75 - 6px); }
-    .name:focus-within { padding: 12px; padding-block: calc(var(--ma-h) / 2 + 6px); margin: -12px; margin-block: calc(var(--ma-h) / -2 - 6px); scroll-padding: 12px; scroll-padding-block: calc(var(--ma-h) / 2 + 6px); }
+    .name:focus-within { padding-inline: 12px var(--ma-name-end-room, 24px); padding-block: calc(var(--ma-h) / 2 + 6px); margin-inline: -12px calc(var(--ma-name-end-room, 24px) * -1); margin-block: calc(var(--ma-h) / -2 - 6px); scroll-padding: 12px; scroll-padding-block: calc(var(--ma-h) / 2 + 6px); }
+    .name[data-scrolled]:focus-within { padding-inline-start: 0; margin-inline-start: 0; }
     .sub:focus-within { padding: 12px; margin: -12px; scroll-padding: 12px; }
     /* a failed row's sub line already wraps; its usual tighter bottom edge must not fight the focus room */
     :host([state="failed"]) .sub:focus-within { margin-block-end: -12px; }
@@ -190,16 +195,57 @@ export class MaRow extends LitElement {
   declare renderer: MaInkRenderer | null | undefined;
   constructor() { super(); this.state = 'queued'; this.progress = 0; this._leaving = false; this.addEventListener('click', this.#go); this.addEventListener('keydown', e => { if (e.key === 'Enter') this.#go(e); }); }
   connectedCallback() { super.connectedCallback(); useInk(this); if (this.hasUpdated) this.requestUpdate(); }
-  disconnectedCallback() { super.disconnectedCallback(); forgetInk(this); this.#inkDrop(); this.#ro?.disconnect(); this.#ro = undefined; this.#observed = null; this.#painted = undefined; this.#lineRo?.disconnect(); this.#lineRo = undefined; this.#lineName = null; MaRow.#forgetFit(this); this.#markSplit(false); }
+  disconnectedCallback() { super.disconnectedCallback(); forgetInk(this); this.#inkDrop(); this.#ro?.disconnect(); this.#ro = undefined; this.#observed = null; this.#painted = undefined; this.#lineRo?.disconnect(); this.#lineRo = undefined; this.#lineName = null; this.#lineEnd = null; MaRow.#forgetFit(this); this.#markSplit(false); }
   inkChanged() { this.#inkFailed = false; this.requestUpdate(); if (this.renderRoot.querySelector('.stroke')) this.paint(); }
   /* Focus can scroll a clipped cell to a control beyond its ellipsis. Restore its start only
      when focus has actually left the cell, not between controls or while the tab is inactive. */
   #cellFocusOut = (event: FocusEvent) => {
     const cell = event.currentTarget as HTMLElement, from = event.target as Element;
     queueMicrotask(() => {
-      if (!cell.matches(':focus-within') && (from.getRootNode() as Document | ShadowRoot).activeElement !== from) cell.scrollLeft = 0;
+      if (!cell.matches(':focus-within') && (from.getRootNode() as Document | ShadowRoot).activeElement !== from) {
+        cell.scrollLeft = 0;
+        cell.removeAttribute('data-scrolled');
+        if (cell.style.getPropertyValue('--ma-name-end-room')) cell.style.removeProperty('--ma-name-end-room');
+      }
     });
   };
+  /* A long name scrolls to a focused control past its ellipsis. After it scrolls in the inline
+     direction, its inline-start focus room is over the id, so move that room to the inline end;
+     bound the inline-end room to occupied end content on the same line; and keep the focused
+     control and its ring whole in the clip box when the name is narrower than the control plus
+     the ring on both sides. */
+  #nameFocus = (event: FocusEvent) => { this.#nameSync(event.currentTarget as HTMLElement); };
+  #nameScroll = (event: Event) => { this.#nameSync(event.currentTarget as HTMLElement); };
+  #nameSync(cell: HTMLElement) {
+    const focused = cell.matches(':focus-within');
+    const rtl = getComputedStyle(cell).direction === 'rtl';
+    const scrolled = focused && (rtl ? cell.scrollLeft < 0 : cell.scrollLeft > 0);
+    cell.toggleAttribute('data-scrolled', scrolled);
+    if (!focused) {
+      if (cell.style.getPropertyValue('--ma-name-end-room')) cell.style.removeProperty('--ma-name-end-room');
+      return;
+    }
+    const cs = getComputedStyle(cell), rect = cell.getBoundingClientRect();
+    const contentLeft = rect.left + parseFloat(cs.paddingLeft), contentRight = rect.right - parseFloat(cs.paddingRight);
+    const contentTop = rect.top + parseFloat(cs.paddingTop), contentBottom = rect.bottom - parseFloat(cs.paddingBottom);
+    const end = this.renderRoot.querySelector<HTMLElement>('.end')?.getBoundingClientRect();
+    let endRoom = 24;
+    if (end && end.width > 0 && end.height > 0 && end.bottom > contentTop + .5 && end.top < contentBottom - .5) {
+      const gap = rtl ? contentLeft - end.right : end.left - contentRight;
+      endRoom = Math.max(0, Math.min(24, gap - 1));
+    }
+    const endValue = `${endRoom}px`;
+    if (cell.style.getPropertyValue('--ma-name-end-room') !== endValue) cell.style.setProperty('--ma-name-end-room', endValue);
+    const active = this.querySelector<HTMLElement>(':focus')
+      ?? (document.activeElement instanceof HTMLElement && this.contains(document.activeElement) ? document.activeElement : null);
+    if (!active) return;
+    const clip = cell.getBoundingClientRect(), box = active.getBoundingClientRect();
+    if (box.width < 1 || clip.width < box.width) return;
+    const ring = 5.5, room = clip.width - box.width, margin = Math.min(ring, room / 2);
+    const shift = box.left < clip.left + margin ? clip.left + margin - box.left
+      : box.right > clip.right - margin ? clip.right - margin - box.right : 0;
+    if (Math.abs(shift) >= .5) cell.scrollLeft -= shift;
+  }
   /* [mark] is drawn by hand only while there is a renderer that has not failed; else it is the bar */
   #inkFailed = false;
   /* a [mark] stroke follows the page's theme */
@@ -229,10 +275,11 @@ export class MaRow extends LitElement {
     const stroke = this.isConnected ? this.renderRoot.querySelector('.stroke') : null;
     if (stroke) { if (this.#painted !== stroke.hasAttribute('data-over') || changed.has('renderer')) this.paint(); } else { this.#painted = undefined; this.#inkDrop(); }
     this.#observe(stroke as HTMLElement | null);
-    if (!this.isConnected) { this.#lineRo?.disconnect(); this.#lineRo = undefined; this.#lineName = null; MaRow.#forgetFit(this); this.#markSplit(false); return; }
-    const name = this.renderRoot.querySelector<HTMLElement>('.name');
+    if (!this.isConnected) { this.#lineRo?.disconnect(); this.#lineRo = undefined; this.#lineName = null; this.#lineEnd = null; MaRow.#forgetFit(this); this.#markSplit(false); return; }
+    const name = this.renderRoot.querySelector<HTMLElement>('.name'), end = this.renderRoot.querySelector<HTMLElement>('.end');
     if (!this.#lineRo) this.#lineRo = new ResizeObserver(this.#lineMoved);
     if (this.#lineName !== name) { if (this.#lineName) this.#lineRo.unobserve(this.#lineName); this.#lineName = name; if (name) this.#lineRo.observe(name); }
+    if (this.#lineEnd !== end) { if (this.#lineEnd) this.#lineRo.unobserve(this.#lineEnd); this.#lineEnd = end; if (end) this.#lineRo.observe(end); }
     MaRow.#scheduleFit(this);
   }
   /* the renderer's side: the mark asked for, a generation that drops late pixels, the request in flight */
@@ -248,6 +295,7 @@ export class MaRow extends LitElement {
      the name it takes its own height instead of hanging under the line */
   #lineRo?: ResizeObserver;
   #lineName: Element | null = null;
+  #lineEnd: Element | null = null;
   /* rows fit in one frame: every row is measured first and the data-end-split writes come after, so
      mounting a list does not force a layout per row; a row with no end control reads nothing */
   static #fitRows = new Set<MaRow>();
@@ -269,14 +317,19 @@ export class MaRow extends LitElement {
   }
   /* the name changes width when the row or an end control does; measure the wrap on the next frame,
      after the observer's own delivery, so changing the wrapped style never feeds back into it */
-  #lineMoved = () => { MaRow.#scheduleFit(this); };
+  #lineMoved = () => {
+    MaRow.#scheduleFit(this);
+    const name = this.renderRoot.querySelector<HTMLElement>('.name');
+    if (name?.matches(':focus-within')) this.#nameSync(name);
+  };
   #markSplit(on: boolean) { if (on !== this.hasAttribute('data-end-split')) on ? this.setAttribute('data-end-split', '') : this.removeAttribute('data-end-split'); }
   #wantsSplit() {
     if (!this.isConnected || !this.querySelector(':scope > [slot="end"]')) return false;
     const q = (s: string) => this.renderRoot.querySelector<HTMLElement>(s);
     const line = q('.line'), name = q('.name'), end = q('.end');
     if (!line || !name || !end || getComputedStyle(line).display !== 'flex') return false;
-    return end.getBoundingClientRect().top > name.getBoundingClientRect().top + 1;
+    const nameTop = name.getBoundingClientRect().top + parseFloat(getComputedStyle(name).paddingTop);
+    return end.getBoundingClientRect().top > nameTop + 1;
   }
   #observe(stroke: HTMLElement | null) {
     if (stroke === this.#observed) return;
@@ -373,7 +426,7 @@ export class MaRow extends LitElement {
       <ma-status part="state" state=${this.state}></ma-status>
       <span class="id" part="id"><slot name="id"></slot></span>
       <span class="line">
-        <span class="name" part="name" @focusout=${this.#cellFocusOut}><slot @slotchange=${this.#lineMoved}></slot></span>
+        <span class="name" part="name" @focusin=${this.#nameFocus} @focusout=${this.#cellFocusOut} @scroll=${this.#nameScroll}><slot @slotchange=${this.#lineMoved}></slot></span>
         <span class="end" part="end"><slot name="end" @slotchange=${this.#lineMoved}></slot></span>
       </span>
       <span class=${shown && word ? 'sub' : 'sub wide'} part="sub" @focusout=${this.#cellFocusOut}><slot name="sub"></slot></span>
