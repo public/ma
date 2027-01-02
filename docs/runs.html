@@ -17,7 +17,7 @@
   <form class="form ma-sub" id="deploy">
     <ma-field label="Branch" name="branch" required pattern="[\w.\-]+(/[\w.\-]+)*" message-missing="Name a branch to run, e.g. feat/tokens" message-mismatch="Letters, digits, . - _ and / only" placeholder="feat/tokens"></ma-field>
     <ma-button type="submit">Start run</ma-button>
-    <ma-button variant="quiet" id="clash">Deploy main to eu-west</ma-button>
+    <ma-button variant="quiet" id="clash" wrap>Deploy main to eu-west</ma-button>
   </form>
   <div class="list ma-sub" id="runs"></div>
 </main>

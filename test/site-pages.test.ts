@@ -71,6 +71,61 @@ describe('Parts demo keyboard focus', function (this: { timeout(ms: number): voi
   });
 });
 
+describe('documentation examples fit a 195 CSS px window', function (this: { timeout(ms: number): void }) {
+  this.timeout(30000);
+  for (const [page, selector, text] of [
+    ['/docs/parts.html', '#open2', 'Rerun the failed jobs…'],
+    ['/docs/runs.html', '#clash', 'Deploy main to eu-west'],
+  ] as const) it(`${page} keeps ${selector} whole and the page inside 195 CSS px`, async () => {
+    await setViewport({ width: 195, height: 700 });
+    const doc = await load(page, 195);
+    const frame = doc.defaultView!.frameElement as HTMLIFrameElement;
+    frame.style.height = '700px';
+    try {
+      const win = doc.defaultView!;
+      win.scrollTo(100000, 0);
+      const maxScrollX = win.scrollX;
+      win.scrollTo(0, 0);
+      expect(maxScrollX, 'the page does not scroll sideways at 195 CSS px').to.equal(0);
+      expect(doc.documentElement.scrollWidth).to.be.at.most(doc.body.clientWidth + 1);
+      const el = doc.querySelector<HTMLElement>(selector)!;
+      const drawn = el.shadowRoot?.querySelector<HTMLButtonElement>('button') ?? el;
+      expect(el.textContent!.trim(), 'label is unchanged').to.equal(text);
+      const r = drawn.getBoundingClientRect();
+      expect(r.right, 'the action stays within the usable page width').to.be.at.most(doc.body.clientWidth + .5);
+      expect(drawn.scrollWidth, 'the label stays inside the button').to.be.at.most(Math.ceil(r.width));
+      const range = doc.createRange(); range.selectNodeContents(el);
+      const lines = new Set([...range.getClientRects()].filter(x => x.width > .1).map(x => Math.round(x.top))).size;
+      expect(lines, 'the marked action wraps at 195 CSS px').to.be.greaterThan(1);
+      if (page === '/docs/runs.html') expect(el.hasAttribute('wrap')).to.be.true;
+      else expect(el.classList.contains('ma-wrap')).to.be.true;
+    } finally { frame.remove(); await setViewport({ width: 800, height: 600 }); }
+  });
+});
+
+describe('Runs marked action keeps its intrinsic width on wide screens', function (this: { timeout(ms: number): void }) {
+  this.timeout(15000);
+  it('does not stretch the drawn button across its grid cell when there is room', async () => {
+    await setViewport({ width: 1440, height: 900 });
+    const doc = await load('/docs/runs.html', 1440);
+    const frame = doc.defaultView!.frameElement as HTMLIFrameElement;
+    try {
+      const el = doc.querySelector<HTMLElement>('#clash')!;
+      const drawn = el.shadowRoot!.querySelector<HTMLButtonElement>('button')!;
+      const probe = doc.createElement('div');
+      probe.style.cssText = 'position:absolute;left:-10000px;top:0;visibility:hidden';
+      const copy = el.cloneNode(true) as HTMLElement & { updateComplete: Promise<boolean> };
+      copy.removeAttribute('wrap'); copy.removeAttribute('id');
+      probe.append(copy); doc.body.append(probe);
+      await copy.updateComplete;
+      const intrinsic = copy.shadowRoot!.querySelector<HTMLButtonElement>('button')!.getBoundingClientRect().width;
+      const actual = drawn.getBoundingClientRect().width;
+      probe.remove();
+      expect(actual, 'marked action keeps its intrinsic width when its cell has room').to.be.closeTo(intrinsic, 1);
+    } finally { frame.remove(); await setViewport({ width: 800, height: 600 }); }
+  });
+});
+
 describe('ma\'s own pages pass its page checks', function (this: { timeout(ms: number): void }) {
   this.timeout(60000);
   for (const width of [390, 700, 1440]) for (const page of PAGES) it(`${page} at ${width}`, async () => {
