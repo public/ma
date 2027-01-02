@@ -206,8 +206,9 @@ neither.
 A disabled `button` (or a `.ma-btn` with `aria-disabled="true"`), filled or quiet, is drawn the
 same way: `--ma-disabled-bg`, a 1.5px `--ma-disabled-edge` inset outline, label in
 `--ma-disabled-fg`, no hover and no press. The default tokens keep the outline at least 3:1 on the
-page and the label at least 4.5:1 on the fill, on light and dark. A disabled `.ma-link` keeps no
-fill or outline, only the `--ma-disabled-fg` label.
+page and the label at least 4.5:1 on the fill, on light and dark. A disabled `.ma-link` (native
+disabled or a `.ma-btn` with `aria-disabled="true"`) keeps no fill or outline, only the
+`--ma-disabled-fg` label; in forced colours it takes GrayText, as a native disabled control does.
 
 At rest, no button variant takes colour A, including for actions that refuse or remove something.
 
@@ -747,6 +748,7 @@ row says. Removing is an ordinary choice: no action takes colour A for it.
 |---|---|
 | `.ma-row-actions` | A wrapping row at the end, half a baseline apart vertically. |
 | `.ma-row-actions > button`, `.ma-row-actions > .ma-btn` | `--ma-chip` tall, sans 500 at `--ma-size-small`, no fill, a 1px `--ma-rule` outline, corners `--ma-r1`; `--ma-raised` under the pointer. The same for every action. |
+| the same, `:disabled` or `.ma-btn[aria-disabled="true"]` | `--ma-disabled-bg` fill, `--ma-disabled-fg` label and a 1px `--ma-disabled-edge` outline; unchanged under the pointer, and GrayText in forced colours. |
 
 ### `.ma-id`
 

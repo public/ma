@@ -381,7 +381,13 @@
     font: var(--ma-weight-medium) var(--ma-size-small) / 1 var(--ma-sans); color: var(--ma-fg); background: transparent;
     box-shadow: inset 0 0 0 1px var(--ma-rule); border-radius: var(--ma-r1); corner-shape: squircle;
   }
-  :where(.ma-row-actions) > :where(button, .ma-btn):hover:not(:disabled) { background: var(--ma-raised); }
+  :where(.ma-row-actions) > :where(button:disabled, .ma-btn[aria-disabled="true"]) {
+    background: var(--ma-disabled-bg); color: var(--ma-disabled-fg); box-shadow: inset 0 0 0 1px var(--ma-disabled-edge);
+  }
+  :where(.ma-row-actions) > :where(button, .ma-btn):hover:not(:disabled, :where(.ma-btn[aria-disabled="true"])) { background: var(--ma-raised); }
+  @media (forced-colors: active) {
+    :where(.ma-row-actions) > :where(button:disabled, .ma-btn[aria-disabled="true"]) { color: GrayText; }
+  }
 
 
   /* An id: what the machine calls a thing (a run, a commit, a key), short, in the machine voice at

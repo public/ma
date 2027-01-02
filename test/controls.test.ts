@@ -43,17 +43,31 @@ describe('native controls on the baseline', () => {
   for (const theme of ['light', 'dark']) for (const pair of ['a', 'b']) for (const variant of ['', 'ma-quiet', 'ma-link']) {
     it(`disabled link ${variant || 'filled'} keeps its resting fill on hover in ${theme} ${pair}`, async () => {
       document.documentElement.dataset.maPair = pair;
-      const f = await fixture(html`<div class=${'ma-' + theme}><a href="#" class=${'ma-btn ' + variant} aria-disabled="true">Disabled</a></div>`);
-      const a = f.querySelector('a')!;
+      const f = await fixture(html`<div class=${'ma-' + theme}><a href="#" class=${'ma-btn ' + variant} aria-disabled="true">Disabled</a><button class="ma-link" disabled>Disabled</button></div>`);
+      const a = f.querySelector('a')!, native = f.querySelector('button')!;
       try {
-        await resetMouse(); const rest = getComputedStyle(a).backgroundColor;
+        await resetMouse(); const rest = getComputedStyle(a).backgroundColor, restShadow = getComputedStyle(a).boxShadow;
+        if (variant === 'ma-link') {
+          /* a disabled text link has the native disabled link's appearance: no fill or outline */
+          expect(rest).to.equal('rgba(0, 0, 0, 0)');
+          expect(restShadow).to.equal('none');
+          expect(getComputedStyle(a).color).to.equal(getComputedStyle(native).color);
+        }
         const r = a.getBoundingClientRect(); await sendMouse({ type: 'move', position: [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)] });
         document.getAnimations().forEach(anim => anim.finish());
         expect(a.matches(':hover')).to.be.true;
         expect(getComputedStyle(a).backgroundColor).to.equal(rest);
+        expect(getComputedStyle(a).boxShadow).to.equal(restShadow);
         await sendKeys({ press: 'Tab' }); a.focus(); expect(document.activeElement === a).to.be.true;
         await executeServerCommand('forced-colors', 'active');
+        document.getAnimations().forEach(anim => anim.finish());
         expect(getComputedStyle(a).outlineStyle).not.to.equal('none');
+        if (variant === 'ma-link') {
+          const system = document.createElement('span'); system.style.color = 'GrayText'; f.append(system);
+          expect(getComputedStyle(a).color).to.equal(getComputedStyle(system).color);
+          expect(getComputedStyle(native).color).to.equal(getComputedStyle(system).color);
+          expect(getComputedStyle(a).backgroundColor).to.equal(getComputedStyle(native).backgroundColor);
+        }
       } finally {
         await executeServerCommand('forced-colors', 'none'); await resetMouse(); delete document.documentElement.dataset.maPair;
       }
@@ -71,6 +85,24 @@ describe('native controls on the baseline', () => {
       await resetMouse(); const linkRest = getComputedStyle(a).backgroundColor, buttonRest = getComputedStyle(b).backgroundColor;
       expect(await hover(a)).not.to.equal(linkRest);
       expect(await hover(b)).to.equal(buttonRest);
+    } finally { await resetMouse(); }
+  });
+  it('an aria-disabled .ma-btn takes no press scale, while an enabled button does', async () => {
+    const f = await fixture(html`<div><button>Enabled</button><button class="ma-btn" aria-disabled="true">Disabled</button><a class="ma-btn" href="#" aria-disabled="true">Disabled link</a><button class="ma-btn" disabled>Native disabled</button></div>`);
+    const [enabled, ariaButton, ariaLink, native] = [...f.children] as HTMLElement[];
+    const press = async (el: HTMLElement) => {
+      const r = el.getBoundingClientRect();
+      try {
+        await sendMouse({ type: 'move', position: [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)] });
+        await sendMouse({ type: 'down' });
+        document.getAnimations().forEach(anim => anim.finish());
+        expect(el.matches(':active'), el.outerHTML).to.be.true;
+        return getComputedStyle(el).transform;
+      } finally { await sendMouse({ type: 'up' }); }
+    };
+    try {
+      expect(await press(enabled), 'enabled button').not.to.equal('none');
+      for (const el of [ariaButton!, ariaLink!, native!]) expect(await press(el), el.outerHTML).to.equal('none');
     } finally { await resetMouse(); }
   });
   it('an app rule wins over ma without !important (layers, zero specificity)', async () => {
