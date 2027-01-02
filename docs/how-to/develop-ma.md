@@ -218,7 +218,6 @@ stray draft beside it), missing notes, a version that is not `x.y.z`, wrong chec
 broke off after the draft (its draft is replaced), a tag pointing at another commit, a publish
 error after the release went out, a release not reported immutable, a 422's code and message, and a
 tarball that tries to run something.
-Run the same commands before you push.
 
 ## Check it worked
 

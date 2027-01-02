@@ -30,11 +30,6 @@ mf setup            # credentials, Beads, the hooks that run mf prime, the micro
 fp install-hooks    # fp's advice when a branch for an issue starts, and before each commit
 ```
 
-Before changing files, `fp plan FILE...` says *consider refactoring first* or *fine to change*,
-which files usually change with them, and where to test; before a commit, the pre-commit hook
-prints `fp review`'s advice. Both are advice, not rules: act on them within your task, or say why
-not in the issue.
-
 ## Project direction: ma
 
 What is worth doing here, and how to trade it off. Building with ma: `docs/how-to/build-a-screen.md`.

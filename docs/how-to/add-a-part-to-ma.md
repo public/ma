@@ -121,8 +121,8 @@ attributes and states, the tokens it reads, and a short example. A new token als
 
 ## Review it
 
-Review the story's screenshots with the ma-design-review skill before you ask anyone to merge:
-see [Review a screen](review-a-screen.md). A review of a change to ma also flags anything named or
+Review the story's screenshots with the ma-design-review skill: see
+[Review a screen](review-a-screen.md). A review of a change to ma also flags anything named or
 shaped after one app.
 
 ## Check it worked
