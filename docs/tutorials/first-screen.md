@@ -3,8 +3,8 @@
 In this tutorial you build one small, working screen with ma: the list of a CI service's runs. It
 has a page headline, rows that show each run's state and progress, a field that refuses a bad
 branch name and says why, and a button that starts a new run. The page follows the system's light
-or dark setting, and at the end you turn on the structure overlay to see the columns and baselines
-everything sits on. It takes about twenty minutes.
+or dark setting, and at the end you turn on the structure overlay to see the columns and the
+baseline grid the page's spacing is built on. It takes about twenty minutes.
 
 You need Node.js 22 or later and a recent Chrome, Edge or other Chromium browser (ma uses subgrid,
 `pow()` in CSS and view transitions).
