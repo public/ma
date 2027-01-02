@@ -32,8 +32,10 @@
 /* A phone: the page's toggles give way to the rooms. */
 @media (max-width: 40rem) { .corridor { gap: var(--ma-r2); padding: 0 var(--ma-r3); } .corridor nav { column-gap: var(--ma-r2); } .corridor > span { display: none; } }
 
-/* Parts demonstrates a fixed bottom nav: leave its two possible rows and the focus-ring gap
-   inside the viewport when the browser scrolls a focused control into view. */
+/* Parts demonstrates a fixed bottom nav: leave its two possible rows and the focus-ring gap inside
+   the viewport when the browser scrolls a focused control into view. When the top corridor scrolls
+   away instead of sticking, reserve the focus ring's room at the top too. */
+html[data-ma-parts] { scroll-padding-top: 6px; }
 @media (width < 56rem) {
   html[data-ma-parts] { scroll-padding-bottom: calc(var(--ma-h) * var(--ma-control) * 2 + env(safe-area-inset-bottom) + 12px); }
 }

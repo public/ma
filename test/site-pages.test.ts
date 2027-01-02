@@ -69,6 +69,36 @@ describe('Parts demo keyboard focus', function (this: { timeout(ms: number): voi
       expect(found).to.deep.equal([]);
     } finally { frame.remove(); await executeServerCommand('switch-tab'); await setViewport({ width: 800, height: 600 }); }
   });
+  for (const width of [195, 320, 390, 1280]) it(`keeps reverse-focused rings inside the viewport at ${width}px`, async () => {
+    const height = width === 195 ? 422 : 800;
+    await setViewport({ width, height });
+    const doc = await load('/docs/parts.html', width);
+    const frame = doc.defaultView!.frameElement as HTMLIFrameElement;
+    frame.style.height = `${height}px`; frame.contentWindow!.focus();
+    const nav = doc.querySelector('nav.ma-nav')!;
+    const first = doc.querySelector('.corridor a')!;
+    const last = nav.querySelector('a:last-of-type')!;
+    const found: string[] = []; let checked = 0;
+    try {
+      for (let i = 0; i < 60 && doc.activeElement !== last; i++) await sendKeys({ press: 'Tab' });
+      expect(doc.activeElement, 'Tab reaches the last nav link').to.equal(last);
+      for (let i = 0; i < 60; i++) {
+        await sendKeys({ down: 'Shift' }); await sendKeys({ press: 'Tab' }); await sendKeys({ up: 'Shift' });
+        const el = doc.activeElement as HTMLElement;
+        if (!el || el === doc.body) continue;
+        if (el === first) break;
+        if (nav.contains(el) || el.closest('.corridor') || !el.matches(':focus-visible')) continue;
+        const box = el.getBoundingClientRect(), cs = doc.defaultView!.getComputedStyle(el);
+        const extent = (cs.outlineStyle === 'none' ? 0 : parseFloat(cs.outlineWidth) || 0) + (parseFloat(cs.outlineOffset) || 0);
+        const ring = { left: box.left - extent, right: box.right + extent, top: box.top - extent, bottom: box.bottom + extent };
+        checked++;
+        if (ring.left < -0.5 || ring.right > doc.defaultView!.innerWidth + 0.5 || ring.top < -0.5 || ring.bottom > doc.defaultView!.innerHeight + 0.5)
+          found.push(`${el.tagName} ${el.id || el.textContent?.trim().slice(0, 25)}: ring ${ring.left.toFixed(1)},${ring.top.toFixed(1)}..${ring.right.toFixed(1)},${ring.bottom.toFixed(1)}`);
+      }
+      expect(checked, 'reverse Tab visits page controls').to.be.greaterThan(10);
+      expect(found).to.deep.equal([]);
+    } finally { frame.remove(); await executeServerCommand('switch-tab'); await setViewport({ width: 800, height: 600 }); }
+  });
 });
 
 describe('documentation examples fit a 195 CSS px window', function (this: { timeout(ms: number): void }) {
