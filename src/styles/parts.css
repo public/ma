@@ -581,9 +581,15 @@
   :where(dl.ma-facts, .ma-meta-line, .ma-list-name, .ma-list-sub, .ma-list-end) :where(button.ma-id[data-full][aria-expanded="true"]) { line-height: inherit; }
   /* a chip in a meta line is as tall as its line, so one line with a chip stays two half-baselines */
   :where(.ma-meta-line) :where(.ma-chip) { height: calc(var(--ma-h) * 1.5); }
-  /* a chip in a fact: as tall as the value's line so it never stretches it, shifted down by half
-     the difference between the body size and its micro word so its word keeps the value's baseline */
-  :where(dl.ma-facts) :where(.ma-chip.ma-in-text) { margin-block: 0; height: calc(var(--ma-h) * 1.5); vertical-align: top; padding-top: calc((var(--ma-size-body) - var(--ma-size-micro)) / 2); }
+  /* a chip in a fact is as tall as the value's line so it never stretches a one-line value, shifted
+     down by half the difference between the body size and its micro word so its word keeps the
+     value's baseline. Where the chip's words are wider than the value cell, the chip wraps them
+     inside the cell instead of widening the fact and scrolling the page; anywhere breaks a long
+     single word inside the cell. When even the shape and its gap cannot sit beside a glyph, flex
+     wrapping puts the shape on its own line above the words. Where it fits, it keeps its one-line
+     height and box. Only chips directly in a fact value are affected, not nested rows or meta lines. */
+  :where(dl.ma-facts) :where(dd) > :where(.ma-chip) { max-width: 100%; white-space: normal; overflow-wrap: anywhere; height: auto; min-height: var(--ma-lh); flex-wrap: wrap; }
+  :where(dl.ma-facts) :where(dd) > :where(.ma-chip.ma-in-text) { margin-block: 0; min-height: calc(var(--ma-h) * 1.5); vertical-align: top; padding-top: calc((var(--ma-size-body) - var(--ma-size-micro)) / 2); }
   @supports (height: calc-size(fit-content, size)) {
     :where(.ma-meta-line), :where(dl.ma-facts) :where(dd), :where(.ma-list-name), :where(.ma-list-sub), :where(.ma-list-end) {
       height: calc-size(fit-content, round(up, size - 0.5px, var(--ma-h)));

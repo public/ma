@@ -217,6 +217,81 @@ describe('tight text in small parts', () => {
     }
   });
 
+  it('wraps a long chip inside compact facts at 195px, including a toned card, and keeps it one line at 320px', async () => {
+    const card = (tone?: string) => html`<main class="ma-grid"><div style="grid-column: 2 / -2"><article class="ma-card" data-tone=${tone}><dl class="ma-facts">
+      <div><dt>State</dt><dd id="state"><span class="ma-chip ma-in-text" data-tone="problem" data-shape="triangle">Needs a runner</span> while the queue stays busy for a few more minutes</dd></div>
+      <div><dt>Started by</dt><dd>a push to main</dd></div>
+    </dl></article></div></main>`;
+    const ink = (chip: Element) => {
+      const walk = document.createTreeWalker(chip, NodeFilter.SHOW_TEXT), out: DOMRect[] = [];
+      for (let t = walk.nextNode() as Text | null; t; t = walk.nextNode() as Text | null) {
+        for (let i = 0; i < t.length; i++) {
+          const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + 1);
+          const box = r.getBoundingClientRect(); if (box.width > .1 && box.height > .1) out.push(box);
+        }
+      }
+      return out;
+    };
+    await resize(195);
+    for (const [name, tone] of [['untinted', undefined], ['toned', 'problem']] as const) {
+      const f = await fixture<HTMLElement>(card(tone));
+      const dd = f.querySelector('#state')!, chip = dd.querySelector('.ma-chip')!;
+      const cr = chip.getBoundingClientRect(), dr = dd.getBoundingClientRect();
+      expect(cr.right, `${name}: the chip stays inside the value cell`).to.be.at.most(dr.right + .5);
+      expect(chip.scrollWidth, `${name}: the chip paints no horizontal overflow`).to.be.at.most(chip.clientWidth + 1);
+      const rects = ink(chip);
+      expect(rects.length, `${name}: the chip has label ink`).to.be.greaterThan(0);
+      for (const r of rects) {
+        expect(r.left, `${name}: label ink starts inside the chip`).to.be.at.least(cr.left - .5);
+        expect(r.right, `${name}: label ink ends inside the chip`).to.be.at.most(cr.right + .5);
+      }
+      expect(lineTops(chip).length, `${name}: the chip label wraps inside the cell`).to.be.greaterThan(1);
+      expect(document.documentElement.scrollWidth, `${name}: no sideways page scroll at 195px`).to.be.at.most(195);
+      f.remove();
+    }
+    await resize(320);
+    const h = halfBaselinePx();
+    for (const [name, tone] of [['untinted', undefined], ['toned', 'problem']] as const) {
+      const f = await fixture<HTMLElement>(card(tone));
+      const chip = f.querySelector('#state .ma-chip')!;
+      expect(chip.getBoundingClientRect().height, `${name}: one-line chip height at 320px`).to.be.closeTo(h * 1.5, .5);
+      expect(lineTops(chip).length, `${name}: one line at 320px`).to.equal(1);
+      f.remove();
+    }
+    expect(document.documentElement.scrollWidth, 'no sideways page scroll at 320px').to.be.at.most(320);
+  });
+
+  it('leaves nested meta lines and rows inside facts values alone, and keeps two-column facts', async () => {
+    const nested = await fixture<HTMLElement>(html`<main class="ma-grid"><div style="grid-column: 2 / -2"><article class="ma-card"><dl class="ma-facts">
+      <div><dt>State</dt><dd><p class="ma-meta-line" id="meta"><span class="ma-chip" data-tone="problem" data-shape="triangle">Failed</span> build</p></dd></div>
+      <div><dt>Row</dt><dd><ul class="ma-list" id="list"><li><span class="ma-list-name">Nested row</span><span class="ma-list-end"><span class="ma-chip" id="row-chip" data-tone="problem" data-shape="triangle">Needs you</span></span></li></ul></dd></div>
+    </dl></article></div></main>`);
+    for (const width of [320, 390, 1280]) {
+      await resize(width);
+      const h = halfBaselinePx();
+      for (const sel of ['#meta .ma-chip', '#row-chip']) {
+        const chip = nested.querySelector(sel)!;
+        expect(getComputedStyle(chip).whiteSpace, `${sel} keeps its nowrap chip`).to.equal('nowrap');
+        expect(chip.getBoundingClientRect().height, `${sel} keeps its one-line height at ${width}`).to.be.closeTo(h * 1.5, .5);
+      }
+    }
+    nested.remove();
+
+    const two = await fixture<HTMLElement>(html`<main class="ma-grid"><div style="grid-column: 2 / -2"><dl class="ma-facts" id="two" style="--ma-facts-columns: 2">
+      <div><dt>State</dt><dd id="two-dd"><span class="ma-chip ma-in-text" data-tone="problem" data-shape="triangle">Needs a runner</span> while the queue stays busy</dd></div>
+      <div><dt>Branch</dt><dd>feature/a-rather-long-branch-name</dd></div>
+      <div><dt>Commit</dt><dd class="ma-exact">9f2c41ab</dd></div>
+      <div><dt>Took</dt><dd>3 min 12 s</dd></div>
+    </dl></div></main>`);
+    for (const width of [390, 1280]) {
+      await resize(width);
+      const dl = two.querySelector('#two')!, dd = two.querySelector('#two-dd')!, chip = dd.querySelector('.ma-chip')!;
+      expect(getComputedStyle(dl).gridTemplateColumns.split(' ').length, `two columns at ${width}`).to.equal(4);
+      expect(chip.getBoundingClientRect().right, `chip inside cell at ${width}`).to.be.at.most(dd.getBoundingClientRect().right + .5);
+      expect(chip.scrollWidth, `chip internal width at ${width}`).to.be.at.most(chip.clientWidth + 1);
+    }
+  });
+
   describe('facts in two columns', () => {
     const factsFor = (pairs: [string, string][]) => pairs.map(([label, value]) => html`<div><dt>${label}</dt><dd>${value}</dd></div>`);
     const flatFor = (pairs: [string, string][]) => pairs.map(([label, value]) => html`<dt>${label}</dt><dd>${value}</dd>`);
